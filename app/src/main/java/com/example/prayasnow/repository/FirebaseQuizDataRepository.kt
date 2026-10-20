@@ -381,31 +381,4 @@ class FirebaseQuizDataRepository @Inject constructor(
             throw e
         }
     }
-
-    suspend fun getDashboardStats(userId: String): DashboardStats {
-        return try {
-            val attemptsSnapshot = firestore.collection(USERS_COLLECTION)
-                .document(userId)
-                .collection(QUIZ_ATTEMPTS_COLLECTION)
-                .get()
-                .await()
-
-            val completedQuizzes = attemptsSnapshot.count { it.getBoolean("isCompleted") == true }
-            val totalScore = attemptsSnapshot.sumOf { it.getLong("score")?.toInt() ?: 0 }
-
-            // You might need a way to get the total number of quizzes available.
-            // For now, let's assume a fixed number or another query.
-            val totalQuizzes = 40 // Placeholder
-
-            DashboardStats(
-                totalQuizzes = totalQuizzes,
-                completedQuizzes = completedQuizzes,
-                totalScore = totalScore,
-                currentStreak = 5 // Placeholder for streak
-            )
-        } catch (e: Exception) {
-            println("❌ Firebase: Error getting dashboard stats: ${e.message}")
-            DashboardStats() // Return default stats on error
-        }
-    }
 }

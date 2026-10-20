@@ -2,13 +2,12 @@ package com.example.prayasnow.data
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import androidx.room.TypeConverters
 
 @Entity(tableName = "quizzes")
-@TypeConverters(QuizOptionsConverter::class)
 data class Quiz(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val firebaseId: String = "", // Unique ID from Firebase
+    val firebaseId: String = "", // This row's own Firestore question id
+    val quizId: String = "", // Firestore id of the quiz this question belongs to
     val subjectId: String, // Reference to Subject.id (e.g., "science", "history")
     val title: String,
     val question: String = "",

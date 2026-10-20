@@ -4,261 +4,101 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.prayasnow.data.User
 import com.example.prayasnow.repository.AuthRepository
-import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
-import javax.inject.Inject
 
 data class AuthState(
-    val isLoading: Boolean = false,
-    val firebaseUser: FirebaseUser? = null,
-    val user: User? = null, // Custom User object with role
+    val isLoading: Boolean = true,
+    val user: User? = null,
     val error: String? = null,
-    val isLoggedIn: Boolean = false
-)
+    val notice: String? = null
+) {
+    val isLoggedIn: Boolean get() = user != null
+    val isAdmin: Boolean get() = user?.isAdmin == true
+}
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val authRepository: AuthRepository
 ) : ViewModel() {
-    
+
     private val _authState = MutableStateFlow(AuthState())
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
-    
+
     init {
-        try {
-            // Set up Firebase Auth state listener
-            FirebaseAuth.getInstance().addAuthStateListener { firebaseAuth ->
-                val currentUser = firebaseAuth.currentUser
-                _authState.value = _authState.value.copy(
-                    user = currentUser,
-                    isLoggedIn = currentUser != null
-                )
-                println("Firebase Auth State Changed: user=${currentUser?.email}, isLoggedIn=${currentUser != null}")
-            }
-            
-            // Try auto-login with stored credentials
-            tryAutoLogin()
-        } catch (e: Exception) {
-            println("Error in AuthViewModel init: ${e.message}")
-            // Continue without auto-login if there's an error
-        }
-    }
-    
-    private fun tryAutoLogin() {
+        // FirebaseAuth already persists the session across process death; restoring the
+        // profile is all that is needed here. The old stored-password auto-login is gone.
         viewModelScope.launch {
-            // Only try auto-login if not already logged in
-            if (!authState.value.isLoggedIn) {
-                val storedCredentials = authRepository.getStoredCredentials()
-                if (storedCredentials != null) {
-                    signInWithUsernameOrEmail(storedCredentials.emailOrUsername, storedCredentials.password)
-                }
-            }
+            val profile = authRepository.refreshProfile()
+            _authState.update { it.copy(isLoading = false, user = profile) }
         }
     }
-    
-    fun signInWithEmailAndPassword(email: String, password: String) {
-        viewModelScope.launch {
-            _authState.value = _authState.value.copy(isLoading = true, error = null)
-            
-            authRepository.signInWithEmailAndPassword(email, password)
-                .onSuccess { user ->
-                    _authState.value = _authState.value.copy(
-                        isLoading = false,
-                        user = user,
-                        isLoggedIn = true
-                    )
-                }
-                .onFailure { exception ->
-                    _authState.value = _authState.value.copy(
-                        isLoading = false,
-                        error = exception.message
-                    )
-                }
-        }
-    }
-    
-    fun signInWithUsernameOrEmail(usernameOrEmail: String, password: String) {
-        viewModelScope.launch {
-            _authState.value = _authState.value.copy(isLoading = true, error = null)
-            
-            authRepository.signInWithUsernameOrEmail(usernameOrEmail, password)
-                .onSuccess { user ->
-                    _authState.value = _authState.value.copy(
-                        isLoading = false,
-                        user = user,
-                        isLoggedIn = true
-                    )
-                }
-                .onFailure { exception ->
-                    _authState.value = _authState.value.copy(
-                        isLoading = false,
-                        error = exception.message
-                    )
-                }
-        }
-    }
-    
-    fun signUpWithEmailAndPassword(email: String, password: String, name: String, username: String) {
-        viewModelScope.launch {
-            _authState.value = _authState.value.copy(isLoading = true, error = null)
-            
-            authRepository.signUpWithEmailAndPassword(email, password, name, username)
-                .onSuccess { user ->
-                    _authState.value = _authState.value.copy(
-                        isLoading = false,
-                        user = user,
-                        isLoggedIn = true
-                    )
-                }
-                .onFailure { exception ->
-                    _authState.value = _authState.value.copy(
-                        isLoading = false,
-                        error = exception.message
-                    )
-                }
-        }
-    }
-    
-    fun signInWithGoogle(idToken: String) {
-        viewModelScope.launch {
-            _authState.value = _authState.value.copy(isLoading = true, error = null)
-            
-            authRepository.signInWithGoogle(idToken)
-                .onSuccess { user ->
-                    _authState.value = _authState.value.copy(
-                        isLoading = false,
-                        user = user,
-                        isLoggedIn = true
-                    )
-                }
-                .onFailure { exception ->
-                    _authState.value = _authState.value.copy(
-                        isLoading = false,
-                        error = exception.message
-                    )
-                }
-        }
-    }
-    
+
+    fun signIn(email: String, password: String) = handle { authRepository.signIn(email, password) }
+
+    fun signInWithUsernameOrEmail(usernameOrEmail: String, password: String) =
+        if (usernameOrEmail.contains("@")) handle { authRepository.signIn(usernameOrEmail, password) }
+        else handle { authRepository.signInWithUsername(usernameOrEmail, password) }
+
+    fun signUp(email: String, password: String, name: String, username: String) =
+        handle { authRepository.signUp(email, password, name, username) }
+
+    fun signInWithGoogle(idToken: String) = handle { authRepository.signInWithGoogle(idToken) }
+
     fun resetPassword(email: String) {
+        _authState.update { it.copy(isLoading = true, error = null, notice = null) }
         viewModelScope.launch {
-            _authState.value = _authState.value.copy(isLoading = true, error = null)
-            
-            authRepository.resetPassword(email)
+            authRepository.sendPasswordReset(email)
                 .onSuccess {
-                    _authState.value = _authState.value.copy(
-                        isLoading = false,
-                        error = "Password reset email sent successfully"
-                    )
+                    _authState.update { it.copy(isLoading = false, notice = NOTICE_RESET_SENT) }
                 }
-                .onFailure { exception ->
-                    _authState.value = _authState.value.copy(
-                        isLoading = false,
-                        error = exception.message
-                    )
+                .onFailure { e ->
+                    _authState.update { it.copy(isLoading = false, error = e.message) }
                 }
         }
     }
-    
+
     fun signOut() {
         viewModelScope.launch {
             authRepository.signOut()
-            _authState.value = AuthState()
+            _authState.value = AuthState(isLoading = false)
         }
     }
-    
+
     fun updateUserProfile(displayName: String?, photoUrl: String? = null) {
+        val uid = _authState.value.user?.uid ?: return
+        _authState.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
-            _authState.value = _authState.value.copy(isLoading = true, error = null)
-            
-            try {
-                val currentUser = _authState.value.user
-                if (currentUser != null) {
-                    val updatedUser = User(
-                        uid = currentUser.uid,
-                        email = currentUser.email ?: "",
-                        displayName = displayName ?: currentUser.displayName,
-                        photoUrl = photoUrl ?: currentUser.photoUrl?.toString(),
-                        role = "USER", // Default role
-                        isActive = true
-                    )
-                    
-                    authRepository.updateUserProfile(updatedUser)
-                    
-                    // Update the auth state with new user data
-                    _authState.value = _authState.value.copy(
-                        isLoading = false,
-                        user = currentUser.apply {
-                            // Update the FirebaseUser properties
-                            currentUser.updateProfile(
-                                com.google.firebase.auth.UserProfileChangeRequest.Builder()
-                                    .setDisplayName(displayName)
-                                    .setPhotoUri(photoUrl?.let { android.net.Uri.parse(it) })
-                                    .build()
-                            ).await()
-                        }
-                    )
+            authRepository.updateProfile(uid, displayName, photoUrl)
+                .onSuccess {
+                    val profile = authRepository.refreshProfile()
+                    _authState.update { it.copy(isLoading = false, user = profile) }
                 }
-            } catch (e: Exception) {
-                _authState.value = _authState.value.copy(
-                    isLoading = false,
-                    error = e.message ?: "Failed to update profile"
-                )
-            }
-        }
-    }
-    
-    fun clearError() {
-        _authState.value = _authState.value.copy(error = null)
-    }
-    
-    suspend fun getStoredCredentials() = authRepository.getStoredCredentials()
-    
-    fun createAdminUser(email: String, password: String, name: String) {
-        viewModelScope.launch {
-            _authState.value = _authState.value.copy(isLoading = true, error = null)
-            
-            authRepository.createAdminUser(email, password, name)
-                .onSuccess { user ->
-                    _authState.value = _authState.value.copy(
-                        isLoading = false,
-                        user = user,
-                        isLoggedIn = true
-                    )
-                }
-                .onFailure { exception ->
-                    _authState.value = _authState.value.copy(
-                        isLoading = false,
-                        error = exception.message
-                    )
+                .onFailure { e ->
+                    _authState.update { it.copy(isLoading = false, error = e.message) }
                 }
         }
     }
-    
-    fun createTestUser() {
+
+    fun clearMessages() = _authState.update { it.copy(error = null, notice = null) }
+
+    private fun handle(call: suspend () -> Result<User>) {
+        _authState.update { it.copy(isLoading = true, error = null, notice = null) }
         viewModelScope.launch {
-            _authState.value = _authState.value.copy(isLoading = true, error = null)
-            
-            authRepository.createTestUser()
-                .onSuccess { user ->
-                    _authState.value = _authState.value.copy(
-                        isLoading = false,
-                        user = user,
-                        isLoggedIn = true
-                    )
-                }
-                .onFailure { exception ->
-                    _authState.value = _authState.value.copy(
-                        isLoading = false,
-                        error = exception.message
-                    )
+            call()
+                .onSuccess { user -> _authState.update { it.copy(isLoading = false, user = user) } }
+                .onFailure { e ->
+                    _authState.update { it.copy(isLoading = false, error = e.message) }
                 }
         }
     }
-} 
+
+    companion object {
+        const val NOTICE_RESET_SENT = "Password reset email sent"
+    }
+}

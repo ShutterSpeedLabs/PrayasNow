@@ -2,259 +2,180 @@ package com.example.prayasnow.repository
 
 import com.example.prayasnow.data.AppDatabase
 import com.example.prayasnow.data.User
-import com.example.prayasnow.data.LoginCredentials
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
-import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.google.firebase.firestore.SetOptions
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 
+/**
+ * Owns the `users/{uid}` profile document and the local profile cache.
+ *
+ * Two rules this class exists to enforce:
+ *  - The profile document holds identity fields only. Admin rights live in the
+ *    `admins/{uid}` document, which clients have no write permission on, so a user
+ *    cannot promote themselves by editing their own profile.
+ *  - Profile writes use `SetOptions.merge` with an explicit field list, so writing a
+ *    profile can never delete or overwrite fields it does not own.
+ */
 @Singleton
 class AuthRepository @Inject constructor(
     private val auth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
     private val database: AppDatabase
 ) {
-    
-    suspend fun signInWithEmailAndPassword(email: String, password: String): Result<FirebaseUser> {
-        return try {
-            val result = auth.signInWithEmailAndPassword(email, password).await()
-            result.user?.let { user ->
-                syncUserDataToLocal(user)
-                // Store credentials locally
-                storeCredentials(email, password)
-            }
-            Result.success(result.user!!)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-    
-    suspend fun signUpWithEmailAndPassword(email: String, password: String, name: String, username: String): Result<FirebaseUser> {
-        return try {
-            val result = auth.createUserWithEmailAndPassword(email, password).await()
-            result.user?.let { user ->
-                // Store user data in Firestore with name and username
-                val userData = mapOf(
-                    "uid" to user.uid,
-                    "email" to email,
-                    "name" to name,
-                    "username" to username,
-                    "displayName" to name,
-                    "timestamp" to System.currentTimeMillis()
-                )
-                firestore.collection("users").document(user.uid).set(userData).await()
-                
-                syncUserDataToLocal(user)
-                storeCredentials(email, password)
-            }
-            Result.success(result.user!!)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-    
-    suspend fun signInWithUsernameOrEmail(usernameOrEmail: String, password: String): Result<FirebaseUser> {
-        return try {
-            val email = if (usernameOrEmail.contains("@")) {
-                usernameOrEmail
-            } else {
-                // Look up email from username in Firestore
-                val snapshot = firestore.collection("users")
-                    .whereEqualTo("username", usernameOrEmail)
-                    .get().await()
-                if (snapshot.isEmpty) {
-                    throw Exception("Username not found")
-                }
-                snapshot.documents.first().getString("email") ?: throw Exception("Email not found for username")
-            }
-            
-            signInWithEmailAndPassword(email, password)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-    
-    suspend fun getStoredCredentials(): LoginCredentials? {
-        return withContext(Dispatchers.IO) {
-            database.loginCredentialsDao().getCredentials()
-        }
-    }
-    
-    private suspend fun storeCredentials(emailOrUsername: String, password: String) {
-        withContext(Dispatchers.IO) {
-            val credentials = LoginCredentials(
-                emailOrUsername = emailOrUsername,
-                password = password,
-                rememberMe = true
-            )
-            database.loginCredentialsDao().insertCredentials(credentials)
-        }
-    }
-    
-    suspend fun signInWithGoogle(idToken: String): Result<FirebaseUser> {
-        return try {
-            val credential = GoogleAuthProvider.getCredential(idToken, null)
-            val result = auth.signInWithCredential(credential).await()
-            result.user?.let { user ->
-                syncUserDataToLocal(user)
-            }
-            Result.success(result.user!!)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-    
-    suspend fun resetPassword(email: String): Result<Unit> {
-        return try {
-            auth.sendPasswordResetEmail(email).await()
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-    
-    suspend fun signOut() {
-        auth.signOut()
-        database.userDao().deleteAllUsers()
-        // Clear stored credentials on logout
-        withContext(Dispatchers.IO) {
-            database.loginCredentialsDao().clearCredentials()
-        }
-    }
-    
-    fun getCurrentUser(): FirebaseUser? {
-        return auth.currentUser
-    }
-    
-    suspend fun isUserLoggedInLocally(): Boolean {
-        return database.userDao().getUserById(auth.currentUser?.uid ?: "") != null
-    }
-    
-    private suspend fun syncUserDataToLocal(firebaseUser: FirebaseUser) {
-        withContext(Dispatchers.IO) {
-            try {
-                val userDoc = firestore.collection("users").document(firebaseUser.uid).get().await()
-                val user = if (userDoc.exists()) {
-                    userDoc.toObject(User::class.java)!!
-                } else {
-                    User(
-                        uid = firebaseUser.uid,
-                        email = firebaseUser.email ?: "",
-                        displayName = firebaseUser.displayName,
-                        photoUrl = firebaseUser.photoUrl?.toString()
-                    )
-                }
-                
-                database.userDao().insertUser(user)
-                firestore.collection("users").document(user.uid).set(user.toMap()).await()
-            } catch (e: Exception) {
-                // Handle Firestore sync error
-            }
-        }
-    }
-    
-    suspend fun updateUserProfile(user: User): Result<Unit> {
-        return try {
-            // Update in Firestore
-            firestore.collection("users").document(user.uid)
-                .set(user.toMap())
-                .await()
-                
-            // Update in local database
-            withContext(Dispatchers.IO) {
-                database.userDao().updateUser(user)
-            }
-            
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-    
-    private fun User.toMap(): Map<String, Any?> {
-        return mapOf(
-            "uid" to uid,
-            "email" to email,
-            "displayName" to displayName,
-            "photoUrl" to photoUrl,
-            "role" to role,
-            "isActive" to isActive,
-            "createdAt" to createdAt,
-            "lastSyncTime" to System.currentTimeMillis() // Update sync time
-        )
+    private val users get() = firestore.collection("users")
+    private val admins get() = firestore.collection("admins")
+
+    val currentUserId: String? get() = auth.currentUser?.uid
+
+    suspend fun signIn(email: String, password: String): Result<User> = runAuth {
+        auth.signInWithEmailAndPassword(email, password).await()
+        signInAndSync()
     }
 
-    suspend fun createAdminUser(email: String, password: String, name: String): Result<FirebaseUser> {
-        return try {
-            // Create the user in Firebase Auth
-            val result = auth.createUserWithEmailAndPassword(email, password).await()
-            
-            result.user?.let { user ->
-                // Create admin user in Firestore
-                val adminUser = User(
-                    uid = user.uid,
-                    email = email,
-                    displayName = name,
-                    photoUrl = null,
-                    role = "ADMIN",
-                    isActive = true
-                )
-                
-                firestore.collection("users").document(user.uid).set(adminUser.toMap()).await()
-                database.userDao().insertUser(adminUser)
-                
-                // Store credentials if needed
-                storeCredentials(email, password)
-                
-                Result.success(user)
-            } ?: Result.failure(Exception("Failed to create admin user"))
-            
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
+    suspend fun signInWithUsername(username: String, password: String): Result<User> {
+        val email = resolveEmailForUsername(username)
+            ?: return Result.failure(AuthFailure("We couldn't find that account."))
+        return signIn(email, password)
     }
-    
-    suspend fun createTestUser(): Result<FirebaseUser> {
-        return try {
-            val testEmail = "test@prayasnow.com"
-            val testPassword = "test123456"
-            val testName = "Test User"
-            val testUsername = "testuser"
-            
-            val result = auth.createUserWithEmailAndPassword(testEmail, testPassword).await()
-            result.user?.let { user ->
-                // Store user data in Firestore
-                val userData = mapOf(
-                    "uid" to user.uid,
-                    "email" to testEmail,
-                    "name" to testName,
-                    "username" to testUsername,
-                    "displayName" to testName,
-                    "timestamp" to System.currentTimeMillis()
-                )
-                firestore.collection("users").document(user.uid).set(userData).await()
-                
-                syncUserDataToLocal(user)
-                storeCredentials(testEmail, testPassword)
-            }
-            Result.success(result.user!!)
-        } catch (e: Exception) {
-            // If user already exists, try to sign in
-            try {
-                val signInResult = auth.signInWithEmailAndPassword("test@prayasnow.com", "test123456").await()
-                signInResult.user?.let { user ->
-                    syncUserDataToLocal(user)
-                    storeCredentials("test@prayasnow.com", "test123456")
+
+    suspend fun signUp(email: String, password: String, name: String, username: String): Result<User> = runAuth {
+        if (usernameTaken(username)) {
+            throw AuthFailure("That username is already taken.")
+        }
+        auth.createUserWithEmailAndPassword(email, password).await()
+        auth.currentUser?.updateDisplayName(name)?.await()
+        signInAndSync(username)
+    }
+
+    suspend fun signInWithGoogle(idToken: String): Result<User> = runAuth {
+        auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+        signInAndSync()
+    }
+
+    suspend fun sendPasswordReset(email: String): Result<Unit> = runCatching {
+        withContext(Dispatchers.IO) { auth.sendPasswordResetEmail(email).await() }
+    }
+
+    suspend fun signOut() = withContext(Dispatchers.IO) {
+        auth.signOut()
+        database.userDao().deleteAllUsers()
+    }
+
+    /**
+     * Admin status comes from the existence of `admins/{uid}`, never from the profile.
+     */
+    suspend fun isAdmin(uid: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching { admins.document(uid).get().await().exists() }.getOrDefault(false)
+    }
+
+    suspend fun refreshProfile(): User? = auth.currentUser?.let { runCatching { sync(it) }.getOrNull() }
+
+    suspend fun updateProfile(uid: String, displayName: String?, photoUrl: String?): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val patch = buildMap<String, Any?> {
+                    displayName?.let { put("displayName", it) }
+                    photoUrl?.let { put("photoUrl", it) }
+                    put("updatedAt", System.currentTimeMillis())
                 }
-                Result.success(signInResult.user!!)
-            } catch (signInException: Exception) {
-                Result.failure(signInException)
+                users.document(uid).set(patch, SetOptions.merge()).await()
+                database.userDao().getUserById(uid)?.let { cached ->
+                    database.userDao().updateUser(
+                        cached.copy(
+                            displayName = displayName ?: cached.displayName,
+                            photoUrl = photoUrl ?: cached.photoUrl,
+                            lastSyncTime = System.currentTimeMillis()
+                        )
+                    )
+                }
+                Unit
             }
         }
+
+    private suspend fun signInAndSync(username: String? = null): User {
+        val firebaseUser = auth.currentUser
+            ?: throw AuthFailure("Sign-in did not complete. Please try again.")
+        return sync(firebaseUser, username)
     }
-} 
+
+    /** Reads the profile, creates it on first sign-in, and mirrors it into Room. */
+    private suspend fun sync(firebaseUser: FirebaseUser, username: String? = null): User =
+        withContext(Dispatchers.IO) {
+            val uid = firebaseUser.uid
+            val snapshot = users.document(uid).get().await()
+            val admin = isAdmin(uid)
+            val now = System.currentTimeMillis()
+
+            val stored = if (snapshot.exists()) snapshot.data.orEmpty() else emptyMap()
+            val resolvedUsername = username
+                ?: stored["username"] as? String
+                ?: firebaseUser.email?.substringBefore('@').orEmpty()
+
+            val profile = User(
+                uid = uid,
+                email = firebaseUser.email ?: stored["email"] as? String ?: "",
+                username = resolvedUsername,
+                displayName = firebaseUser.displayName ?: stored["displayName"] as? String,
+                photoUrl = firebaseUser.photoUrl?.toString() ?: stored["photoUrl"] as? String,
+                isAdmin = admin,
+                createdAt = (stored["createdAt"] as? Number)?.toLong() ?: now,
+                lastSyncTime = now
+            )
+
+            // Write only the fields this client is allowed to own. `isAdmin` is
+            // deliberately absent; it is not part of the profile document at all.
+            users.document(uid).set(
+                mapOf(
+                    "uid" to profile.uid,
+                    "email" to profile.email,
+                    "username" to profile.username,
+                    "displayName" to profile.displayName,
+                    "photoUrl" to profile.photoUrl,
+                    "createdAt" to profile.createdAt,
+                    "updatedAt" to now
+                ),
+                SetOptions.merge()
+            ).await()
+
+            database.userDao().insertUser(profile)
+            profile
+        }
+
+    private suspend fun resolveEmailForUsername(username: String): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            users.whereEqualTo("username", username).get().await()
+                .documents.firstOrNull()?.getString("email")
+        }.getOrNull()
+    }
+
+    private suspend fun usernameTaken(username: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            !users.whereEqualTo("username", username).get().await().isEmpty
+        }.getOrDefault(false)
+    }
+
+    private inline fun runAuth(block: suspend () -> User): Result<User> = runCatching {
+        withContext(Dispatchers.IO) { block() }
+    }.recoverCatching { throw it.toAuthFailure() }
+
+    private fun Throwable.toAuthFailure(): Throwable = when (this) {
+        is AuthFailure -> this
+        is FirebaseAuthInvalidUserException -> AuthFailure("We couldn't find that account.")
+        is FirebaseAuthInvalidCredentialsException -> AuthFailure("That email or password is incorrect.")
+        is FirebaseAuthUserCollisionException -> AuthFailure("An account already uses that email.")
+        else -> AuthFailure("Something went wrong. Please try again.")
+    }
+}
+
+/** A failure whose message is safe to show to the user. */
+class AuthFailure(message: String) : Exception(message)

@@ -3,6 +3,7 @@ package com.example.prayasnow.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.prayasnow.data.*
+import com.example.prayasnow.repository.AuthRepository
 import com.example.prayasnow.repository.FirebaseQuizDataRepository
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -16,6 +17,7 @@ import javax.inject.Inject
 @HiltViewModel
 class AdminViewModel @Inject constructor(
     private val firebaseQuizRepository: FirebaseQuizDataRepository,
+    private val authRepository: AuthRepository,
     private val auth: FirebaseAuth
 ) : ViewModel() {
     
@@ -74,9 +76,8 @@ class AdminViewModel @Inject constructor(
     
     private fun checkAdminAccess() {
         viewModelScope.launch {
-            // For now, allow all authenticated users to be admin
-            // In production, you'd check user roles in Firestore
-            _hasAdminAccess.value = auth.currentUser != null
+            val uid = auth.currentUser?.uid
+            _hasAdminAccess.value = uid != null && authRepository.isAdmin(uid)
         }
     }
     

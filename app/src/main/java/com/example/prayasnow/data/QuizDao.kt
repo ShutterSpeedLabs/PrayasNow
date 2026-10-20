@@ -78,6 +78,9 @@ interface QuizDao {
     fun searchQuizzesBySubject(subjectId: String, searchQuery: String): Flow<List<Quiz>>
     
     // Get all questions for a specific quiz by its ID
-    @Query("SELECT * FROM quizzes WHERE firebaseId = :quizId AND isActive = 1")
+    @Query("SELECT * FROM quizzes WHERE quizId = :quizId AND isActive = 1 ORDER BY timestamp ASC")
     suspend fun getQuestionsForQuiz(quizId: String): List<Quiz>
+
+    @Query("DELETE FROM quizzes WHERE quizId = :quizId")
+    suspend fun deleteQuestionsForQuiz(quizId: String)
 }

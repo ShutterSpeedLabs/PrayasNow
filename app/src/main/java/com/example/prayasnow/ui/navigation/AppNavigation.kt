@@ -1,37 +1,45 @@
 package com.example.prayasnow.ui.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.prayasnow.ui.screens.AdminScreen
 import com.example.prayasnow.ui.screens.HomeScreen
 import com.example.prayasnow.ui.screens.LoginScreen
-import com.example.prayasnow.ui.screens.UserProfileScreen
-import com.example.prayasnow.ui.screens.QuizScreen
-import com.example.prayasnow.ui.screens.AdminScreen
-import com.example.prayasnow.ui.screens.DebugScreen
-import com.example.prayasnow.viewmodel.AuthViewModel
-import com.example.prayasnow.viewmodel.QuizListViewModel
-import com.example.prayasnow.viewmodel.HomeViewModel
-import com.example.prayasnow.ui.screens.SubjectQuizListScreen
+import com.example.prayasnow.ui.screens.QuizResultScreen
 import com.example.prayasnow.ui.screens.QuizTakingScreen
-import com.example.prayasnow.repository.QuizRepository
-import com.example.prayasnow.repository.ProgressRepository
+import com.example.prayasnow.ui.screens.SubjectQuizListScreen
+import com.example.prayasnow.ui.screens.UserProfileScreen
+import com.example.prayasnow.viewmodel.AuthViewModel
 
-sealed class Screen(val route: String) {
-    object Login : Screen("login")
-    object Home : Screen("home")
-    object Profile : Screen("profile")
-    object Quiz : Screen("quiz")
-    object Admin : Screen("admin")
-    object Debug : Screen("debug")
-    object SubjectQuizList : Screen("subject_quiz_list/{subject}")
-    object QuizTaking : Screen("quiz_taking/{subject}/{quizTitle}")
+object Route {
+    const val LOGIN = "login"
+    const val HOME = "home"
+    const val PROFILE = "profile"
+    const val ADMIN = "admin"
+
+    const val ARG_SUBJECT = "subjectId"
+    const val ARG_QUIZ = "quizId"
+
+    const val SUBJECT_QUIZZES = "subjects/{$ARG_SUBJECT}/quizzes"
+    const val QUIZ_TAKING = "quiz/{$ARG_QUIZ}/take"
+    const val QUIZ_RESULT = "quiz/{$ARG_QUIZ}/result"
+
+    fun subjectQuizzes(subjectId: String) = "subjects/$subjectId/quizzes"
+    fun takeQuiz(quizId: String) = "quiz/$quizId/take"
+    fun quizResult(quizId: String) = "quiz/$quizId/result"
 }
 
 @Composable
@@ -39,109 +47,103 @@ fun AppNavigation() {
     val navController = rememberNavController()
     val authViewModel: AuthViewModel = hiltViewModel()
     val authState by authViewModel.authState.collectAsState()
-    
+
+    // FirebaseAuth restores its session asynchronously. Rendering the graph before that
+    // resolves is what used to flash the login screen at every cold start.
+    if (authState.isLoading) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+
+    val goHome: () -> Unit = {
+        navController.navigate(Route.HOME) {
+            popUpTo(Route.LOGIN) { inclusive = true }
+        }
+    }
+    val goLogin: () -> Unit = {
+        authViewModel.signOut()
+        navController.navigate(Route.LOGIN) { popUpTo(0) { inclusive = true } }
+    }
+
     NavHost(
         navController = navController,
-        startDestination = if (authState.isLoggedIn) Screen.Home.route else Screen.Login.route
+        startDestination = if (authState.isLoggedIn) Route.HOME else Route.LOGIN
     ) {
-        composable(Screen.Login.route) {
+        composable(Route.LOGIN) {
             LoginScreen(
                 navController = navController,
-                onNavigateToHome = {
-                    navController.navigate(Screen.Home.route) {
-                        popUpTo(Screen.Login.route) { inclusive = true }
-                    }
-                }
+                onNavigateToHome = goHome
             )
         }
-        
-        composable(Screen.Home.route) {
-            val homeViewModel: HomeViewModel = hiltViewModel()
+
+        composable(Route.HOME) {
             HomeScreen(
                 authViewModel = authViewModel,
-                homeViewModel = homeViewModel,
-                onNavigateToLogin = {
-                    authViewModel.signOut()
-                    navController.navigate(Screen.Login.route) {
-                        popUpTo(0) { inclusive = true }
-                    }
+                onNavigateToLogin = goLogin,
+                onNavigateToSubject = { subjectId ->
+                    navController.navigate(Route.subjectQuizzes(subjectId))
                 },
-                onNavigateToQuiz = { subject ->
-                    when (subject) {
-                        "practice", "mock" -> navController.navigate(Screen.Quiz.route)
-                        else -> navController.navigate("subject_quiz_list/$subject")
-                    }
-                },
-                onNavigateToProfile = { navController.navigate(Screen.Profile.route) }
+                onNavigateToProfile = { navController.navigate(Route.PROFILE) }
             )
         }
-        
-        composable(Screen.Profile.route) {
+
+        composable(Route.PROFILE) {
             UserProfileScreen(
                 authViewModel = authViewModel,
-                onNavigateToLogin = {
-                    authViewModel.signOut()
-                    navController.navigate(Screen.Login.route) {
-                        popUpTo(0) { inclusive = true }
-                    }
-                },
-                onNavigateToQuiz = { navController.navigate(Screen.Quiz.route) },
-                onNavigateToAdmin = { navController.navigate(Screen.Admin.route) }
+                onNavigateToLogin = goLogin,
+                onNavigateToQuiz = { navController.popBackStack(Route.HOME, inclusive = false) },
+                onNavigateToAdmin = { navController.navigate(Route.ADMIN) }
             )
         }
-        
-        composable(Screen.Quiz.route) {
-            QuizScreen(
-                authViewModel = authViewModel,
-                onNavigateBack = { navController.navigateUp() },
-                onNavigateToSubject = { subject ->
-                    navController.navigate("subject_quiz_list/$subject")
-                }
-            )
+
+        // The screen still re-checks admin rights; the profile button is only the
+        // convenience entry point, not the gate.
+        composable(Route.ADMIN) {
+            AdminScreen(onNavigateBack = { navController.navigateUp() })
         }
-        
-        composable(Screen.Admin.route) {
-            AdminScreen(
-                onNavigateBack = { navController.navigateUp() },
-                onNavigateToDebug = { navController.navigate(Screen.Debug.route) }
-            )
-        }
-        
-        composable(Screen.Debug.route) {
-            DebugScreen(
-                onBack = { navController.navigateUp() }
-            )
-        }
-        
+
         composable(
-            route = Screen.SubjectQuizList.route,
-            arguments = listOf(navArgument("subject") { type = NavType.StringType })
-        ) { backStackEntry ->
-            val subject = backStackEntry.arguments?.getString("subject") ?: ""
+            route = Route.SUBJECT_QUIZZES,
+            arguments = listOf(navArgument(Route.ARG_SUBJECT) { type = NavType.StringType })
+        ) { entry ->
             SubjectQuizListScreen(
-                subject = subject,
+                subjectId = entry.arguments?.getString(Route.ARG_SUBJECT).orEmpty(),
                 authViewModel = authViewModel,
                 onNavigateBack = { navController.navigateUp() },
-                onNavigateToQuizTaking = { subject, quizTitle ->
-                    navController.navigate("quiz_taking/$subject/$quizTitle")
+                onNavigateToQuiz = { quizId -> navController.navigate(Route.takeQuiz(quizId)) }
+            )
+        }
+
+        composable(
+            route = Route.QUIZ_TAKING,
+            arguments = listOf(navArgument(Route.ARG_QUIZ) { type = NavType.StringType })
+        ) { entry ->
+            val quizId = entry.arguments?.getString(Route.ARG_QUIZ).orEmpty()
+            QuizTakingScreen(
+                quizId = quizId,
+                onBack = { navController.navigateUp() },
+                onCompleted = { navController.navigate(Route.quizResult(quizId)) }
+            )
+        }
+
+        composable(
+            route = Route.QUIZ_RESULT,
+            arguments = listOf(navArgument(Route.ARG_QUIZ) { type = NavType.StringType })
+        ) { entry ->
+            val quizId = entry.arguments?.getString(Route.ARG_QUIZ).orEmpty()
+            QuizResultScreen(
+                quizId = quizId,
+                onRetry = { navController.navigate(Route.takeQuiz(quizId)) },
+                onBackHome = {
+                    navController.popBackStack(Route.HOME, inclusive = false)
                 }
             )
         }
-        
-        composable(
-            route = Screen.QuizTaking.route,
-            arguments = listOf(
-                navArgument("subject") { type = NavType.StringType },
-                navArgument("quizTitle") { type = NavType.StringType }
-            )
-        ) { backStackEntry ->
-            val subject = backStackEntry.arguments?.getString("subject") ?: ""
-            val quizTitle = backStackEntry.arguments?.getString("quizTitle") ?: ""
-            
-            QuizTakingScreen(
-                quizId = "$subject-$quizTitle",
-                onQuizComplete = { navController.navigateUp() }
-            )
-        }
+    }
+
+    LaunchedEffect(authState.isLoggedIn) {
+        if (!authState.isLoggedIn) navController.navigate(Route.LOGIN) { popUpTo(0) { inclusive = true } }
     }
 }

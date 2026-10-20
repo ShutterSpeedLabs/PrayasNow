@@ -1,208 +1,202 @@
 package com.example.prayasnow.ui.screens
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.prayasnow.data.FirebaseQuiz
-import com.example.prayasnow.viewmodel.QuizViewModel
+import com.example.prayasnow.viewmodel.QuizResultViewModel
+import com.example.prayasnow.viewmodel.ReviewRow
 
+/**
+ * Shows the submitted attempt. The denominator comes from the attempt's own
+ * `maxScore`, which fixes the previous `"score / 1"` hardcode that rendered a
+ * 10-question result as 400%.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuizResultScreen(
     quizId: String,
-    viewModel: QuizViewModel = hiltViewModel(),
     onRetry: () -> Unit,
-    onBackToQuizzes: () -> Unit
+    onBackHome: () -> Unit,
+    viewModel: QuizResultViewModel = hiltViewModel()
 ) {
-    val quiz by viewModel.currentQuiz.collectAsState()
-    val quizState by viewModel.quizState.collectAsState()
-    
-    LaunchedEffect(quizId) {
-        if (quiz == null) {
-            viewModel.loadQuiz(quizId)
+    val state by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(quizId) { viewModel.load(quizId) }
+
+    Scaffold(
+        modifier = Modifier.safeDrawingPadding(),
+        topBar = { TopAppBar(title = { Text("Your result") }) }
+    ) { padding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            when {
+                state.isLoading -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) { CircularProgressIndicator() }
+
+                state.attempt == null -> Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(24.dp)
+                ) {
+                    Text(state.error ?: "No result available.", style = MaterialTheme.typography.bodyLarge)
+                    Spacer(Modifier.height(16.dp))
+                    OutlinedButton(onClick = onBackHome) { Text("Back to home") }
+                }
+
+                else -> {
+                    val attempt = state.attempt!!
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        item {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                                )
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(20.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text("Your score", style = MaterialTheme.typography.titleMedium)
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        text = "${attempt.score} / ${attempt.maxScore}",
+                                        style = MaterialTheme.typography.displaySmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "${attempt.percent}% • ${attempt.correctCount} of " +
+                                            "${attempt.totalQuestions} correct",
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                    if (attempt.timeSpentSeconds > 0) {
+                                        Text(
+                                            text = "Took ${attempt.timeSpentSeconds / 60}m " +
+                                                "${attempt.timeSpentSeconds % 60}s",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        item { Row(verticalAlignment = Alignment.CenterVertically) {
+                            Button(onClick = onRetry, modifier = Modifier.weight(1f)) {
+                                Icon(Icons.Default.Refresh, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Try again")
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            TextButton(onClick = onBackHome, modifier = Modifier.weight(1f)) {
+                                Text("Back to home")
+                            }
+                        } }
+
+                        if (state.review.isNotEmpty()) {
+                            item {
+                                Text(
+                                    "Review",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            itemsIndexed(state.review, key = { index, _ -> index }) { index, row ->
+                                ReviewCard(number = index + 1, row = row)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
-    
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-        // Header
-        Text(
-            text = "Quiz Completed!",
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center
-        )
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        // Score Card
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 32.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
+}
+
+@Composable
+private fun ReviewCard(number: Int, row: ReviewRow) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = if (row.isCorrect) Icons.Default.CheckCircle else Icons.Default.Cancel,
+                    contentDescription = if (row.isCorrect) "Correct" else "Incorrect",
+                    tint = if (row.isCorrect) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "Q$number. ${row.question}",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Your answer: ${row.yourAnswer ?: "left blank"}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (row.isCorrect) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.error
             )
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
+            if (!row.isCorrect) {
                 Text(
-                    text = "Your Score",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    text = "Correct answer: ${row.correctAnswer}",
+                    style = MaterialTheme.typography.bodyMedium
                 )
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                
+            }
+            if (row.explanation.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "${quizState.score} / 1",
-                    style = MaterialTheme.typography.displayLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                val percentage = if (quiz != null) {
-                    (quizState.score.toFloat() / 1) * 100
-                } else 0f
-                
-                Text(
-                    text = "${percentage.toInt()}%",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                val message = when {
-                    percentage >= 80 -> "Excellent! 🎉"
-                    percentage >= 60 -> "Good job! 👍"
-                    percentage >= 40 -> "Not bad! 😊"
-                    else -> "Keep practicing! 💪"
-                }
-                
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+                    text = row.explanation,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        // Review Section
-        Text(
-            text = "Review Answers",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
-        
-        Spacer(modifier = Modifier.height(8.dp))
-        
-        // Question Result (single question)
-        quiz?.let { singleQuiz ->
-            val userAnswer = quizState.userAnswers["0"]
-            val isCorrect = userAnswer == singleQuiz.answer
-            
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (isCorrect) {
-                        Color(0xFFE8F5E9)
-                    } else {
-                        Color(0xFFFFEBEE)
-                    }
-                )
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp)
-                ) {
-                    // Question
-                    Text(
-                        text = "1. ${singleQuiz.question}",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                            
-                            Spacer(modifier = Modifier.height(8.dp))
-                            
-                            // User's Answer
-                            Text(
-                                text = "Your answer: $userAnswer",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = if (isCorrect) Color(0xFF2E7D32) else Color(0xFFC62828)
-                            )
-                            
-                            // Correct Answer (if wrong)
-                            if (!isCorrect) {
-                                Text(
-                                    text = "Correct answer: ${singleQuiz.answer}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = Color(0xFF2E7D32)
-                                )
-                            }
-                            
-                            // Explanation
-                            if (singleQuiz.explanation.isNotBlank()) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "💡 ${singleQuiz.explanation}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF616161)
-                                )
-                            }
-                }
-            }
-        }
-        
-        // Bottom Buttons
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            // Retry Button
-            Button(
-                onClick = {
-                    viewModel.resetQuiz()
-                    onRetry()
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-            ) {
-                Text("Try Again")
-            }
-            
-            // Back to Quizzes Button
-            OutlinedButton(
-                onClick = onBackToQuizzes,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-            ) {
-                Text("Back to Quizzes")
-            }
-        }
-        
-        Spacer(modifier = Modifier.height(16.dp))
     }
 }

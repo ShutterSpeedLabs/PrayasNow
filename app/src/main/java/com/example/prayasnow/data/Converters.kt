@@ -18,17 +18,6 @@ class Converters {
     }
 
     @TypeConverter
-    fun fromStringMap(value: String): Map<Int, String> {
-        val mapType = object : TypeToken<Map<Int, String>>() {}.type
-        return Gson().fromJson(value, mapType) ?: emptyMap()
-    }
-
-    @TypeConverter
-    fun fromMapToString(map: Map<Int, String>): String {
-        return Gson().toJson(map)
-    }
-
-    @TypeConverter
     fun fromStringList(value: String): List<String> {
         val listType = object : TypeToken<List<String>>() {}.type
         return Gson().fromJson(value, listType) ?: emptyList()
@@ -40,24 +29,13 @@ class Converters {
     }
 
     @TypeConverter
-    fun fromStringStringMap(value: String): Map<String, String> {
-        val mapType = object : TypeToken<Map<String, String>>() {}.type
+    fun fromAnswerMap(value: String): Map<String, AnswerEntry> {
+        val mapType = object : TypeToken<Map<String, AnswerEntry>>() {}.type
         return Gson().fromJson(value, mapType) ?: emptyMap()
     }
 
     @TypeConverter
-    fun fromStringStringMapToString(map: Map<String, String>): String {
-        return Gson().toJson(map)
-    }
-
-    @TypeConverter
-    fun fromQuestionAnswerMap(value: String): Map<String, QuestionAnswer> {
-        val mapType = object : TypeToken<Map<String, QuestionAnswer>>() {}.type
-        return Gson().fromJson(value, mapType) ?: emptyMap()
-    }
-
-    @TypeConverter
-    fun fromQuestionAnswerMapToString(map: Map<String, QuestionAnswer>): String {
+    fun fromAnswerMapToString(map: Map<String, AnswerEntry>): String {
         return Gson().toJson(map)
     }
 }

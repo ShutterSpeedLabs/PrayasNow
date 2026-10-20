@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import com.example.prayasnow.viewmodel.AuthViewModel
-import com.example.prayasnow.viewmodel.QuizListViewModel
+import com.example.prayasnow.viewmodel.ProfileViewModel
 import kotlinx.coroutines.launch
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.tasks.await
@@ -39,17 +39,17 @@ import androidx.compose.material.icons.filled.Logout
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.AlertDialog
-import com.example.prayasnow.viewmodel.SharedQuizViewModel
 
 @Composable
 fun StatCard(
     title: String,
     value: String,
     icon: ImageVector,
-    color: Color
+    color: Color,
+    modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(
@@ -80,63 +80,40 @@ fun StatCard(
 }
 
 @Composable
+private fun ProfileStatRow(
+    left: Triple<String, String, androidx.compose.ui.graphics.vector.ImageVector>,
+    right: Triple<String, String, androidx.compose.ui.graphics.vector.ImageVector>
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        StatCard(
+            title = left.first,
+            value = left.second,
+            icon = left.third,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f)
+        )
+        StatCard(
+            title = right.first,
+            value = right.second,
+            icon = right.third,
+            color = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
 fun UserProfileScreen(
     authViewModel: AuthViewModel,
     onNavigateToLogin: () -> Unit,
     onNavigateToQuiz: () -> Unit,
     onNavigateToAdmin: () -> Unit = {}
 ) {
-    // Use proper ViewModels instead of repositories
-    val quizListViewModel: QuizListViewModel = hiltViewModel()
-    val sharedQuizViewModel: SharedQuizViewModel = hiltViewModel()
     val authState by authViewModel.authState.collectAsState()
-    val coroutineScope = rememberCoroutineScope()
+    val profileViewModel: ProfileViewModel = hiltViewModel()
+    val profileState by profileViewModel.uiState.collectAsState()
 
-    var quizAttempts by remember { mutableStateOf(0) }
-    var testAttempts by remember { mutableStateOf(0) }
-    var bucketItems by remember { mutableStateOf(0) }
-    var totalQuizzes by remember { mutableStateOf(0) }
-
-    // Load user stats using Firebase Firestore directly (temporary fix)
-    LaunchedEffect(authState.user?.uid) {
-        try {
-            authState.user?.uid?.let { userId ->
-                coroutineScope.launch {
-                    try {
-                        // Get actual quiz statistics from Firestore directly
-                        val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                        val documents = firestore
-                            .collection("users")
-                            .document(userId)
-                            .collection("quiz_progress")
-                            .get()
-                            .await()
-                        
-                        // Count completed quizzes
-                        val completedCount = documents.count { document ->
-                            document.getBoolean("completed") == true
-                        }
-                        
-                        quizAttempts = completedCount
-                        testAttempts = completedCount // Same as quiz attempts for now
-                        totalQuizzes = 40 // Total available questions across all subjects
-                        bucketItems = 0 // Keep as 0 for now
-                        
-                        println("📊 User stats loaded: Unique Attempts=$quizAttempts, Completed=$testAttempts, Total=$totalQuizzes")
-                    } catch (e: Exception) {
-                        println("❌ Error loading quiz statistics: ${e.message}")
-                        // Fallback to default values
-                        quizAttempts = 0
-                        testAttempts = 0
-                        totalQuizzes = 40
-                        bucketItems = 0
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            println("Error loading user stats: ${e.message}")
-        }
-    }
+    LaunchedEffect(authState.user?.uid) { profileViewModel.load() }
 
     Box(
         modifier = Modifier
@@ -284,45 +261,23 @@ fun UserProfileScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Stats section
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                item {
-                    StatCard(
-                        title = "Quizzes Attempted",
-                        value = quizAttempts.toString(),
-                        icon = Icons.Default.Quiz,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                item {
-                    StatCard(
-                        title = "Quizzes Completed",
-                        value = testAttempts.toString(),
-                        icon = Icons.Default.Assignment,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                }
-                item {
-                    StatCard(
-                        title = "Items in Bucket",
-                        value = bucketItems.toString(),
-                        icon = Icons.Default.ShoppingCart,
-                        color = MaterialTheme.colorScheme.tertiary
-                    )
-                }
-                item {
-                    StatCard(
-                        title = "Total Quizzes",
-                        value = totalQuizzes.toString(),
-                        icon = Icons.Default.LibraryBooks,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
+            // Stats section. Rendered as plain Rows: this screen already scrolls,
+            // and a LazyVerticalGrid inside a scrolling Column fights over height.
+            Text(
+                text = "Your progress",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            ProfileStatRow(
+                left = Triple("Quizzes attempted", profileState.stats.attemptedQuizzes.toString(), Icons.Default.Quiz),
+                right = Triple("Completed", profileState.stats.completedQuizzes.toString(), Icons.Default.Assignment)
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            ProfileStatRow(
+                left = Triple("Available", profileState.stats.availableQuizzes.toString(), Icons.Default.LibraryBooks),
+                right = Triple("Average score", "${profileState.stats.averagePercent}%", Icons.Default.TrendingUp)
+            )
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -344,43 +299,24 @@ fun UserProfileScreen(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            // Admin button (for authenticated users)
-            Button(
-                onClick = onNavigateToAdmin,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
-                Icon(
-                    Icons.Default.AdminPanelSettings,
-                    contentDescription = "Admin Panel",
-                    modifier = Modifier.padding(end = 8.dp)
-                )
-                Text("Admin Panel")
-            }
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            // Debug Button (only visible to admins for now)
-            if (authState.user?.email == "admin@example.com") {
+            // Admin entry point is offered only when the cached profile says this uid
+            // owns an admins/{uid} document.
+            if (authState.isAdmin) {
                 Button(
-                    onClick = {
-                        onNavigateToAdmin() // We'll use the admin navigation for now to reach debug screen
-                    },
+                    onClick = onNavigateToAdmin,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.secondary
+                        containerColor = MaterialTheme.colorScheme.primary
                     )
                 ) {
                     Icon(
-                        Icons.Default.BugReport,
-                        contentDescription = "Debug",
+                        Icons.Default.AdminPanelSettings,
+                        contentDescription = null,
                         modifier = Modifier.padding(end = 8.dp)
                     )
-                    Text("Debug Tools")
+                    Text("Admin Panel")
                 }
-                
+
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }

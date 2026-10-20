@@ -1,176 +1,270 @@
 package com.example.prayasnow.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.prayasnow.viewmodel.QuizViewModel
 
+/**
+ * One question at a time, with immediate feedback and explanation. Answers lock once
+ * chosen (practice mode), and leaving mid-quiz now asks first instead of silently
+ * discarding the run — progress itself is persisted per answer.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuizTakingScreen(
     quizId: String,
-    viewModel: QuizViewModel = hiltViewModel(),
-    onQuizComplete: () -> Unit
+    onBack: () -> Unit,
+    onCompleted: () -> Unit,
+    viewModel: QuizViewModel = hiltViewModel()
 ) {
-    val quizState by viewModel.quizState.collectAsState()
-    val currentQuiz by viewModel.currentQuiz.collectAsState()
+    val state by viewModel.quizState.collectAsState()
+    val question by viewModel.currentQuiz.collectAsState()
+    var confirmExit by remember { mutableStateOf(false) }
 
-    LaunchedEffect(quizId) {
-        println("🔍 QuizTakingScreen: Loading quiz with ID: $quizId")
-        viewModel.loadQuiz(quizId)
+    LaunchedEffect(quizId) { viewModel.loadQuiz(quizId) }
+
+    LaunchedEffect(state.completed) {
+        if (state.completed) onCompleted()
     }
 
-    LaunchedEffect(currentQuiz) {
-        currentQuiz?.let { viewModel.startQuiz(it) }
+    BackHandler(enabled = !state.completed) {
+        if (state.answers.isNotEmpty()) confirmExit = true else onBack()
     }
 
-    LaunchedEffect(quizState.completed) {
-        if (quizState.completed) {
-            onQuizComplete()
-        }
+    if (confirmExit) {
+        AlertDialog(
+            onDismissRequest = { confirmExit = false },
+            title = { Text("Leave this quiz?") },
+            text = { Text("Your answers so far are saved, and you can continue from the same question later.") },
+            confirmButton = {
+                TextButton(onClick = { confirmExit = false; onBack() }) { Text("Leave") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmExit = false }) { Text("Keep going") }
+            }
+        )
     }
 
-    currentQuiz?.let { quiz ->
-        // Since Quiz represents a single question, use the quiz directly
-        Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp)
-            ) {
-                // Progress indicator for multiple questions
-                LinearProgressIndicator(
-                    progress = if (quizState.totalQuestions > 0) 
-                        (quizState.currentQuestionIndex + 1).toFloat() / quizState.totalQuestions.toFloat() 
-                    else 1.0f,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Question counter for multiple questions
-                Text(
-                    text = "Question ${quizState.currentQuestionIndex + 1}/${quizState.totalQuestions}",
-                    style = MaterialTheme.typography.titleMedium
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Question text
-                Text(
-                    text = quiz.question,
-                    style = MaterialTheme.typography.titleLarge
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Answer options
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    quiz.options.forEach { option ->
-                        val isSelected = quizState.selectedAnswer == option
-                        val isCorrect = quiz.answer == option
-                        val showCorrect = quizState.isAnswerSelected && isCorrect
-                        val showIncorrect = quizState.isAnswerSelected && isSelected && !isCorrect
-
-                        val backgroundColor = when {
-                            showCorrect -> Color.Green.copy(alpha = 0.2f)
-                            showIncorrect -> Color.Red.copy(alpha = 0.2f)
-                            isSelected -> MaterialTheme.colorScheme.primaryContainer
-                            else -> MaterialTheme.colorScheme.surfaceVariant
-                        }
-
-                        val borderColor = when {
-                            showCorrect -> Color.Green
-                            showIncorrect -> Color.Red
-                            isSelected -> MaterialTheme.colorScheme.primary
-                            else -> Color.Transparent
-                        }
-
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(
-                                    width = 1.dp,
-                                    color = borderColor,
-                                    shape = MaterialTheme.shapes.medium
-                                ),
-                            colors = CardDefaults.cardColors(
-                                containerColor = backgroundColor
-                            ),
-                            onClick = {
-                                if (!quizState.isAnswerSelected) {
-                                    viewModel.selectAnswer(option)
-                                }
-                            }
-                        ) {
-                            Text(
-                                text = option,
-                                modifier = Modifier.padding(16.dp)
-                            )
-                        }
+    Scaffold(
+        modifier = Modifier.safeDrawingPadding(),
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        if (state.totalQuestions > 0)
+                            "Question ${state.currentQuestionIndex + 1} of ${state.totalQuestions}"
+                        else "Quiz"
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = {
+                        if (state.answers.isNotEmpty()) confirmExit = true else onBack()
+                    }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
                     }
                 }
+            )
+        }
+    ) { padding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentAlignment = Alignment.Center
+        ) {
+            when {
+                state.isLoading -> CircularProgressIndicator()
 
-                // Explanation (shown after answer)
-                if (quizState.isAnswerSelected) {
-                    Column(
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    ) {
+                !state.error.isNullOrBlank() -> Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(24.dp)
+                ) {
+                    Text(state.error.orEmpty(), style = MaterialTheme.typography.bodyLarge)
+                    Spacer(Modifier.height(16.dp))
+                    TextButton(onClick = { viewModel.loadQuiz(quizId) }) { Text("Try again") }
+                }
+
+                question == null -> Text("Nothing to show here yet.")
+
+                else -> QuestionBody(
+                    question = question!!,
+                    state = state,
+                    onSelect = viewModel::selectAnswer,
+                    onNext = viewModel::nextQuestion
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QuestionBody(
+    question: com.example.prayasnow.data.Quiz,
+    state: com.example.prayasnow.data.QuizState,
+    onSelect: (String) -> Unit,
+    onNext: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+    ) {
+        LinearProgressIndicator(
+            progress = { state.progress },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+        )
+        Spacer(Modifier.height(20.dp))
+        Text(
+            text = question.question,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(Modifier.height(20.dp))
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            question.options.forEachIndexed { index, option ->
+                AnswerOption(
+                    label = "${('A' + index)}. $option",
+                    option = option,
+                    selected = state.selectedAnswer == option,
+                    revealed = state.isAnswerSelected,
+                    isCorrectOption = option.trim() == question.answer.trim(),
+                    enabled = !state.isAnswerSelected,
+                    onClick = { onSelect(option) }
+                )
+            }
+
+            if (state.isAnswerSelected) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
                         Text(
-                            text = "Explanation:",
-                            style = MaterialTheme.typography.titleMedium,
+                            text = if (state.isAnswerCorrect) "Correct" else "Not quite",
+                            style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
+                        Spacer(Modifier.height(4.dp))
                         Text(
-                            text = quiz.explanation,
+                            text = question.explanation.ifBlank { "No explanation was written for this question." },
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
                 }
-
-                // Next/Finish button
-                Button(
-                    onClick = {
-                        if (quizState.isAnswerSelected) {
-                            viewModel.nextQuestion()
-                        }
-                    },
-                    enabled = run {
-                        val key = if (quiz.firebaseId.isNotEmpty()) quiz.firebaseId else quizState.currentQuestionIndex.toString()
-                        quizState.isAnswerSelected || quizState.userAnswers[key] != null
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 16.dp)
-                ) {
-                    Text(
-                        text = if (quizState.currentQuestionIndex + 1 < quizState.totalQuestions) 
-                            "Next Question" 
-                        else 
-                            "Finish Quiz"
-                    )
-                }
             }
-    } ?: run {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
+        }
+
+        TextButton(
+            onClick = onNext,
+            enabled = state.isAnswerSelected,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp)
         ) {
-            CircularProgressIndicator()
+            Text(if (state.isLastQuestion) "Finish and see result" else "Next question")
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AnswerOption(
+    label: String,
+    option: String,
+    selected: Boolean,
+    revealed: Boolean,
+    isCorrectOption: Boolean,
+    enabled: Boolean,
+    onClick: (String) -> Unit
+) {
+    val shape = RoundedCornerShape(12.dp)
+    val borderColor = when {
+        revealed && isCorrectOption -> MaterialTheme.colorScheme.primary
+        revealed && selected -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.outlineVariant
+    }
+    val container = when {
+        revealed && isCorrectOption -> MaterialTheme.colorScheme.primaryContainer
+        revealed && selected -> MaterialTheme.colorScheme.errorContainer
+        selected -> MaterialTheme.colorScheme.secondaryContainer
+        else -> MaterialTheme.colorScheme.surface
+    }
+
+    Card(
+        onClick = { if (enabled) onClick(option) },
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(width = if (revealed) 2.dp else 1.dp, color = borderColor, shape = shape),
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = container)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            if (revealed && isCorrectOption) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = "Correct answer",
+                    modifier = Modifier.width(18.dp)
+                )
+            }
         }
     }
 }

@@ -62,16 +62,20 @@ fun LoginScreen(
         }
     }
 
-    // Handle errors and messages
+    // Success and failure are separate signals now. Previously the reset-success text was
+    // routed through `error` and then colour-matched with startsWith("Success"), which
+    // never matched, so a successful reset rendered in error red.
     LaunchedEffect(authState.error) {
-        authState.error?.let { error ->
-            // Check if the error is from the password reset flow
-            if (error.contains("Password reset")) {
-                forgotPasswordMessage = error
-            } else {
-                errorMessage = error
-            }
+        authState.error?.let {
+            errorMessage = it
             isLoading = false
+        }
+    }
+
+    LaunchedEffect(authState.notice) {
+        authState.notice?.let {
+            forgotPasswordMessage = it
+            authViewModel.clearMessages()
         }
     }
 
@@ -125,7 +129,7 @@ fun LoginScreen(
             coroutineScope.launch {
                 isLoading = true
                 errorMessage = null
-                authViewModel.signUpWithEmailAndPassword(email, password, name, name)
+                authViewModel.signUp(email, password, name, name)
             }
         } else {
             if (email.isBlank() || !email.contains("@")) {
@@ -140,7 +144,7 @@ fun LoginScreen(
             coroutineScope.launch {
                 isLoading = true
                 errorMessage = null
-                authViewModel.signInWithEmailAndPassword(email, password)
+                authViewModel.signIn(email, password)
             }
         }
     }
@@ -163,8 +167,7 @@ fun LoginScreen(
                     forgotPasswordMessage?.let { message ->
                         Text(
                             text = message,
-                            color = if (message.startsWith("Success")) MaterialTheme.colorScheme.primary 
-                                  else MaterialTheme.colorScheme.error,
+                            color = MaterialTheme.colorScheme.primary,
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(top = 8.dp)
                         )
@@ -298,8 +301,7 @@ fun LoginScreen(
             errorMessage?.let { message ->
                 Text(
                     text = message,
-                    color = if (message.startsWith("Success")) MaterialTheme.colorScheme.primary 
-                          else MaterialTheme.colorScheme.error,
+                    color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(vertical = 8.dp)
                 )

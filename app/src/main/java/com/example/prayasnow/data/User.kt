@@ -3,18 +3,20 @@ package com.example.prayasnow.data
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+/**
+ * Local cache of the signed-in user's Firestore profile.
+ *
+ * `isAdmin` is a cached projection of whether an `admins/{uid}` document exists. It is
+ * never read from the profile document, because a user can edit their own profile.
+ */
 @Entity(tableName = "users")
 data class User(
     @PrimaryKey val uid: String,
     val email: String,
+    val username: String = "",
     val displayName: String?,
     val photoUrl: String?,
-    val role: String = "USER", // USER, ADMIN, MODERATOR
-    val isActive: Boolean = true,
+    val isAdmin: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
     val lastSyncTime: Long = System.currentTimeMillis()
-) {
-    fun isAdmin(): Boolean = role == "ADMIN"
-    fun isModerator(): Boolean = role == "MODERATOR" || role == "ADMIN"
-    fun hasAdminAccess(): Boolean = isAdmin() && isActive
-} 
+)

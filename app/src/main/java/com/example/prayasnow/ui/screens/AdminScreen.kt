@@ -26,7 +26,6 @@ import com.example.prayasnow.viewmodel.AdminViewModel
 fun AdminScreen(
     adminViewModel: AdminViewModel = hiltViewModel(),
     onNavigateBack: () -> Unit = {},
-    onNavigateToDebug: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val subjects by adminViewModel.subjects.collectAsStateWithLifecycle()
@@ -94,11 +93,6 @@ fun AdminScreen(
             }
             
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Debug Button
-                IconButton(onClick = onNavigateToDebug) {
-                    Icon(Icons.Default.BugReport, contentDescription = "Debug")
-                }
-                
                 if (isLoading) {
                     Spacer(modifier = Modifier.width(8.dp))
                     CircularProgressIndicator(modifier = Modifier.size(24.dp))

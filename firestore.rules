@@ -1,36 +1,106 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Helper function to check if user is an admin
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Admin status is the existence of an admins/{uid} document, which no client can
+    // write. It deliberately does NOT read users/{uid}.isAdmin: that document belongs
+    // to the user, so trusting it let any signed-in user promote themselves.
     function isAdmin() {
-      return request.auth != null && 
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
-    
-    // Quizzes collection - readable by all, writable only by admins
+
+    function isSelf(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // ---------------- Admin registry ----------------
+    match /admins/{uid} {
+      allow read: if isAdmin();
+      allow write: if false; // create in the Firebase console or with the Admin SDK
+    }
+
+    // ---------------- Content: readable by signed-in users, admin-writable ----------------
+    // Practice-first grading means the answer text inside questions/{id} is readable by
+    // any signed-in user. Restricting it further needs server-side grading.
+    match /subjects/{subjectId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
     match /quizzes/{quizId} {
-      allow read: if request.auth != null; // Only authenticated users can read quizzes
-      allow create, update, delete: if isAdmin(); // Only admins can modify quizzes
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
     }
-    
-    // User progress and attempts - users can only read/write their own data
-    match /users/{userId}/quiz_progress/{quizId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+    match /questions/{questionId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
     }
-    
-    match /users/{userId}/quiz_attempts/{attemptId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+    // Legacy path the old client read from; kept readable so no install hard-fails,
+    // and still admin-only for writes.
+    match /quizzes/{quizId}/questions/{questionId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
     }
-    
-    // User profiles - users can read any profile but only update their own
+
+    match /shared_quizzes/{quizId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // ---------------- User profile: self-writable, field-restricted ----------------
     match /users/{userId} {
-      allow read: if request.auth != null; // Any authenticated user can read profiles
-      allow write: if request.auth != null && request.auth.uid == userId; // Users can only update their own profile
+      allow read: if isSelf(userId) || isAdmin();
+      allow create: if isSelf(userId)
+        && request.resource.data.keys().hasOnly(
+             ['uid', 'email', 'username', 'displayName', 'photoUrl', 'createdAt', 'updatedAt'])
+        && request.resource.data.uid == userId;
+      allow update: if isSelf(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+             ['username', 'displayName', 'photoUrl', 'updatedAt', 'email'])
+        && !request.resource.data.keys().hasAny(['role', 'isAdmin', 'uid']);
+      allow delete: if false;
+
+      // Resumable progress: owner-only. The whole doc is rewritten by merge/set, so
+      // create and update are both needed.
+      match /progress/{quizId} {
+        allow read, create, update: if isSelf(userId);
+        allow delete: if isSelf(userId);
+      }
+
+      // Attempts are append-only. Once written they can never be edited or removed,
+      // which is what makes best-score and leaderboard data trustworthy.
+      match /attempts/{attemptId} {
+        allow read: if isSelf(userId);
+        allow create: if isSelf(userId)
+          && request.resource.data.score is int
+          && request.resource.data.score >= 0
+          && request.resource.data.score <= request.resource.data.maxScore
+          && request.resource.data.maxScore is int
+          && request.resource.data.maxScore > 0;
+        allow update, delete: if false;
+      }
+
+      // Paths written by the pre-remediation client, kept readable so old installs can
+      // still see their history. No new writes are permitted to them.
+      match /quiz_progress/{quizId} {
+        allow read: if isSelf(userId);
+        allow write: if false;
+      }
+      match /quiz_attempts/{attemptId} {
+        allow read: if isSelf(userId);
+        allow write: if false;
+      }
     }
-    
-    // Admin operations
-    match /admin/{document=**} {
-      allow read, write: if isAdmin();
-    }
+
+    // Anything not matched above is denied by Firestore's default-deny, which now
+    // covers app_status, user_quiz_progress and admin_roles that were previously
+    // reachable only because no rule existed for them.
   }
 }
