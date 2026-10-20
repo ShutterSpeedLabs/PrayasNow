@@ -53,7 +53,11 @@ class AuthRepository @Inject constructor(
             throw AuthFailure("That username is already taken.")
         }
         auth.createUserWithEmailAndPassword(email, password).await()
-        auth.currentUser?.updateDisplayName(name)?.await()
+        auth.currentUser?.updateProfile(
+            com.google.firebase.auth.UserProfileChangeRequest.Builder()
+                .setDisplayName(name)
+                .build()
+        )?.await()
         signInAndSync(username)
     }
 
@@ -164,7 +168,7 @@ class AuthRepository @Inject constructor(
         }.getOrDefault(false)
     }
 
-    private inline fun runAuth(block: suspend () -> User): Result<User> = runCatching {
+    private suspend fun runAuth(block: suspend () -> User): Result<User> = runCatching {
         withContext(Dispatchers.IO) { block() }
     }.recoverCatching { throw it.toAuthFailure() }
 

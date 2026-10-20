@@ -73,10 +73,11 @@ class UserProgressRepository @Inject constructor(
         )
 
         if (knownProgressDocs.contains(cacheKey(uid, quizId))) {
-            val updates = mutableMapOf<FieldPath, Any>()
-            scalars.forEach { (field, value) -> updates[FieldPath.of(field)] = value }
-            updates[FieldPath.of(KEY_ANSWERS, answer.questionId)] = answer.toStorage()
-            ref.update(updates).await()
+            // Keys are interpreted as field paths, so "answers.<questionId>" touches only
+            // that one entry. Admin-generated question ids contain no dots.
+            ref.update(
+                scalars + mapOf("answers.${answer.questionId}" to answer.toStorage())
+            ).await()
         } else {
             ref.set(
                 scalars + mapOf(

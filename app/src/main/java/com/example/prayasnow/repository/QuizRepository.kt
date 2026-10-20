@@ -2,6 +2,7 @@ package com.example.prayasnow.repository
 
 import com.example.prayasnow.data.AppDatabase
 import com.example.prayasnow.data.Quiz
+import com.example.prayasnow.data.QuizListing
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import javax.inject.Inject
@@ -70,12 +71,13 @@ class QuizRepository @Inject constructor(
             .documents
             .mapNotNull { document ->
                 val title = document.getString("title") ?: return@mapNotNull null
+                @Suppress("UNCHECKED_CAST")
+                val declaredCount = (document.data?.get("questionIds") as? List<*>)?.size
                 QuizListing(
                     quizId = document.id,
                     title = title,
                     difficulty = document.getString("difficulty") ?: "MEDIUM",
-                    totalQuestions = (document.getLong("totalQuestions") ?: document.data
-                        ?.get("questionIds") as? List<*>)?.size ?: 0
+                    totalQuestions = document.getLong("totalQuestions")?.toInt() ?: declaredCount ?: 0
                 )
             }
     }
@@ -95,7 +97,7 @@ class QuizRepository @Inject constructor(
     }
 
     suspend fun countPublishedQuizzes(): Int = withContext(Dispatchers.IO) {
-        quizzes.whereEqualTo("isActive", true).whereEqualTo("isPublished", true).get().await().size()
+        quizzes.whereEqualTo("isActive", true).whereEqualTo("isPublished", true).get().await().count()
     }
 
     /** Narrow on purpose: a question with no options cannot be taken, so it is dropped. */

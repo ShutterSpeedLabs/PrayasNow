@@ -54,7 +54,8 @@ class SubjectQuizListViewModel @Inject constructor(
 
             // One read for the whole subject, grouped in memory, instead of two queries
             // per quiz.
-            val attempts = if (uid == null) emptyList() else progressRepository.allAttempts(uid)
+            val attempts: List<com.example.prayasnow.data.QuizAttempt> =
+                if (uid == null) emptyList() else progressRepository.allAttempts(uid)
             val byQuiz = attempts.groupBy { it.quizId }
 
             val cards = quizzes.map { listing ->
