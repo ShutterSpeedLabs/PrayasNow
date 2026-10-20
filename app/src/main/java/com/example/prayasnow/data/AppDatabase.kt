@@ -7,13 +7,15 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import javax.inject.Singleton
 
 @Database(
     entities = [User::class, Quiz::class, Test::class, BucketItem::class, LoginCredentials::class, QuizProgress::class, SyncMetadata::class, Subject::class, UserQuizAttempt::class],
-    version = 11,
+    version = 12,
     exportSchema = false
 )
 @TypeConverters(QuizOptionsConverter::class, QuizProgressConverter::class)
+@Singleton
 abstract class AppDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
     abstract fun quizDao(): QuizDao
@@ -204,12 +206,14 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_10_11 = object : Migration(10, 11) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 try {
+                    val currentTime = System.currentTimeMillis()
                     // Add new columns to users table
                     database.execSQL("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'USER'")
                     database.execSQL("ALTER TABLE users ADD COLUMN isActive INTEGER NOT NULL DEFAULT 1")
-                    database.execSQL("ALTER TABLE users ADD COLUMN createdAt INTEGER NOT NULL DEFAULT ${System.currentTimeMillis()}")
-                    
-                    println("✅ Migration 10->11: Added role fields to users table")
+                    database.execSQL("ALTER TABLE users ADD COLUMN createdAt INTEGER NOT NULL DEFAULT $currentTime")
+                    database.execSQL("ALTER TABLE users ADD COLUMN lastSyncTime INTEGER NOT NULL DEFAULT $currentTime")
+
+                    println("✅ Migration 10->11: Added role and sync fields to users table")
                 } catch (e: Exception) {
                     println("❌ Migration 10->11 failed: ${e.message}")
                     throw e
@@ -222,7 +226,7 @@ abstract class AppDatabase : RoomDatabase() {
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
-                    "prayasnow_database"
+                    "prayasnow_database_v2"
                 )
                 .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                 .fallbackToDestructiveMigration() // This will recreate the database if migration fails

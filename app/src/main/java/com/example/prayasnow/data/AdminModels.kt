@@ -1,7 +1,7 @@
 package com.example.prayasnow.data
 
 /**
- * Data models for admin operations - adding and editing shared content
+ * Data models for admin operations - adding and editing Firebase content
  */
 
 data class SubjectForm(
@@ -11,20 +11,24 @@ data class SubjectForm(
     val iconName: String = "quiz",
     val isActive: Boolean = true
 ) {
-    fun toSubject(): Subject {
-        return Subject(
+    fun toFirebaseSubject(): FirebaseSubject {
+        return FirebaseSubject(
             id = if (id.isEmpty()) generateSubjectId() else id,
             name = name,
             description = description,
             iconName = iconName,
+            color = "#4CAF50",
+            categories = emptyList(),
+            quizCount = 0,
             isActive = isActive,
-            createdAt = System.currentTimeMillis(),
-            updatedAt = System.currentTimeMillis()
+            sortOrder = 0,
+            createdAt = com.google.firebase.Timestamp.now(),
+            updatedAt = com.google.firebase.Timestamp.now()
         )
     }
     
     companion object {
-        fun fromSubject(subject: Subject): SubjectForm {
+        fun fromFirebaseSubject(subject: FirebaseSubject): SubjectForm {
             return SubjectForm(
                 id = subject.id,
                 name = subject.name,
@@ -41,62 +45,110 @@ data class SubjectForm(
 }
 
 data class QuizForm(
-    val id: Long = 0,
-    val firebaseId: String = "",
+    val id: String = "",
     val subjectId: String = "",
     val title: String = "",
-    val question: String = "",
-    val options: List<String> = listOf("", "", "", ""),
-    val answer: String = "",
-    val explanation: String = "",
-    val difficulty: String = "MEDIUM",
-    val tags: List<String> = emptyList(),
+    val description: String = "",
+    val difficulty: String = "medium",
+    val timeLimit: Int = 30,
+    val questionIds: List<String> = emptyList(),
+    val useExistingQuestions: Boolean = false,
+    val selectedQuestionIds: List<String> = emptyList(),
     val isActive: Boolean = true
 ) {
-    fun toQuiz(): Quiz {
-        return Quiz(
-            id = id,
-            firebaseId = firebaseId,
+    fun toFirebaseQuiz(): FirebaseQuiz {
+        return FirebaseQuiz(
+            id = if (id.isEmpty()) generateQuizId() else id,
             subjectId = subjectId,
             title = title,
-            question = question,
-            options = options.filter { it.isNotBlank() },
-            answer = answer,
-            explanation = explanation,
+            description = description,
             difficulty = difficulty,
-            tags = tags,
-            createdBy = "admin",
+            timeLimit = timeLimit,
+            questionIds = if (useExistingQuestions) selectedQuestionIds else questionIds,
             isActive = isActive,
-            timestamp = System.currentTimeMillis(),
-            version = 1,
-            lastUpdated = System.currentTimeMillis(),
-            syncStatus = "PENDING"
+            createdAt = com.google.firebase.Timestamp.now(),
+            updatedAt = com.google.firebase.Timestamp.now()
         )
     }
     
     companion object {
-        fun fromQuiz(quiz: Quiz): QuizForm {
+        fun fromFirebaseQuiz(quiz: FirebaseQuiz): QuizForm {
+            return QuizForm(
+                id = quiz.id,
+                subjectId = quiz.subjectId,
+                title = quiz.title,
+                description = quiz.description,
+                difficulty = quiz.difficulty,
+                timeLimit = quiz.timeLimit,
+                questionIds = quiz.questionIds,
+                isActive = quiz.isActive
+            )
+        }
+        
+        private fun generateQuizId(): String {
+            return "quiz_${System.currentTimeMillis()}"
+        }
+    }
+}
+
+data class QuestionForm(
+    val id: String = "",
+    val quizId: String = "",
+    val question: String = "",
+    val options: List<String> = listOf("", "", "", ""),
+    val correctAnswer: String = "",
+    val explanation: String = "",
+    val difficulty: String = "medium",
+    val tags: List<String> = emptyList(),
+    val isActive: Boolean = true
+) {
+    fun toFirebaseQuestion(): FirebaseQuestion {
+        return FirebaseQuestion(
+            id = if (id.isEmpty()) generateQuestionId() else id,
+            quizId = quizId,
+            question = question,
+            options = options.filter { it.isNotBlank() },
+            correctAnswer = correctAnswer,
+            explanation = explanation,
+            difficulty = difficulty,
+            tags = tags,
+            isActive = isActive,
+            createdAt = com.google.firebase.Timestamp.now(),
+            updatedAt = com.google.firebase.Timestamp.now()
+        )
+    }
+    
+    companion object {
+        fun fromFirebaseQuestion(question: FirebaseQuestion): QuestionForm {
             // Ensure we have at least 4 options for the form
-            val formOptions = quiz.options.toMutableList()
+            val formOptions = question.options.toMutableList()
             while (formOptions.size < 4) {
                 formOptions.add("")
             }
             
-            return QuizForm(
-                id = quiz.id,
-                firebaseId = quiz.firebaseId,
-                subjectId = quiz.subjectId,
-                title = quiz.title,
-                question = quiz.question,
+            return QuestionForm(
+                id = question.id,
+                quizId = question.quizId,
+                question = question.question,
                 options = formOptions,
-                answer = quiz.answer,
-                explanation = quiz.explanation,
-                difficulty = quiz.difficulty,
-                tags = quiz.tags,
-                isActive = quiz.isActive
+                correctAnswer = question.correctAnswer,
+                explanation = question.explanation,
+                difficulty = question.difficulty,
+                tags = question.tags,
+                isActive = question.isActive
             )
         }
+        
+        private fun generateQuestionId(): String {
+            return "question_${System.currentTimeMillis()}"
+        }
     }
+}
+
+enum class AdminScreen {
+    SUBJECTS,
+    QUIZZES,
+    QUESTIONS
 }
 
 enum class DifficultyLevel(val displayName: String) {

@@ -10,8 +10,11 @@ import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class AuthRepository(
+@Singleton
+class AuthRepository @Inject constructor(
     private val auth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
     private val database: AppDatabase
@@ -134,21 +137,42 @@ class AuthRepository(
     
     private suspend fun syncUserDataToLocal(firebaseUser: FirebaseUser) {
         withContext(Dispatchers.IO) {
-            val user = User(
-                uid = firebaseUser.uid,
-                email = firebaseUser.email ?: "",
-                displayName = firebaseUser.displayName,
-                photoUrl = firebaseUser.photoUrl?.toString()
-            )
-            database.userDao().insertUser(user)
-            
-            // Sync additional data from Firestore if needed
             try {
-                val userDoc = firestore.collection("users").document(firebaseUser.uid)
-                userDoc.set(user.toMap()).await()
+                val userDoc = firestore.collection("users").document(firebaseUser.uid).get().await()
+                val user = if (userDoc.exists()) {
+                    userDoc.toObject(User::class.java)!!
+                } else {
+                    User(
+                        uid = firebaseUser.uid,
+                        email = firebaseUser.email ?: "",
+                        displayName = firebaseUser.displayName,
+                        photoUrl = firebaseUser.photoUrl?.toString()
+                    )
+                }
+                
+                database.userDao().insertUser(user)
+                firestore.collection("users").document(user.uid).set(user.toMap()).await()
             } catch (e: Exception) {
                 // Handle Firestore sync error
             }
+        }
+    }
+    
+    suspend fun updateUserProfile(user: User): Result<Unit> {
+        return try {
+            // Update in Firestore
+            firestore.collection("users").document(user.uid)
+                .set(user.toMap())
+                .await()
+                
+            // Update in local database
+            withContext(Dispatchers.IO) {
+                database.userDao().updateUser(user)
+            }
+            
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
     
@@ -158,10 +182,43 @@ class AuthRepository(
             "email" to email,
             "displayName" to displayName,
             "photoUrl" to photoUrl,
-            "lastSyncTime" to lastSyncTime
+            "role" to role,
+            "isActive" to isActive,
+            "createdAt" to createdAt,
+            "lastSyncTime" to System.currentTimeMillis() // Update sync time
         )
     }
 
+    suspend fun createAdminUser(email: String, password: String, name: String): Result<FirebaseUser> {
+        return try {
+            // Create the user in Firebase Auth
+            val result = auth.createUserWithEmailAndPassword(email, password).await()
+            
+            result.user?.let { user ->
+                // Create admin user in Firestore
+                val adminUser = User(
+                    uid = user.uid,
+                    email = email,
+                    displayName = name,
+                    photoUrl = null,
+                    role = "ADMIN",
+                    isActive = true
+                )
+                
+                firestore.collection("users").document(user.uid).set(adminUser.toMap()).await()
+                database.userDao().insertUser(adminUser)
+                
+                // Store credentials if needed
+                storeCredentials(email, password)
+                
+                Result.success(user)
+            } ?: Result.failure(Exception("Failed to create admin user"))
+            
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+    
     suspend fun createTestUser(): Result<FirebaseUser> {
         return try {
             val testEmail = "test@prayasnow.com"

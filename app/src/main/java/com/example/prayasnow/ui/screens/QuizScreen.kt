@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.prayasnow.repository.QuizRepository
+// import com.example.prayasnow.repository.QuizRepository // Temporarily removed
 import com.example.prayasnow.viewmodel.AuthViewModel
 import com.example.prayasnow.data.SubjectInfo
 import kotlinx.coroutines.launch
@@ -25,7 +25,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun QuizScreen(
     authViewModel: AuthViewModel,
-    quizRepository: QuizRepository,
     onNavigateBack: () -> Unit,
     onNavigateToSubject: (String) -> Unit // Navigate to subject quiz list
 ) {

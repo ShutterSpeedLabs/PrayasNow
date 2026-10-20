@@ -9,15 +9,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.lifecycleScope
-import com.example.prayasnow.di.AppModule
-import com.example.prayasnow.repository.QuizRepository
 import com.example.prayasnow.ui.navigation.AppNavigation
 import com.example.prayasnow.ui.theme.PrayasNowTheme
-import com.google.firebase.firestore.FirebaseFirestore
+import com.example.prayasnow.viewmodel.AuthViewModel
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Log.d("MainActivity", "onCreate started")
@@ -26,68 +29,33 @@ class MainActivity : ComponentActivity() {
             enableEdgeToEdge()
             Log.d("MainActivity", "Edge to edge enabled")
             
-            // Initialize all dependencies
-            val auth = AppModule.provideFirebaseAuth()
-            val firestore = AppModule.provideFirebaseFirestore()
-            val database = AppModule.provideAppDatabase(this)
-            val repository = AppModule.provideAuthRepository(auth, firestore, database)
-            val authViewModel = AppModule.provideAuthViewModel(repository)
-            val quizRepository = QuizRepository(firestore, database)
-            val progressRepository = AppModule.provideProgressRepository(database, firestore, this)
+            // Set up the UI
+            setContent {
+                PrayasNowTheme {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        AppNavigation()
+                    }
+                }
+            }
             
-            Log.d("MainActivity", "All dependencies initialized successfully")
-            
-            // Start background sync for unsynced progress and quiz sync
+            // Start background sync for unsynced progress
             lifecycleScope.launch {
                 try {
-                    // Sync quiz progress
-                    progressRepository.syncAllUnsyncedProgress()
-                    
-                    // Check if quiz sync is needed and perform it
-                    if (quizRepository.isSyncNeeded()) {
-                        Log.d("MainActivity", "Starting quiz sync from Firebase...")
-                        val syncedQuizzes = quizRepository.syncQuizzesFromFirebase("")
-                        Log.d("MainActivity", "Quiz sync completed. Synced ${syncedQuizzes.size} quizzes")
-                    } else {
-                        Log.d("MainActivity", "Quiz sync not needed - recent sync found")
-                    }
+                    // Any background initialization can go here
+                    Log.d("MainActivity", "Background initialization started")
                 } catch (e: Exception) {
-                    Log.e("MainActivity", "Error during background sync: ${e.message}")
+                    Log.e("MainActivity", "Error during background initialization", e)
                 }
             }
             
-            setContent {
-                PrayasNowTheme {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.background
-                    ) {
-                        AppNavigation(
-                            authViewModel = authViewModel,
-                            quizRepository = quizRepository,
-                            progressRepository = progressRepository,
-                            firestore = firestore
-                        )
-                    }
-                }
-            }
-            
+            Log.d("MainActivity", "Activity setup completed successfully")
         } catch (e: Exception) {
-            Log.e("MainActivity", "Critical error in onCreate: ${e.message}", e)
-            // Show a simple error screen
-            setContent {
-                PrayasNowTheme {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.background
-                    ) {
-                        androidx.compose.material3.Text(
-                            text = "App initialization failed: ${e.message}\n\nPlease check logcat for details.",
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
-            }
+            Log.e("MainActivity", "Error during activity creation", e)
+            // Handle the error appropriately (e.g., show an error dialog)
+            throw e
         }
     }
 }

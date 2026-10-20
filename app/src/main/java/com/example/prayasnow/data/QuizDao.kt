@@ -76,4 +76,8 @@ interface QuizDao {
     
     @Query("SELECT * FROM quizzes WHERE subjectId = :subjectId AND (title LIKE '%' || :searchQuery || '%' OR question LIKE '%' || :searchQuery || '%') AND isActive = 1")
     fun searchQuizzesBySubject(subjectId: String, searchQuery: String): Flow<List<Quiz>>
+    
+    // Get all questions for a specific quiz by its ID
+    @Query("SELECT * FROM quizzes WHERE firebaseId = :quizId AND isActive = 1")
+    suspend fun getQuestionsForQuiz(quizId: String): List<Quiz>
 }

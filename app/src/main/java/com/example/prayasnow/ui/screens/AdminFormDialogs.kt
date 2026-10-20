@@ -13,9 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.prayasnow.data.DifficultyLevel
-import com.example.prayasnow.data.SubjectForm
-import com.example.prayasnow.data.QuizForm
+import com.example.prayasnow.data.*
 import com.example.prayasnow.viewmodel.AdminViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -165,7 +163,7 @@ fun QuizFormDialog(
     
     var showSubjectDropdown by remember { mutableStateOf(false) }
     var showDifficultyDropdown by remember { mutableStateOf(false) }
-    var tagsInput by remember { mutableStateOf(quizForm.tags.joinToString(", ")) }
+    var tagsInput by remember { mutableStateOf(quizForm.selectedQuestionIds.joinToString(", ")) }
     
     Dialog(onDismissRequest = onDismiss) {
         Card(
@@ -207,7 +205,7 @@ fun QuizFormDialog(
                     // Subject Selection
                     ExposedDropdownMenuBox(
                         expanded = showSubjectDropdown,
-                        onExpandedChange = { showSubjectDropdown = it }
+                        onExpandedChange = { showSubjectDropdown = !showSubjectDropdown }
                     ) {
                         OutlinedTextField(
                             value = availableSubjects.find { it.id == quizForm.subjectId }?.name ?: "Select Subject",
@@ -255,11 +253,11 @@ fun QuizFormDialog(
                     
                     // Question
                     OutlinedTextField(
-                        value = quizForm.question,
+                        value = quizForm.description,
                         onValueChange = { 
-                            adminViewModel.updateQuizForm(quizForm.copy(question = it))
+                            adminViewModel.updateQuizForm(quizForm.copy(description = it))
                         },
-                        label = { Text("Question") },
+                        label = { Text("Quiz Description") },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !isLoading,
                         minLines = 2,
@@ -268,73 +266,39 @@ fun QuizFormDialog(
                     
                     Spacer(modifier = Modifier.height(16.dp))
                     
+                    // Time Limit
+                    OutlinedTextField(
+                        value = quizForm.timeLimit.toString(),
+                        onValueChange = { 
+                            it.toIntOrNull()?.let { timeLimit ->
+                                adminViewModel.updateQuizForm(quizForm.copy(timeLimit = timeLimit))
+                            }
+                        },
+                        label = { Text("Time Limit (minutes)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !isLoading,
+                        singleLine = true
+                    )
+                    
+                    Spacer(modifier = Modifier.height(12.dp))
+                    
                     // Options
                     Text(
                         text = "Answer Options",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Medium
                     )
-                    
-                    Spacer(modifier = Modifier.height(8.dp))
-                    
-                    quizForm.options.forEachIndexed { index, option ->
-                        OutlinedTextField(
-                            value = option,
-                            onValueChange = { newValue ->
-                                val newOptions = quizForm.options.toMutableList()
-                                newOptions[index] = newValue
-                                adminViewModel.updateQuizForm(quizForm.copy(options = newOptions))
-                            },
-                            label = { Text("Option ${index + 1}") },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !isLoading,
-                            singleLine = true
-                        )
-                        
-                        if (index < quizForm.options.size - 1) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                        }
-                    }
-                    
-                    Spacer(modifier = Modifier.height(12.dp))
-                    
-                    // Correct Answer
-                    OutlinedTextField(
-                        value = quizForm.answer,
-                        onValueChange = { 
-                            adminViewModel.updateQuizForm(quizForm.copy(answer = it))
-                        },
-                        label = { Text("Correct Answer") },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !isLoading,
-                        singleLine = true,
-                        placeholder = { Text("Must match one of the options exactly") }
-                    )
-                    
-                    Spacer(modifier = Modifier.height(12.dp))
-                    
-                    // Explanation
-                    OutlinedTextField(
-                        value = quizForm.explanation,
-                        onValueChange = { 
-                            adminViewModel.updateQuizForm(quizForm.copy(explanation = it))
-                        },
-                        label = { Text("Explanation (Optional)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !isLoading,
-                        minLines = 2,
-                        maxLines = 3
-                    )
+
                     
                     Spacer(modifier = Modifier.height(12.dp))
                     
                     // Difficulty
                     ExposedDropdownMenuBox(
                         expanded = showDifficultyDropdown,
-                        onExpandedChange = { showDifficultyDropdown = it }
+                        onExpandedChange = { showDifficultyDropdown = !showDifficultyDropdown }
                     ) {
                         OutlinedTextField(
-                            value = difficultyLevels.find { it.name == quizForm.difficulty }?.displayName ?: quizForm.difficulty,
+                            value = quizForm.difficulty.replaceFirstChar { it.uppercase() },
                             onValueChange = { },
                             readOnly = true,
                             label = { Text("Difficulty") },
@@ -351,9 +315,9 @@ fun QuizFormDialog(
                         ) {
                             difficultyLevels.forEach { difficulty ->
                                 DropdownMenuItem(
-                                    text = { Text(difficulty.displayName) },
+                                    text = { Text(difficulty.replaceFirstChar { it.uppercase() }) },
                                     onClick = {
-                                        adminViewModel.updateQuizForm(quizForm.copy(difficulty = difficulty.name))
+                                        adminViewModel.updateQuizForm(quizForm.copy(difficulty = difficulty))
                                         showDifficultyDropdown = false
                                     }
                                 )
@@ -363,20 +327,29 @@ fun QuizFormDialog(
                     
                     Spacer(modifier = Modifier.height(12.dp))
                     
-                    // Tags
-                    OutlinedTextField(
-                        value = tagsInput,
-                        onValueChange = { 
-                            tagsInput = it
-                            val tags = it.split(",").map { tag -> tag.trim() }.filter { tag -> tag.isNotEmpty() }
-                            adminViewModel.updateQuizForm(quizForm.copy(tags = tags))
-                        },
-                        label = { Text("Tags (Optional)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !isLoading,
-                        singleLine = true,
-                        placeholder = { Text("Separate tags with commas") }
-                    )
+                    // Question Selection Mode
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = quizForm.useExistingQuestions,
+                            onCheckedChange = { 
+                                adminViewModel.updateQuizForm(quizForm.copy(useExistingQuestions = it))
+                            },
+                            enabled = !isLoading
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Use existing questions (otherwise create questions separately)")
+                    }
+                    
+                    if (quizForm.useExistingQuestions) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "Note: You can select existing questions after creating the quiz.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     
                     Spacer(modifier = Modifier.height(16.dp))
                     

@@ -25,8 +25,6 @@ import kotlinx.coroutines.launch
 fun SubjectQuizListScreen(
     subject: String,
     authViewModel: AuthViewModel,
-    quizRepository: QuizRepository,
-    progressRepository: ProgressRepository,
     onNavigateBack: () -> Unit,
     onNavigateToQuizTaking: (String, String) -> Unit
 ) {
@@ -36,14 +34,16 @@ fun SubjectQuizListScreen(
     // Get subject info with dynamic quiz loading
     var subjectInfo by remember { mutableStateOf(getSubjectInfoStatic(subject)) }
     
-    // Load dynamic quiz titles
+    // Load dynamic quiz titles - temporarily disabled to fix crash
     LaunchedEffect(subject, authState.user?.uid) {
-        authState.user?.uid?.let { userId ->
-            try {
-                subjectInfo = getSubjectInfo(subject, quizRepository, userId)
-            } catch (e: Exception) {
-                println("❌ Error loading subject info: ${e.message}")
+        try {
+            authState.user?.uid?.let { userId ->
+                // TODO: Re-implement with proper ViewModels
+                // Using static data for now
+                subjectInfo = getSubjectInfoStatic(subject)
             }
+        } catch (e: Exception) {
+            println("❌ Error loading subject info: ${e.message}")
         }
     }
     
@@ -55,18 +55,16 @@ fun SubjectQuizListScreen(
         authState.user?.uid?.let { userId ->
             coroutineScope.launch {
                 try {
+                    // TODO: Re-implement progress loading with proper ViewModels
                     val progressMap = mutableMapOf<String, QuizProgressInfo>()
                     subjectInfo.quizzes.forEach { quizTitle ->
-                        val progress = progressRepository.loadProgressLocally(userId, "$subject-$quizTitle")
-                        val canReattempt = progressRepository.canReattempt(userId, "$subject-$quizTitle")
-                        val bestScore = progressRepository.getBestScore(userId, "$subject-$quizTitle")
-                        
+                        // Temporarily using default values to prevent crash
                         progressMap[quizTitle] = QuizProgressInfo(
-                            completed = progress?.completed ?: false,
-                            bestScore = bestScore,
-                            totalQuestions = progress?.totalQuestions ?: 10,
-                            canReattempt = canReattempt,
-                            currentProgress = progress?.currentQuestionIndex ?: 0
+                            completed = false,
+                            bestScore = 0,
+                            totalQuestions = 10,
+                            canReattempt = true,
+                            currentProgress = 0
                         )
                     }
                     quizProgress = progressMap

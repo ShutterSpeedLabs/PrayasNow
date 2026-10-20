@@ -3,6 +3,7 @@ package com.example.prayasnow.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.prayasnow.data.*
+import kotlinx.coroutines.flow.first
 import com.example.prayasnow.repository.SharedQuizRepository
 import com.example.prayasnow.repository.FirebaseQuizRepository
 import com.example.prayasnow.repository.QuizWithProgress
@@ -269,20 +270,64 @@ class SharedQuizViewModel(
     fun testFirestoreConnection(database: com.example.prayasnow.data.AppDatabase) {
         viewModelScope.launch {
             try {
-                initializeMigrationUtility(database)
-                val result = migrationUtility.testFirestoreConnection()
+                _isLoading.value = true
+                _errorMessage.value = "Testing Firestore connection..."
                 
-                if (result.isSuccess) {
-                    println("✅ ${result.getOrNull()}")
-                    _errorMessage.value = null
-                } else {
-                    val error = result.exceptionOrNull()
-                    _errorMessage.value = "Connection test failed: ${error?.message}"
-                    println("❌ ${error?.message}")
-                }
+                // Test Firestore connection by getting a document
+                val result = firebaseQuizRepository.testFirestoreConnection()
+                _errorMessage.value = result
             } catch (e: Exception) {
-                _errorMessage.value = "Connection test error: ${e.message}"
-                println("❌ Connection test error: ${e.message}")
+                _errorMessage.value = "Firestore test failed: ${e.message}"
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+    
+    /**
+     * Test function to debug quiz sync process
+     * @param userId Optional user ID to test with (defaults to current user)
+     */
+    fun debugQuizSync(userId: String = _currentUserId.value) {
+        viewModelScope.launch {
+            try {
+                _isLoading.value = true
+                _errorMessage.value = "Starting quiz sync debug..."
+                
+                if (userId.isBlank()) {
+                    _errorMessage.value = "Error: No user ID available for sync test"
+                    return@launch
+                }
+                
+                // 1. Get unsynced attempts count
+                val attemptsFlow = sharedQuizRepository.getUserAttempts(userId)
+                val attemptsList = attemptsFlow.first()
+                val unsyncedAttempts = attemptsList.filter { attempt -> !attempt.syncedToFirebase }
+                
+                _errorMessage.value = "Found ${unsyncedAttempts.size} unsynced attempts"
+                
+                // 2. Trigger sync
+                if (unsyncedAttempts.isNotEmpty()) {
+                    _errorMessage.value = "Syncing ${unsyncedAttempts.size} attempts..."
+                    val result = firebaseQuizRepository.syncUserProgressToFirebase(userId)
+                    
+                    result.fold(
+                        onSuccess = { count ->
+                            _errorMessage.value = "✅ Successfully synced $count attempts"
+                        },
+                        onFailure = { e ->
+                            _errorMessage.value = "❌ Sync failed: ${e.message}"
+                        }
+                    )
+                } else {
+                    _errorMessage.value = "✅ No unsynced attempts found"
+                }
+                
+            } catch (e: Exception) {
+                _errorMessage.value = "❌ Debug error: ${e.message}"
+                e.printStackTrace()
+            } finally {
+                _isLoading.value = false
             }
         }
     }

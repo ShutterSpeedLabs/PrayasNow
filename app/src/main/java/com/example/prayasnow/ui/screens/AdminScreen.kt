@@ -1,49 +1,74 @@
 package com.example.prayasnow.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.prayasnow.data.Subject
-import com.example.prayasnow.data.Quiz
+import androidx.navigation.NavController
+import com.example.prayasnow.data.*
 import com.example.prayasnow.viewmodel.AdminViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminScreen(
-    adminViewModel: AdminViewModel,
+    adminViewModel: AdminViewModel = hiltViewModel(),
     onNavigateBack: () -> Unit = {},
+    onNavigateToDebug: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val subjects by adminViewModel.subjects.collectAsStateWithLifecycle()
     val selectedSubject by adminViewModel.selectedSubject.collectAsStateWithLifecycle()
     val subjectQuizzes by adminViewModel.subjectQuizzes.collectAsStateWithLifecycle()
+    val allQuestions by adminViewModel.allQuestions.collectAsStateWithLifecycle()
     val isLoading by adminViewModel.isLoading.collectAsStateWithLifecycle()
     val errorMessage by adminViewModel.errorMessage.collectAsStateWithLifecycle()
     val successMessage by adminViewModel.successMessage.collectAsStateWithLifecycle()
+    val adminScreen by adminViewModel.adminScreen.collectAsStateWithLifecycle()
+    val hasAdminAccess by adminViewModel.hasAdminAccess.collectAsStateWithLifecycle()
     
     var showSubjectDialog by remember { mutableStateOf(false) }
     var showQuizDialog by remember { mutableStateOf(false) }
+    var showQuestionDialog by remember { mutableStateOf(false) }
     
-    // Show messages
-    LaunchedEffect(errorMessage) {
-        errorMessage?.let {
-            // Handle error message display
+    // Check admin access
+    if (!hasAdminAccess) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                Icons.Default.Lock,
+                contentDescription = null,
+                modifier = Modifier.size(64.dp),
+                tint = MaterialTheme.colorScheme.error
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                "Admin Access Required",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.error
+            )
+            Text(
+                "You need admin privileges to access this screen.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-    }
-    
-    LaunchedEffect(successMessage) {
-        successMessage?.let {
-            // Handle success message display
-        }
+        return
     }
     
     Column(
@@ -68,47 +93,133 @@ fun AdminScreen(
                 )
             }
             
-            Row {
-                IconButton(
-                    onClick = { adminViewModel.syncPendingChanges() }
-                ) {
-                    Icon(Icons.Default.Sync, contentDescription = "Sync Changes")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Debug Button
+                IconButton(onClick = onNavigateToDebug) {
+                    Icon(Icons.Default.BugReport, contentDescription = "Debug")
                 }
+                
+                if (isLoading) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                }
+            }
+        }
+        
+        // Error/Success Messages
+        errorMessage?.let { message ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer
+                )
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Error, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(message, color = MaterialTheme.colorScheme.onErrorContainer)
+                    Spacer(modifier = Modifier.weight(1f))
+                    IconButton(onClick = { adminViewModel.clearMessages() }) {
+                        Icon(Icons.Default.Close, contentDescription = "Close")
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+        
+        successMessage?.let { message ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color.Green.copy(alpha = 0.1f)
+                )
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color.Green)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(message, color = Color.Green)
+                    Spacer(modifier = Modifier.weight(1f))
+                    IconButton(onClick = { adminViewModel.clearMessages() }) {
+                        Icon(Icons.Default.Close, contentDescription = "Close")
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+        
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        // Navigation Tabs
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            AdminScreen.values().forEach { screen ->
+                FilterChip(
+                    onClick = { adminViewModel.setAdminScreen(screen) },
+                    label = { Text(screen.name.lowercase().replaceFirstChar { it.uppercase() }) },
+                    selected = adminScreen == screen,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
         
         Spacer(modifier = Modifier.height(16.dp))
         
-        // Action Buttons
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(
-                onClick = {
-                    adminViewModel.startAddingSubject()
-                    showSubjectDialog = true
-                },
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Add Subject")
+        // Content based on selected screen
+        when (adminScreen) {
+            AdminScreen.SUBJECTS -> {
+                SubjectsContent(
+                    subjects = subjects,
+                    selectedSubject = selectedSubject,
+                    onSubjectSelect = { adminViewModel.selectSubject(it) },
+                    onAddSubject = {
+                        adminViewModel.startAddingSubject()
+                        showSubjectDialog = true
+                    },
+                    onEditSubject = { subject ->
+                        adminViewModel.startEditingSubject(subject)
+                        showSubjectDialog = true
+                    },
+                    onDeleteSubject = { adminViewModel.deleteSubject(it) }
+                )
             }
-            
-            Button(
-                onClick = {
-                    if (selectedSubject != null) {
-                        adminViewModel.startAddingQuiz(selectedSubject!!.id)
+            AdminScreen.QUIZZES -> {
+                QuizzesContent(
+                    subjects = subjects,
+                    selectedSubject = selectedSubject,
+                    quizzes = subjectQuizzes,
+                    onSubjectSelect = { adminViewModel.selectSubject(it) },
+                    onAddQuiz = { subjectId ->
+                        adminViewModel.startAddingQuiz(subjectId)
                         showQuizDialog = true
-                    }
-                },
-                enabled = selectedSubject != null,
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(Icons.Default.Quiz, contentDescription = null)
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Add Quiz")
+                    },
+                    onEditQuiz = { quiz ->
+                        adminViewModel.startEditingQuiz(quiz)
+                        showQuizDialog = true
+                    },
+                    onDeleteQuiz = { adminViewModel.deleteQuiz(it) }
+                )
+            }
+            AdminScreen.QUESTIONS -> {
+                QuestionsContent(
+                    questions = allQuestions,
+                    onAddQuestion = {
+                        adminViewModel.startAddingQuestion()
+                        showQuestionDialog = true
+                    },
+                    onEditQuestion = { question ->
+                        adminViewModel.startEditingQuestion(question)
+                        showQuestionDialog = true
+                    },
+                    onDeleteQuestion = { adminViewModel.deleteQuestion(it) }
+                )
             }
         }
         
@@ -236,7 +347,7 @@ fun AdminScreen(
         }
     }
     
-    // Subject Dialog
+    // Dialogs
     if (showSubjectDialog) {
         SubjectFormDialog(
             adminViewModel = adminViewModel,
@@ -247,7 +358,6 @@ fun AdminScreen(
         )
     }
     
-    // Quiz Dialog
     if (showQuizDialog) {
         QuizFormDialog(
             adminViewModel = adminViewModel,
@@ -257,11 +367,31 @@ fun AdminScreen(
             }
         )
     }
+    
+    if (showQuestionDialog) {
+        // QuestionFormDialog will be added to AdminFormDialogs.kt
+        AlertDialog(
+            onDismissRequest = {
+                showQuestionDialog = false
+                adminViewModel.cancelEdit()
+            },
+            title = { Text("Question Management") },
+            text = { Text("Question form dialog is being implemented...") },
+            confirmButton = {
+                Button(onClick = {
+                    showQuestionDialog = false
+                    adminViewModel.cancelEdit()
+                }) {
+                    Text("OK")
+                }
+            }
+        )
+    }
 }
 
 @Composable
 fun SubjectItem(
-    subject: Subject,
+    subject: FirebaseSubject,
     isSelected: Boolean,
     onSelect: () -> Unit,
     onEdit: () -> Unit,
@@ -321,7 +451,7 @@ fun SubjectItem(
 
 @Composable
 fun QuizItem(
-    quiz: Quiz,
+    quiz: FirebaseQuiz,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
@@ -346,7 +476,7 @@ fun QuizItem(
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = quiz.question.take(100) + if (quiz.question.length > 100) "..." else "",
+                        text = quiz.description.take(100) + if (quiz.description.length > 100) "..." else "",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -361,7 +491,7 @@ fun QuizItem(
                         )
                         AssistChip(
                             onClick = { },
-                            label = { Text("${quiz.options.size} options") }
+                            label = { Text("${quiz.totalQuestions} questions") }
                         )
                     }
                 }

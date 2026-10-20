@@ -53,13 +53,7 @@ object RepositoryFactory {
         return FirebaseMigrationUtility(database)
     }
     
-    fun createAdminRepository(context: Context): AdminRepository {
-        val database = AppDatabase.getDatabase(context)
-        return AdminRepository(
-            database = database,
-            firestore = FirebaseFirestore.getInstance()
-        )
-    }
+    // AdminRepository removed - using FirebaseQuizDataRepository instead
     
     fun createRoleManager(context: Context): RoleManager {
         val database = AppDatabase.getDatabase(context)
@@ -79,14 +73,7 @@ object RepositoryFactory {
         )
     }
     
-    fun createAdminViewModel(context: Context): AdminViewModel {
-        val adminRepository = createAdminRepository(context)
-        val authService = createAuthService(context)
-        return AdminViewModel(
-            adminRepository = adminRepository,
-            authService = authService
-        )
-    }
+    // AdminViewModel is now handled by Hilt dependency injection
     
     // Simple function to push local quizzes to Firestore
     suspend fun pushLocalQuizzesToFirestore(context: Context): String {
