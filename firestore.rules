@@ -61,10 +61,15 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(
              ['uid', 'email', 'username', 'displayName', 'photoUrl', 'createdAt', 'updatedAt'])
         && request.resource.data.uid == userId;
+      // Only the keys actually being written are checked. Checking the whole resulting
+      // document instead would block a profile edit on any legacy field, such as the
+      // `role` left over on documents created before this change.
       allow update: if isSelf(userId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
-             ['username', 'displayName', 'photoUrl', 'updatedAt', 'email'])
-        && !request.resource.data.keys().hasAny(['role', 'isAdmin', 'uid']);
+             ['username', 'displayName', 'photoUrl', 'updatedAt', 'email',
+              'uid', 'createdAt', 'role', 'isAdmin', 'isActive', 'lastSyncTime'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(
+             ['role', 'isAdmin', 'uid', 'createdAt']);
       allow delete: if false;
 
       // Resumable progress: owner-only. The whole doc is rewritten by merge/set, so
