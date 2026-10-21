@@ -164,14 +164,11 @@ class OutboxSync @Inject constructor(
         )
     }
 
-    /**
-     * Millisecond clock is not enough to order a submit and the reset that follows it
-     * when both land in the same tick, so timestamps are forced to increase per user.
-     */
-    private suspend fun nextTimestamp(uid: String): Long {
-        val last = database.outboxDao().latestCreatedAt(uid) ?: 0L
-        return maxOf(System.currentTimeMillis(), last + 1)
-    }
+    private suspend fun nextTimestamp(uid: String): Long =
+        nextOutboxTimestamp(
+            nowMs = System.currentTimeMillis(),
+            latestCreatedAtMs = database.outboxDao().latestCreatedAt(uid)
+        )
 
     private fun progress(uid: String) =
         firestore.collection("users").document(uid).collection("progress")
@@ -226,3 +223,13 @@ class OutboxWorker(context: Context, params: WorkerParameters) :
 interface OutboxEntryPoint {
     fun outboxSync(): OutboxSync
 }
+
+/**
+ * Stamps each queued write strictly later than the newest one for that user.
+ *
+ * The wall clock alone is not enough: a submit and the reset that follows it can land in
+ * the same millisecond, and the reset would then be applied before the submitted state
+ * and get overwritten by it.
+ */
+internal fun nextOutboxTimestamp(nowMs: Long, latestCreatedAtMs: Long?): Long =
+    maxOf(nowMs, (latestCreatedAtMs ?: 0L) + 1)

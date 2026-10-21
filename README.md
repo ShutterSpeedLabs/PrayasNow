@@ -1,133 +1,182 @@
-# PrayasNow - Android Login System
+# PrayasNow
 
-A comprehensive Android login system with Firebase authentication, SQLite local storage, and Google Sign-In integration.
+PrayasNow is an offline-first Android quiz app for practising NCERT-style
+multiple-choice questions. Students sign in, browse subjects and published quizzes,
+answer one question at a time with immediate feedback, resume an interrupted quiz, and
+review a scored result. Admins author subjects, quizzes and questions from inside the
+app.
+
+The project is a working reference app, not a store-ready product: the application id is
+still the placeholder `com.example.prayasnow`, so a release needs a new id and a matching
+Firebase app.
 
 ## Features
 
-- **Email/Password Authentication**: Sign up and login with email and password
-- **Google Sign-In**: Login with Google account
-- **Forgot Password**: Password reset functionality
-- **Local Data Storage**: SQLite database for offline data sync
-- **Firebase Integration**: Real-time authentication and data sync
-- **Modern UI**: Material Design 3 with Jetpack Compose
-- **Virtual Keyboard Support**: Proper keyboard handling for input fields
+- Email/password and Google sign-in, password reset, and session restore that works
+  without a network.
+- Subject list, published quiz list, and per-quiz best and last score.
+- One-question-at-a-time flow with optional time limit, immediate correct/incorrect
+  feedback, explanations, and resume after leaving.
+- Automatic submit when the timer runs out, then a result screen with points, correct
+  count, time spent and a full answer review. Retrying starts clean.
+- Home and Profile statistics derived from real attempt history.
+- Admin panel for subjects, quizzes and questions, including soft deactivation.
+- Firestore as the source of truth, a Room mirror for offline content and history, and a
+  WorkManager outbox that replays local writes when connectivity returns.
+- Material 3 light/dark themes, edge-to-edge layout, and externalized UI strings.
 
-## Setup Instructions
+## Architecture
 
-### 1. Firebase Setup
+```
+Compose screens
+     │  collect StateFlow
+ViewModels (Hilt)
+     │
+Repositories
+  ├── AuthRepository ............ Firebase Auth + users/{uid}, admins/{uid}
+  ├── QuizRepository ............ content reads + Room content cache
+  ├── FirebaseQuizDataRepository  admin writes (batched)
+  └── UserProgressRepository .... progress/attempt reads and writes
+           │
+     Room mirror ── OutboxSync ── WorkManager ── Firestore
+```
 
-1. Go to [Firebase Console](https://console.firebase.google.com/)
-2. Create a new project or select an existing one
-3. Add an Android app to your Firebase project:
-   - Package name: `com.example.prayasnow`
-   - App nickname: `PrayasNow`
-4. Download the `google-services.json` file
-5. Replace the sample `google-services.json` in the `app/` directory with your actual Firebase configuration
+Screens do not touch Firestore or Room directly. Every read that reaches Firestore is
+copied into Room, and every per-user write is stored in Room plus the outbox inside one
+transaction. That is what lets the taking and result screens stay correct with no
+connection.
 
-### 2. Google Sign-In Setup
+Question content is cached for five minutes; subjects and quiz listings are cached until
+the next successful online read. User progress and attempts are refreshed from Firestore
+when it is reachable and served from the mirror when it is not.
 
-1. In Firebase Console, go to Authentication > Sign-in method
-2. Enable Google Sign-in provider
-3. Add your SHA-1 fingerprint to the project settings
-4. Update the web client ID in `LoginScreen.kt`:
-   ```kotlin
-   .requestIdToken("your-actual-web-client-id")
-   ```
+## Data model at a glance
 
-### 3. Build and Run
+| Location | Purpose |
+| --- | --- |
+| `subjects/{subjectId}` | Subject name, icon, colour, sort order, active flag |
+| `quizzes/{quizId}` | Title, subject, difficulty, `timeLimit` in minutes, publish flags, `questionIds` |
+| `questions/{questionId}` | One question with options, `correctAnswer`, points, explanation, `quizId` |
+| `users/{uid}` | Identity fields only (`email`, `displayName`, `photoUrl`, …) |
+| `users/{uid}/progress/{quizId}` | Resumable run: answers, current index, state, start time |
+| `users/{uid}/attempts/{attemptId}` | Immutable submitted result |
+| `admins/{uid}` | Existence grants admin access; clients cannot write it |
 
-1. Open the project in Android Studio
-2. Sync the project with Gradle files
-3. Build and run the app
+`questions` is top-level, not a subcollection of a quiz. The quiz's `questionIds` array
+and each question's `quizId` are written together in one batch. `totalQuestions` on the
+quiz is a legacy display field; listings count `questionIds`.
 
-## Project Structure
+See [QUIZ_SYSTEM.md](QUIZ_SYSTEM.md) for field-by-field details, grading rules, the outbox
+contract and the security model.
+
+## Project layout
 
 ```
 app/src/main/java/com/example/prayasnow/
-├── data/                    # Database entities and DAOs
-│   ├── User.kt             # User entity
-│   ├── UserDao.kt          # Database access object
-│   └── AppDatabase.kt      # Room database
-├── repository/              # Data layer
-│   └── AuthRepository.kt   # Authentication repository
-├── viewmodel/              # ViewModels
-│   └── AuthViewModel.kt    # Authentication ViewModel
-├── ui/                     # UI components
-│   ├── screens/            # Screen composables
-│   │   ├── LoginScreen.kt  # Login screen
-│   │   └── HomeScreen.kt   # Home screen
-│   └── navigation/         # Navigation
-│       └── AppNavigation.kt
-├── di/                     # Dependency injection
-│   └── AppModule.kt        # App module
-└── MainActivity.kt         # Main activity
+├── data/         entities, Room cache, attempt grading, Firestore wire formats
+├── repository/   auth, content reads, admin writes, per-user progress
+├── sync/         outbox + WorkManager worker
+├── viewmodel/    one ViewModel per screen
+├── ui/
+│   ├── navigation/
+│   ├── screens/
+│   └── theme/
+├── di/           Hilt module
+└── MainActivity.kt
 ```
 
-## Key Features Implementation
+## Setup
 
-### Virtual Keyboard Support
-- Input fields automatically show the virtual keyboard
-- Keyboard type is configured for email and password fields
-- `windowSoftInputMode="adjustResize"` in AndroidManifest.xml
+### Requirements
 
-### Firebase Authentication
-- Email/password authentication
-- Google Sign-In integration
-- Password reset functionality
-- Real-time authentication state management
+- Android Studio with Android SDK 34, JDK 17
+- A Firebase project with Authentication and Cloud Firestore enabled
+- Firebase CLI for deploying rules and indexes
+- Node.js only if you use the seed script
 
-### SQLite Local Storage
-- Room database for local user data
-- Automatic sync with Firebase on login
-- Offline data persistence
-- Data sync only happens once after login
+### 1. Create the Firebase app
 
-### Google Sign-In
-- Integration with device's Google account
-- Automatic token handling
-- Error handling for sign-in failures
+Add an Android app with the package name `com.example.prayasnow` (or your replacement id)
+and download `google-services.json` into `app/`.
 
-## Dependencies
+The Google sign-in id token is requested with the `default_web_client_id` resource that
+the Google services plugin generates from `google-services.json`. No OAuth client id
+belongs in source.
 
-- **Firebase**: Authentication and Firestore
-- **Room**: Local SQLite database
-- **Jetpack Compose**: Modern UI framework
-- **Navigation**: Screen navigation
-- **ViewModel**: State management
-- **Coroutines**: Asynchronous operations
+### 2. Enable sign-in
 
-## Configuration
+In Firebase Authentication, enable Email/Password and Google. Add your debug and release
+SHA-1/SHA-256 fingerprints to the Android app settings, otherwise Google sign-in fails.
 
-### Firebase Configuration
-Replace the sample `google-services.json` with your actual Firebase project configuration.
+### 3. Deploy rules and indexes
 
-### Google Sign-In
-Update the web client ID in `LoginScreen.kt` with your actual Google OAuth client ID.
+```bash
+firebase login
+firebase use <your-project-id>
+firebase deploy --only firestore
+```
 
-## Usage
+`firestore.rules` and `firestore.indexes.json` are the source of truth. Both need to be
+deployed; without the composite indexes the question, subject and latest-attempt queries
+fail with `FAILED_PRECONDITION`.
 
-1. **First Time Setup**: Users can sign up with email/password or Google account
-2. **Login**: Users can login with their credentials or Google account
-3. **Forgot Password**: Users can reset their password via email
-4. **Data Sync**: User data is synced to local SQLite database on first login
-5. **Offline Access**: App works offline with locally stored data
-6. **Logout**: Users can logout, which clears local data and requires re-authentication
+### 4. Create the first admin
 
-## Security Features
+Create a document `admins/{uid}` in the Firestore console, where `{uid}` is the Firebase
+UID of the account that should author content. Access is the existence of that document;
+no field on `users/{uid}` can grant it, and clients cannot create it.
 
-- Password visibility toggle
-- Secure password input
-- Firebase security rules
-- Local data encryption (Room)
-- Token-based authentication
+### 5. Seed test content
 
-## Troubleshooting
+```bash
+npm install firebase-admin
+node scripts/seed_quiz_data.js /path/to/serviceAccountKey.json
+# optional: ADMIN_UID=<firebase-uid> node scripts/seed_quiz_data.js ...
+```
 
-1. **Firebase Connection Issues**: Ensure `google-services.json` is properly configured
-2. **Google Sign-In Issues**: Verify SHA-1 fingerprint and web client ID
-3. **Build Errors**: Make sure all dependencies are properly synced
-4. **Database Issues**: Clear app data if database schema changes
+The script writes two subjects, two quizzes and twenty questions in the schema above. It
+uses fixed document ids, so it can be re-run against a test project; it never touches
+users, progress or attempts.
 
-## License
+### 6. Build and install
 
-This project is for educational purposes. Please ensure compliance with Firebase and Google services terms of use. 
+```bash
+./gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+## Tests
+
+```bash
+./gradlew :app:testDebugUnitTest        # JVM tests, no device required
+./gradlew :app:assembleDebugAndroidTest # compiles the instrumentation APK
+./gradlew :app:connectedDebugAndroidTest # requires a device or emulator
+```
+
+The JVM suite covers attempt grading (points, id matching, blank answers, whitespace),
+progress model invariants (percentage, resume index, wire format) and outbox timestamp
+ordering. The instrumented suite currently only checks the package name; the quiz loop is
+verified manually.
+
+## Security notes
+
+- Admin status is an `admins/{uid}` document, never a writable user field.
+- Content is readable by any signed-in user and writable only by admins.
+- Profile updates are restricted to an allowlist of identity fields.
+- Progress belongs to its owner. Attempts are create-only: they cannot be edited or
+  deleted after submission.
+- Grading is practice-first and happens on the device. The correct answer is present in
+  the question document, so a determined user can read it. Do not use this design for
+  high-stakes assessment without server-side grading.
+
+## Known limitations
+
+- Single-choice questions only; `imageUrl` is stored but not rendered.
+- No leaderboard, analytics, notifications or content pagination.
+- UI strings are externalized but only English is translated.
+- Legacy paths (`users/{uid}/quiz_progress`, `quiz_attempts`, `quizzes/{id}/questions`,
+  `shared_quizzes`) are unused by the current client. The user-owned legacy paths are
+  write-denied; the content legacy paths remain readable and admin-writable so old
+  installs keep working.
+- The outbox drops a write after repeated permanent-style failures; the local mirror keeps
+  the data, but Firestore can diverge until the next successful write.

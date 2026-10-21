@@ -7,6 +7,8 @@ import com.example.prayasnow.data.AttemptState
 import com.example.prayasnow.data.Quiz
 import com.example.prayasnow.data.QuizAttempt
 import com.example.prayasnow.data.QuizState
+import com.example.prayasnow.data.gradeAttempt
+import com.example.prayasnow.data.questionKey
 import com.example.prayasnow.repository.QuizMeta
 import com.example.prayasnow.repository.QuizRepository
 import com.example.prayasnow.repository.UserProgressRepository
@@ -219,18 +221,7 @@ class QuizViewModel @Inject constructor(
         }
         val state = _quizState.value
         val submittedAt = System.currentTimeMillis()
-        var correct = 0
-        var score = 0
-        val selections = mutableMapOf<String, Int>()
-
-        questions.forEach { question ->
-            val entry = state.answers[question.questionKey()] ?: return@forEach
-            selections[question.questionKey()] = entry.selectedIndex
-            if (entry.selectedText.trim() == question.answer.trim()) {
-                correct++
-                score += question.points
-            }
-        }
+        val graded = gradeAttempt(questions, state.answers)
 
         val attempt = QuizAttempt(
             attemptId = "$uid-$quizId-$submittedAt",
@@ -239,10 +230,10 @@ class QuizViewModel @Inject constructor(
             subjectId = quizMeta?.subjectId ?: questions.firstOrNull()?.subjectId.orEmpty(),
             quizVersion = quizVersion,
             totalQuestions = questions.size,
-            correctCount = correct,
-            score = score,
-            maxScore = questions.sumOf { it.points },
-            selections = selections,
+            correctCount = graded.correctCount,
+            score = graded.score,
+            maxScore = graded.maxScore,
+            selections = graded.selections,
             timeSpentSeconds = ((submittedAt - startedAtMs) / 1000).toInt().coerceAtLeast(0),
             startedAtMs = startedAtMs,
             submittedAtMs = submittedAt
@@ -295,7 +286,3 @@ class QuizViewModel @Inject constructor(
         }
     }
 }
-
-/** Stable identity for a question row, preferring the Firestore id. */
-private fun Quiz?.questionKey(): String =
-    this?.let { if (it.firebaseId.isNotEmpty()) it.firebaseId else "q_${it.id}" } ?: ""

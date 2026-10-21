@@ -1,187 +1,174 @@
+#!/usr/bin/env node
+/**
+ * Seeds the content collections the app actually reads:
+ *   subjects/{id}, quizzes/{id}, questions/{id}   (each question carries quizId)
+ *
+ * Usage:
+ *   npm install firebase-admin
+ *   node scripts/seed_quiz_data.js /path/to/serviceAccountKey.json
+ *
+ * Set ADMIN_UID=<firebase uid> to also create admins/{uid}; that document is what
+ * unlocks the admin panel, and Firestore rules deny all client writes to it.
+ *
+ * Fixed document ids make this safe to re-run against a test project: existing sample
+ * documents are overwritten. User profiles, progress and attempts are never touched.
+ */
+const path = require('path');
 const admin = require('firebase-admin');
-const serviceAccount = require('../path/to/your/serviceAccountKey.json');
 
-// Initialize Firebase Admin SDK
+const credentialPath = process.argv[2] || process.env.GOOGLE_APPLICATION_CREDENTIALS;
+if (!credentialPath) {
+  console.error('Usage: node scripts/seed_quiz_data.js <serviceAccountKey.json>');
+  process.exit(1);
+}
+
 admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount)
+  credential: admin.credential.cert(require(path.resolve(credentialPath))),
 });
 
 const db = admin.firestore();
+const now = admin.firestore.Timestamp.now();
 
-// Sample quiz data
-const sampleQuizzes = [
+const subjects = [
   {
-    id: 'math_quiz_1',
-    title: 'Basic Mathematics',
-    description: 'Test your basic math skills',
-    subject: 'mathematics',
-    difficulty: 'beginner',
-    timeLimit: 600, // 10 minutes in seconds
-    questions: [
-      {
-        question: 'What is 2 + 2?',
-        options: ['3', '4', '5', '6'],
-        answer: '4',
-        explanation: 'The sum of 2 and 2 is 4.'
-      },
-      {
-        question: 'What is 5 × 7?',
-        options: ['25', '30', '35', '40'],
-        answer: '35',
-        explanation: '5 multiplied by 7 equals 35.'
-      },
-      {
-        question: 'What is 100 ÷ 4?',
-        options: ['20', '25', '30', '35'],
-        answer: '25',
-        explanation: '100 divided by 4 equals 25.'
-      },
-      {
-        question: 'What is 15 - 8?',
-        options: ['5', '6', '7', '8'],
-        answer: '7',
-        explanation: '15 minus 8 equals 7.'
-      },
-      {
-        question: 'What is 3²?',
-        options: ['6', '9', '12', '15'],
-        answer: '9',
-        explanation: '3 squared (3 × 3) equals 9.'
-      },
-      {
-        question: 'What is 1/2 + 1/4?',
-        options: ['1/6', '1/3', '3/4', '1/2'],
-        answer: '3/4',
-        explanation: '1/2 equals 2/4. 2/4 + 1/4 = 3/4.'
-      },
-      {
-        question: 'What is 20% of 150?',
-        options: ['20', '25', '30', '35'],
-        answer: '30',
-        explanation: '20% of 150 is 0.20 × 150 = 30.'
-      },
-      {
-        question: 'What is the next number in the sequence: 2, 4, 8, 16, ...?',
-        options: ['20', '24', '32', '64'],
-        answer: '32',
-        explanation: 'Each number is multiplied by 2 to get the next number (2×2=4, 4×2=8, 8×2=16, 16×2=32).'
-      },
-      {
-        question: 'What is the area of a rectangle with length 5 and width 4?',
-        options: ['9', '18', '20', '25'],
-        answer: '20',
-        explanation: 'Area of a rectangle = length × width = 5 × 4 = 20.'
-      },
-      {
-        question: 'What is the value of π (pi) to two decimal places?',
-        options: ['3.12', '3.14', '3.16', '3.18'],
-        answer: '3.14',
-        explanation: 'The value of π is approximately 3.14159... which rounds to 3.14 to two decimal places.'
-      }
-    ]
+    id: 'mathematics',
+    name: 'Mathematics',
+    description: 'Arithmetic, fractions and everyday number sense.',
+    iconName: 'Calculate',
+    color: '#1565C0',
+    sortOrder: 0,
   },
   {
-    id: 'science_quiz_1',
-    title: 'General Science',
-    description: 'Test your general science knowledge',
-    subject: 'science',
-    difficulty: 'beginner',
-    timeLimit: 600, // 10 minutes in seconds
-    questions: [
-      {
-        question: 'What is the chemical symbol for water?',
-        options: ['CO2', 'H2O', 'NaCl', 'O2'],
-        answer: 'H2O',
-        explanation: 'Water is composed of two hydrogen atoms and one oxygen atom, hence H₂O.'
-      },
-      {
-        question: 'Which planet is known as the Red Planet?',
-        options: ['Venus', 'Mars', 'Jupiter', 'Saturn'],
-        answer: 'Mars',
-        explanation: 'Mars is often called the Red Planet due to iron oxide (rust) on its surface.'
-      },
-      {
-        question: 'What is the powerhouse of the cell?',
-        options: ['Nucleus', 'Mitochondria', 'Ribosome', 'Golgi Apparatus'],
-        answer: 'Mitochondria',
-        explanation: 'Mitochondria are known as the powerhouse of the cell because they generate most of the cell\'s supply of ATP.'
-      },
-      {
-        question: 'What force keeps us on the ground?',
-        options: ['Magnetism', 'Friction', 'Gravity', 'Tension'],
-        answer: 'Gravity',
-        explanation: 'Gravity is the force that attracts a body toward the center of the Earth.'
-      },
-      {
-        question: 'What is the chemical symbol for gold?',
-        options: ['Au', 'Ag', 'Fe', 'Pb'],
-        answer: 'Au',
-        explanation: 'The chemical symbol for gold is Au, from the Latin word \'aurum\'.'
-      },
-      {
-        question: 'What is the hardest natural substance on Earth?',
-        options: ['Gold', 'Iron', 'Diamond', 'Quartz'],
-        answer: 'Diamond',
-        explanation: 'Diamond is the hardest known natural material on the Mohs scale.'
-      },
-      {
-        question: 'What is the main gas that makes up the Earth\'s atmosphere?',
-        options: ['Oxygen', 'Carbon Dioxide', 'Nitrogen', 'Hydrogen'],
-        answer: 'Nitrogen',
-        explanation: 'Nitrogen makes up about 78% of the Earth\'s atmosphere.'
-      },
-      {
-        question: 'What is the speed of light?',
-        options: ['300,000 km/h', '300,000 m/s', '300,000,000 km/h', '300,000,000 m/s'],
-        answer: '300,000,000 m/s',
-        explanation: 'The speed of light in a vacuum is approximately 299,792,458 meters per second, often rounded to 300,000,000 m/s.'
-      },
-      {
-        question: 'What is the chemical formula for table salt?',
-        options: ['NaCl', 'H2O', 'CO2', 'C6H12O6'],
-        answer: 'NaCl',
-        explanation: 'Table salt is sodium chloride, with the chemical formula NaCl.'
-      },
-      {
-        question: 'What is the largest organ in the human body?',
-        options: ['Liver', 'Brain', 'Skin', 'Heart'],
-        answer: 'Skin',
-        explanation: 'The skin is the largest organ of the human body.'
-      }
-    ]
-  }
+    id: 'science',
+    name: 'Science',
+    description: 'Living things, matter and the world around us.',
+    iconName: 'Science',
+    color: '#2E7D32',
+    sortOrder: 1,
+  },
 ];
 
-// Function to seed the database
-async function seedDatabase() {
-  try {
-    const batch = db.batch();
-    const quizzesRef = db.collection('quizzes');
-    
-    // Add each quiz to the batch
-    for (const quiz of sampleQuizzes) {
-      const quizRef = quizzesRef.doc(quiz.id);
-      batch.set(quizRef, {
-        title: quiz.title,
-        description: quiz.description,
-        subject: quiz.subject,
-        difficulty: quiz.difficulty,
-        timeLimit: quiz.timeLimit,
-        questions: quiz.questions
-      });
-      console.log(`Added quiz: ${quiz.title}`);
-    }
-    
-    // Commit the batch
-    await batch.commit();
-    console.log('Successfully added all quizzes to Firestore!');
-  } catch (error) {
-    console.error('Error seeding database:', error);
-  } finally {
-    // Close the connection
-    process.exit(0);
+const quizzes = [
+  {
+    id: 'math_basics',
+    subjectId: 'mathematics',
+    title: 'Basic Mathematics',
+    description: 'Ten quick questions on arithmetic.',
+    difficulty: 'EASY',
+    timeLimit: 10, // minutes; 0 means untimed
+    questions: [
+      { q: 'What is 2 + 2?', options: ['3', '4', '5', '6'], a: '4', why: '2 + 2 = 4.' },
+      { q: 'What is 5 x 7?', options: ['25', '30', '35', '40'], a: '35', why: '5 multiplied by 7 is 35.' },
+      { q: 'What is 100 / 4?', options: ['20', '25', '30', '35'], a: '25', why: '100 divided by 4 is 25.' },
+      { q: 'What is 15 - 8?', options: ['5', '6', '7', '8'], a: '7', why: '15 minus 8 is 7.' },
+      { q: 'What is 3 squared?', options: ['6', '9', '12', '15'], a: '9', why: '3 x 3 = 9.' },
+      { q: 'What is 1/2 + 1/4?', options: ['1/6', '1/3', '3/4', '1/2'], a: '3/4', why: '2/4 + 1/4 = 3/4.' },
+      { q: 'What is 20% of 150?', options: ['20', '25', '30', '35'], a: '30', why: '0.20 x 150 = 30.' },
+      { q: 'What comes next: 2, 4, 8, 16, ...?', options: ['20', '24', '32', '64'], a: '32', why: 'Each number doubles.' },
+      { q: 'Area of a 5 by 4 rectangle?', options: ['9', '18', '20', '25'], a: '20', why: 'Area = length x width.' },
+      { q: 'What is pi to two decimal places?', options: ['3.12', '3.14', '3.16', '3.18'], a: '3.14', why: 'Pi is about 3.14159.' },
+    ],
+  },
+  {
+    id: 'science_basics',
+    subjectId: 'science',
+    title: 'General Science',
+    description: 'Ten questions on matter, space and the human body.',
+    difficulty: 'EASY',
+    timeLimit: 10,
+    questions: [
+      { q: 'What is the chemical formula for water?', options: ['CO2', 'H2O', 'NaCl', 'O2'], a: 'H2O', why: 'Water has two hydrogen atoms and one oxygen atom.' },
+      { q: 'Which planet is called the Red Planet?', options: ['Venus', 'Mars', 'Jupiter', 'Saturn'], a: 'Mars', why: 'Iron oxide on its surface makes Mars look red.' },
+      { q: 'Which organelle is the powerhouse of the cell?', options: ['Nucleus', 'Mitochondria', 'Ribosome', 'Golgi apparatus'], a: 'Mitochondria', why: 'Mitochondria generate most of the cell ATP.' },
+      { q: 'Which force keeps us on the ground?', options: ['Magnetism', 'Friction', 'Gravity', 'Tension'], a: 'Gravity', why: 'Gravity pulls bodies towards the centre of the Earth.' },
+      { q: 'What is the chemical symbol for gold?', options: ['Au', 'Ag', 'Fe', 'Pb'], a: 'Au', why: 'Au comes from the Latin aurum.' },
+      { q: 'What is the hardest natural substance?', options: ['Gold', 'Iron', 'Diamond', 'Quartz'], a: 'Diamond', why: 'Diamond tops the Mohs hardness scale.' },
+      { q: 'What gas makes up most of the atmosphere?', options: ['Oxygen', 'Carbon dioxide', 'Nitrogen', 'Hydrogen'], a: 'Nitrogen', why: 'Nitrogen is about 78% of the atmosphere.' },
+      { q: 'What is the speed of light?', options: ['300,000 km/h', '300,000 m/s', '300,000,000 km/h', '300,000,000 m/s'], a: '300,000,000 m/s', why: 'Light travels about 299,792,458 m/s in a vacuum.' },
+      { q: 'What is the chemical formula for table salt?', options: ['NaCl', 'H2O', 'CO2', 'C6H12O6'], a: 'NaCl', why: 'Table salt is sodium chloride.' },
+      { q: 'What is the largest organ of the human body?', options: ['Liver', 'Brain', 'Skin', 'Heart'], a: 'Skin', why: 'Skin is the largest organ by surface area and weight.' },
+    ],
+  },
+];
+
+async function seed() {
+  const batch = db.batch();
+  const pointsPerQuestion = 10;
+
+  for (const subject of subjects) {
+    const quizCount = quizzes.filter((quiz) => quiz.subjectId === subject.id).length;
+    batch.set(db.collection('subjects').doc(subject.id), {
+      ...subject,
+      categories: [],
+      quizCount,
+      difficulty: 'EASY',
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    });
   }
+
+  for (const quiz of quizzes) {
+    const questionIds = quiz.questions.map((_, index) => `${quiz.id}_q${index + 1}`);
+
+    quiz.questions.forEach((item, index) => {
+      const id = questionIds[index];
+      batch.set(db.collection('questions').doc(id), {
+        id,
+        quizId: quiz.id,
+        subjectId: quiz.subjectId,
+        quizTitle: quiz.title,
+        question: item.q,
+        options: item.options,
+        correctAnswer: item.a,
+        explanation: item.why,
+        difficulty: quiz.difficulty,
+        tags: [],
+        imageUrl: '',
+        points: pointsPerQuestion,
+        createdAt: now,
+        updatedAt: now,
+        createdBy: 'seed',
+        isActive: true,
+        version: 1,
+      });
+    });
+
+    batch.set(db.collection('quizzes').doc(quiz.id), {
+      id: quiz.id,
+      title: quiz.title,
+      description: quiz.description,
+      subjectId: quiz.subjectId,
+      category: '',
+      questionIds,
+      totalQuestions: questionIds.length,
+      totalPoints: questionIds.length * pointsPerQuestion,
+      timeLimit: quiz.timeLimit,
+      difficulty: quiz.difficulty,
+      tags: [],
+      thumbnailUrl: '',
+      isPublished: true,
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+      createdBy: 'seed',
+      version: 1,
+      metadata: {},
+    });
+  }
+
+  const adminUid = process.env.ADMIN_UID;
+  if (adminUid) {
+    batch.set(db.collection('admins').doc(adminUid), { createdAt: now, source: 'seed' });
+  }
+
+  await batch.commit();
+  console.log(`Seeded ${subjects.length} subjects, ${quizzes.length} quizzes and ` +
+    `${quizzes.reduce((sum, quiz) => sum + quiz.questions.length, 0)} questions.`);
+  if (adminUid) console.log(`Granted admin access to ${adminUid}.`);
 }
 
-// Run the seed function
-seedDatabase();
+seed().catch((error) => {
+  console.error('Seeding failed:', error);
+  process.exitCode = 1;
+});
