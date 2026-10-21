@@ -91,6 +91,7 @@ fun AppNavigation() {
         composable(Route.PROFILE) {
             UserProfileScreen(
                 authViewModel = authViewModel,
+                onNavigateBack = { navController.navigateUp() },
                 onNavigateToQuiz = { navController.popBackStack(Route.HOME, inclusive = false) },
                 onNavigateToAdmin = { navController.navigate(Route.ADMIN) }
             )
@@ -108,7 +109,6 @@ fun AppNavigation() {
         ) { entry ->
             SubjectQuizListScreen(
                 subjectId = entry.arguments?.getString(Route.ARG_SUBJECT).orEmpty(),
-                authViewModel = authViewModel,
                 onNavigateBack = { navController.navigateUp() },
                 onNavigateToQuiz = { quizId -> navController.navigate(Route.takeQuiz(quizId)) }
             )

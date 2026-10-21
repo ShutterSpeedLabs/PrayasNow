@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -51,6 +50,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.ui.res.stringResource
+import com.example.prayasnow.R
 import com.example.prayasnow.data.FirebaseSubject
 import com.example.prayasnow.data.QuizAttempt
 import com.example.prayasnow.viewmodel.AuthViewModel
@@ -72,16 +73,15 @@ fun HomeScreen(
     LaunchedEffect(uid) { homeViewModel.load(uid) }
 
     Scaffold(
-        modifier = Modifier.safeDrawingPadding(),
         topBar = {
             TopAppBar(
-                title = { Text("PrayasNow") },
+                title = { Text(stringResource(R.string.app_name)) },
                 actions = {
                     IconButton(onClick = onNavigateToProfile) {
-                        Icon(Icons.Default.School, contentDescription = "Profile")
+                        Icon(Icons.Default.School, contentDescription = stringResource(R.string.cd_open_profile))
                     }
                     IconButton(onClick = onNavigateToLogin) {
-                        Icon(Icons.Default.Logout, contentDescription = "Sign out")
+                        Icon(Icons.Default.Logout, contentDescription = stringResource(R.string.cd_sign_out))
                     }
                 }
             )
@@ -113,7 +113,7 @@ fun HomeScreen(
 
                     if (homeState.subjects.isNotEmpty()) {
                         item {
-                            SectionHeader(title = "Subjects")
+                            SectionHeader(title = stringResource(R.string.home_section_subjects))
                         }
                         items(homeState.subjects, key = { it.id }) { subject ->
                             SubjectRow(
@@ -123,14 +123,14 @@ fun HomeScreen(
                         }
                     } else {
                         item {
-                            EmptyNotice("No subjects have been published yet. An admin needs to add them from the Admin panel.")
+                            EmptyNotice(stringResource(R.string.home_no_subjects))
                         }
                     }
 
-                    item { SectionHeader(title = "Recent activity") }
+                    item { SectionHeader(title = stringResource(R.string.home_section_recent)) }
                     if (homeState.recentActivity.isEmpty()) {
                         item {
-                            EmptyNotice("You haven't finished a quiz yet. Pick a subject above to start.")
+                            EmptyNotice(stringResource(R.string.home_no_attempts))
                         }
                     } else {
                         items(homeState.recentActivity, key = { it.attemptId }) { attempt ->
@@ -154,12 +154,16 @@ private data class StatsData(
 private fun Greeting(name: String?) {
     Column {
         Text(
-            text = if (name.isNullOrBlank()) "Welcome back" else "Welcome back, $name",
+            text = if (name.isNullOrBlank()) {
+                stringResource(R.string.home_greeting)
+            } else {
+                stringResource(R.string.home_greeting_named, name)
+            },
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "Practise NCERT quizzes one question at a time.",
+            text = stringResource(R.string.home_tagline),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -169,9 +173,24 @@ private fun Greeting(name: String?) {
 @Composable
 private fun StatsRow(stats: StatsData) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        StatCard(Icons.Default.History, "Completed", stats.completed.toString(), Modifier.weight(1f))
-        StatCard(Icons.Default.Quiz, "Available", stats.available.toString(), Modifier.weight(1f))
-        StatCard(Icons.Default.TrendingUp, "Average", "${stats.averagePercent}%", Modifier.weight(1f))
+        StatCard(
+            Icons.Default.History,
+            stringResource(R.string.home_stat_completed),
+            stats.completed.toString(),
+            Modifier.weight(1f)
+        )
+        StatCard(
+            Icons.Default.Quiz,
+            stringResource(R.string.home_stat_available),
+            stats.available.toString(),
+            Modifier.weight(1f)
+        )
+        StatCard(
+            Icons.Default.TrendingUp,
+            stringResource(R.string.home_stat_average),
+            "${stats.averagePercent}%",
+            Modifier.weight(1f)
+        )
     }
 }
 
@@ -228,7 +247,9 @@ private fun SubjectRow(subject: FirebaseSubject, onClick: () -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(subject.name, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = subject.description.ifBlank { "Quizzes" },
+                    text = subject.description.ifBlank {
+                        stringResource(R.string.home_subject_fallback_description)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -247,9 +268,17 @@ private fun RecentActivityRow(attempt: QuizAttempt) {
             Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(attempt.quizTitle.ifBlank { "Quiz" }, style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    text = "${attempt.score}/${attempt.maxScore} • ${attempt.percent}%",
+                    attempt.quizTitle.ifBlank { stringResource(R.string.home_quiz_fallback_title) },
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    text = stringResource(
+                        R.string.home_attempt_score,
+                        attempt.score,
+                        attempt.maxScore,
+                        attempt.percent
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -268,7 +297,7 @@ private fun FullError(message: String, onRetry: () -> Unit) {
             Button(onClick = onRetry) {
                 Icon(Icons.Default.Refresh, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Try again")
+                Text(stringResource(R.string.action_try_again))
             }
         }
     }

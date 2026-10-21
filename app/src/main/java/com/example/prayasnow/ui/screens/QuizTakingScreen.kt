@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,9 +41,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.ui.res.stringResource
+import com.example.prayasnow.R
 import com.example.prayasnow.viewmodel.QuizViewModel
 
 /**
@@ -83,37 +87,50 @@ fun QuizTakingScreen(
     if (confirmExit) {
         AlertDialog(
             onDismissRequest = { confirmExit = false },
-            title = { Text("Leave this quiz?") },
-            text = { Text("Your answers so far are saved, and you can continue from the same question later.") },
+            title = { Text(stringResource(R.string.quiz_leave_title)) },
+            text = { Text(stringResource(R.string.quiz_leave_message)) },
             confirmButton = {
-                TextButton(onClick = { confirmExit = false; onBack() }) { Text("Leave") }
+                TextButton(onClick = { confirmExit = false; onBack() }) {
+                    Text(stringResource(R.string.quiz_leave_confirm))
+                }
             },
             dismissButton = {
-                TextButton(onClick = { confirmExit = false }) { Text("Keep going") }
+                TextButton(onClick = { confirmExit = false }) {
+                    Text(stringResource(R.string.quiz_leave_stay))
+                }
             }
         )
     }
 
     Scaffold(
-        modifier = Modifier.safeDrawingPadding(),
         topBar = {
             TopAppBar(
                 title = {
                     Text(
-                        if (state.totalQuestions > 0)
-                            "Question ${state.currentQuestionIndex + 1} of ${state.totalQuestions}"
-                        else "Quiz"
+                        if (state.totalQuestions > 0) {
+                            stringResource(
+                                R.string.quiz_question_counter,
+                                state.currentQuestionIndex + 1,
+                                state.totalQuestions
+                            )
+                        } else {
+                            stringResource(R.string.quiz_title_fallback)
+                        }
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = {
                         if (state.answers.isNotEmpty()) confirmExit = true else onBack()
                     }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
                     if (state.timeLimitSeconds > 0) {
+                        val timeLeftDescription = stringResource(
+                            R.string.quiz_time_remaining,
+                            formatClock(state.remainingSeconds)
+                        )
                         Text(
                             text = formatClock(state.remainingSeconds),
                             style = MaterialTheme.typography.titleMedium,
@@ -123,7 +140,9 @@ fun QuizTakingScreen(
                             } else {
                                 MaterialTheme.colorScheme.onSurface
                             },
-                            modifier = Modifier.padding(end = 16.dp)
+                            modifier = Modifier
+                                .padding(end = 16.dp)
+                                .semantics { contentDescription = timeLeftDescription }
                         )
                     }
                 }
@@ -145,10 +164,12 @@ fun QuizTakingScreen(
                 ) {
                     Text(state.error.orEmpty(), style = MaterialTheme.typography.bodyLarge)
                     Spacer(Modifier.height(16.dp))
-                    TextButton(onClick = { viewModel.loadQuiz(quizId) }) { Text("Try again") }
+                    TextButton(onClick = { viewModel.loadQuiz(quizId) }) {
+                        Text(stringResource(R.string.action_try_again))
+                    }
                 }
 
-                question == null -> Text("Nothing to show here yet.")
+                question == null -> Text(stringResource(R.string.quiz_nothing_to_show))
 
                 else -> QuestionBody(
                     question = question!!,
@@ -215,13 +236,19 @@ private fun QuestionBody(
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text(
-                            text = if (state.isAnswerCorrect) "Correct" else "Not quite",
+                            text = if (state.isAnswerCorrect) {
+                                stringResource(R.string.quiz_answer_correct)
+                            } else {
+                                stringResource(R.string.quiz_answer_incorrect)
+                            },
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = question.explanation.ifBlank { "No explanation was written for this question." },
+                            text = question.explanation.ifBlank {
+                                stringResource(R.string.quiz_no_explanation)
+                            },
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
@@ -236,7 +263,10 @@ private fun QuestionBody(
                 .fillMaxWidth()
                 .padding(vertical = 12.dp)
         ) {
-            Text(if (state.isLastQuestion) "Finish and see result" else "Next question")
+            Text(
+                if (state.isLastQuestion) stringResource(R.string.quiz_finish)
+                else stringResource(R.string.quiz_next)
+            )
         }
     }
 }
@@ -264,12 +294,22 @@ private fun AnswerOption(
         selected -> MaterialTheme.colorScheme.secondaryContainer
         else -> MaterialTheme.colorScheme.surface
     }
+    val optionState = when {
+        revealed && isCorrectOption -> stringResource(R.string.quiz_option_correct_state)
+        revealed && selected -> stringResource(R.string.quiz_option_your_wrong_state)
+        revealed -> stringResource(R.string.quiz_option_incorrect_state)
+        selected -> stringResource(R.string.quiz_option_selected_state)
+        else -> ""
+    }
 
     Card(
         onClick = { if (enabled) onClick(option) },
         modifier = Modifier
             .fillMaxWidth()
-            .border(width = if (revealed) 2.dp else 1.dp, color = borderColor, shape = shape),
+            .border(width = if (revealed) 2.dp else 1.dp, color = borderColor, shape = shape)
+            .semantics {
+                if (optionState.isNotEmpty()) stateDescription = optionState
+            },
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = container)
     ) {
@@ -283,7 +323,7 @@ private fun AnswerOption(
             if (revealed && isCorrectOption) {
                 Icon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = "Correct answer",
+                    contentDescription = stringResource(R.string.cd_correct_answer),
                     modifier = Modifier.width(18.dp)
                 )
             }

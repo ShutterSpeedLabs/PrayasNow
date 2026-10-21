@@ -43,11 +43,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.prayasnow.R
 import com.example.prayasnow.data.QuestionForm
 import com.example.prayasnow.viewmodel.AdminViewModel
 
@@ -78,7 +80,11 @@ fun SubjectFormDialog(
                     .padding(24.dp)
             ) {
                 FormHeader(
-                    title = if (isEditMode) "Edit subject" else "Add subject",
+                    title = if (isEditMode) {
+                        stringResource(R.string.form_edit_subject)
+                    } else {
+                        stringResource(R.string.form_add_subject)
+                    },
                     onClose = onDismiss,
                     enabled = !isLoading
                 )
@@ -88,7 +94,7 @@ fun SubjectFormDialog(
                 OutlinedTextField(
                     value = form.name,
                     onValueChange = { adminViewModel.updateSubjectForm(form.copy(name = it)) },
-                    label = { Text("Subject name") },
+                    label = { Text(stringResource(R.string.form_subject_name)) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isLoading,
                     singleLine = true
@@ -99,7 +105,7 @@ fun SubjectFormDialog(
                 OutlinedTextField(
                     value = form.description,
                     onValueChange = { adminViewModel.updateSubjectForm(form.copy(description = it)) },
-                    label = { Text("Description") },
+                    label = { Text(stringResource(R.string.form_description)) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isLoading,
                     minLines = 2,
@@ -111,11 +117,11 @@ fun SubjectFormDialog(
                 OutlinedTextField(
                     value = form.iconName,
                     onValueChange = { adminViewModel.updateSubjectForm(form.copy(iconName = it)) },
-                    label = { Text("Icon name") },
+                    label = { Text(stringResource(R.string.form_icon_name)) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isLoading,
                     singleLine = true,
-                    placeholder = { Text("quiz, book, science…") }
+                    placeholder = { Text(stringResource(R.string.form_icon_placeholder)) }
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -128,7 +134,7 @@ fun SubjectFormDialog(
                         },
                         enabled = !isLoading
                     )
-                    Text("Visible to students")
+                    Text(stringResource(R.string.form_visible_to_students))
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -137,7 +143,11 @@ fun SubjectFormDialog(
                     isLoading = isLoading,
                     onCancel = onDismiss,
                     onSave = adminViewModel::saveSubject,
-                    saveLabel = if (isEditMode) "Update" else "Create"
+                    saveLabel = if (isEditMode) {
+                        stringResource(R.string.form_update)
+                    } else {
+                        stringResource(R.string.form_create)
+                    }
                 )
             }
         }
@@ -178,7 +188,11 @@ fun QuizFormDialog(
                     .padding(24.dp)
             ) {
                 FormHeader(
-                    title = if (isEditMode) "Edit quiz" else "Add quiz",
+                    title = if (isEditMode) {
+                        stringResource(R.string.form_edit_quiz)
+                    } else {
+                        stringResource(R.string.form_add_quiz)
+                    },
                     onClose = onDismiss,
                     enabled = !isLoading
                 )
@@ -198,10 +212,10 @@ fun QuizFormDialog(
                     ) {
                         OutlinedTextField(
                             value = availableSubjects.find { it.id == form.subjectId }?.name
-                                ?: "Select subject",
+                                ?: stringResource(R.string.admin_select_subject),
                             onValueChange = { },
                             readOnly = true,
-                            label = { Text("Subject") },
+                            label = { Text(stringResource(R.string.admin_subject_label)) },
                             trailingIcon = {
                                 ExposedDropdownMenuDefaults.TrailingIcon(showSubjectDropdown)
                             },
@@ -233,7 +247,7 @@ fun QuizFormDialog(
                     OutlinedTextField(
                         value = form.title,
                         onValueChange = { adminViewModel.updateQuizForm(form.copy(title = it)) },
-                        label = { Text("Quiz title") },
+                        label = { Text(stringResource(R.string.form_quiz_title)) },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !isLoading,
                         singleLine = true
@@ -246,7 +260,7 @@ fun QuizFormDialog(
                         onValueChange = {
                             adminViewModel.updateQuizForm(form.copy(description = it))
                         },
-                        label = { Text("Description") },
+                        label = { Text(stringResource(R.string.form_description)) },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !isLoading,
                         minLines = 2,
@@ -263,7 +277,7 @@ fun QuizFormDialog(
                                 adminViewModel.updateQuizForm(form.copy(timeLimit = it))
                             }
                         },
-                        label = { Text("Time limit (minutes)") },
+                        label = { Text(stringResource(R.string.form_time_limit)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !isLoading,
@@ -283,7 +297,7 @@ fun QuizFormDialog(
                                 .replaceFirstChar { it.uppercase() },
                             onValueChange = { },
                             readOnly = true,
-                            label = { Text("Difficulty") },
+                            label = { Text(stringResource(R.string.form_difficulty)) },
                             trailingIcon = {
                                 ExposedDropdownMenuDefaults.TrailingIcon(showDifficultyDropdown)
                             },
@@ -325,13 +339,12 @@ fun QuizFormDialog(
                             },
                             enabled = !isLoading
                         )
-                        Text("Visible to students")
+                        Text(stringResource(R.string.form_visible_to_students))
                     }
 
                     if (isEditMode) {
                         Text(
-                            text = "Questions are managed from the Questions tab. " +
-                                "Editing a quiz never changes its question list.",
+text = stringResource(R.string.form_quiz_questions_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -344,7 +357,11 @@ fun QuizFormDialog(
                     isLoading = isLoading,
                     onCancel = onDismiss,
                     onSave = adminViewModel::saveQuiz,
-                    saveLabel = if (isEditMode) "Update" else "Create"
+                    saveLabel = if (isEditMode) {
+                        stringResource(R.string.form_update)
+                    } else {
+                        stringResource(R.string.form_create)
+                    }
                 )
             }
         }
@@ -376,7 +393,7 @@ fun QuestionFormDialog(
     val selectedQuizLabel = selectableQuizzes.find { it.id == form.quizId }?.let { quiz ->
         val subjectName = subjects.find { it.id == quiz.subjectId }?.name
         if (subjectName.isNullOrBlank()) quiz.title else "${quiz.title} · $subjectName"
-    } ?: "Select quiz"
+    } ?: stringResource(R.string.form_select_quiz)
 
     Dialog(onDismissRequest = { if (!isLoading) onDismiss() }) {
         Card(
@@ -392,7 +409,11 @@ fun QuestionFormDialog(
                     .padding(24.dp)
             ) {
                 FormHeader(
-                    title = if (isEditMode) "Edit question" else "Add question",
+                    title = if (isEditMode) {
+                        stringResource(R.string.form_edit_question)
+                    } else {
+                        stringResource(R.string.form_add_question)
+                    },
                     onClose = onDismiss,
                     enabled = !isLoading
                 )
@@ -414,7 +435,7 @@ fun QuestionFormDialog(
                             value = selectedQuizLabel,
                             onValueChange = { },
                             readOnly = true,
-                            label = { Text("Quiz") },
+                            label = { Text(stringResource(R.string.form_quiz)) },
                             trailingIcon = {
                                 ExposedDropdownMenuDefaults.TrailingIcon(showQuizDropdown)
                             },
@@ -429,7 +450,7 @@ fun QuestionFormDialog(
                         ) {
                             if (selectableQuizzes.isEmpty()) {
                                 DropdownMenuItem(
-                                    text = { Text("Create a quiz first") },
+                                    text = { Text(stringResource(R.string.form_create_quiz_first)) },
                                     onClick = { showQuizDropdown = false },
                                     enabled = false
                                 )
@@ -461,7 +482,7 @@ fun QuestionFormDialog(
                         onValueChange = {
                             adminViewModel.updateQuestionForm(form.copy(question = it))
                         },
-                        label = { Text("Question") },
+                        label = { Text(stringResource(R.string.form_question)) },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !isLoading,
                         minLines = 2,
@@ -471,12 +492,12 @@ fun QuestionFormDialog(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = "Options",
+                        text = stringResource(R.string.form_options),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = "Select the radio button beside the correct answer.",
+                        text = stringResource(R.string.form_options_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -512,7 +533,7 @@ fun QuestionFormDialog(
                                         form.copy(options = options, correctAnswer = correct)
                                     )
                                 },
-                                label = { Text("Option ${index + 1}") },
+                                label = { Text(stringResource(R.string.form_option_number, index + 1)) },
                                 modifier = Modifier.weight(1f),
                                 enabled = !isLoading,
                                 singleLine = true
@@ -533,7 +554,7 @@ fun QuestionFormDialog(
                                 ) {
                                     Icon(
                                         Icons.Default.Delete,
-                                        contentDescription = "Remove option ${index + 1}"
+                                        contentDescription = stringResource(R.string.form_remove_option, index + 1)
                                     )
                                 }
                             }
@@ -551,7 +572,7 @@ fun QuestionFormDialog(
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Add option")
+                            Text(stringResource(R.string.form_add_option))
                         }
                     }
 
@@ -562,7 +583,7 @@ fun QuestionFormDialog(
                         onValueChange = {
                             adminViewModel.updateQuestionForm(form.copy(explanation = it))
                         },
-                        label = { Text("Explanation (shown after answering)") },
+                        label = { Text(stringResource(R.string.form_explanation)) },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !isLoading,
                         minLines = 2,
@@ -579,8 +600,8 @@ fun QuestionFormDialog(
                                 adminViewModel.updateQuestionForm(form.copy(points = it))
                             }
                         },
-                        label = { Text("Points") },
-                        supportingText = { Text("Awarded when answered correctly") },
+                        label = { Text(stringResource(R.string.form_points)) },
+                        supportingText = { Text(stringResource(R.string.form_points_hint)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !isLoading,
@@ -600,7 +621,7 @@ fun QuestionFormDialog(
                                 .replaceFirstChar { it.uppercase() },
                             onValueChange = { },
                             readOnly = true,
-                            label = { Text("Difficulty") },
+                            label = { Text(stringResource(R.string.form_difficulty)) },
                             trailingIcon = {
                                 ExposedDropdownMenuDefaults.TrailingIcon(showDifficultyDropdown)
                             },
@@ -642,7 +663,7 @@ fun QuestionFormDialog(
                             },
                             enabled = !isLoading
                         )
-                        Text("Visible to students")
+                        Text(stringResource(R.string.form_visible_to_students))
                     }
                 }
 
@@ -652,7 +673,11 @@ fun QuestionFormDialog(
                     isLoading = isLoading,
                     onCancel = onDismiss,
                     onSave = adminViewModel::saveQuestion,
-                    saveLabel = if (isEditMode) "Update" else "Add question"
+                    saveLabel = if (isEditMode) {
+                        stringResource(R.string.form_update)
+                    } else {
+                        stringResource(R.string.form_add_question)
+                    }
                 )
             }
         }
@@ -676,7 +701,7 @@ private fun FormHeader(
             fontWeight = FontWeight.Bold
         )
         IconButton(onClick = onClose, enabled = enabled) {
-            Icon(Icons.Default.Close, contentDescription = "Close")
+            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close))
         }
     }
     Spacer(modifier = Modifier.height(8.dp))
@@ -708,7 +733,7 @@ private fun DialogButtons(
             modifier = Modifier.weight(1f),
             enabled = !isLoading
         ) {
-            Text("Cancel")
+            Text(stringResource(R.string.action_cancel))
         }
         Button(
             onClick = onSave,

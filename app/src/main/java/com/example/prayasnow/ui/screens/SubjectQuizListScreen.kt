@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -39,9 +38,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.ui.res.stringResource
+import com.example.prayasnow.R
 import com.example.prayasnow.viewmodel.QuizCard
 import com.example.prayasnow.viewmodel.SubjectQuizListViewModel
-import com.example.prayasnow.viewmodel.AuthViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,21 +49,26 @@ fun SubjectQuizListScreen(
     subjectId: String,
     onNavigateBack: () -> Unit,
     onNavigateToQuiz: (String) -> Unit,
-    viewModel: SubjectQuizListViewModel = hiltViewModel(),
-    authViewModel: AuthViewModel = hiltViewModel()
+    viewModel: SubjectQuizListViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
 
     LaunchedEffect(subjectId) { viewModel.load(subjectId) }
 
     Scaffold(
-        modifier = Modifier.safeDrawingPadding(),
         topBar = {
             TopAppBar(
-                title = { Text(subjectId.replaceFirstChar { it.uppercase() }) },
+                title = {
+                    Text(
+                        stringResource(
+                            R.string.subject_title,
+                            subjectId.replaceFirstChar { it.uppercase() }
+                        )
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
@@ -88,11 +93,13 @@ fun SubjectQuizListScreen(
                 ) {
                     Text(
                         text = state.error
-                            ?: "No published quizzes in this subject yet.",
+                            ?: stringResource(R.string.subject_empty),
                         style = MaterialTheme.typography.bodyLarge
                     )
                     Spacer(Modifier.height(16.dp))
-                    OutlinedButton(onClick = { viewModel.load(subjectId) }) { Text("Reload") }
+                    OutlinedButton(onClick = { viewModel.load(subjectId) }) {
+                        Text(stringResource(R.string.action_reload))
+                    }
                 }
 
                 else -> LazyColumn(
@@ -127,16 +134,28 @@ private fun QuizRow(card: QuizCard, onStart: () -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = buildString {
-                        append(card.listing.totalQuestions)
-                        append(" questions • ")
-                        append(card.listing.difficulty.lowercase())
+                        append(
+                            stringResource(
+                                R.string.quiz_meta_questions,
+                                card.listing.totalQuestions,
+                                card.listing.difficulty.lowercase()
+                            )
+                        )
                         if (card.started) {
-                            append(" • best ${card.bestPercent}%")
-                            if (card.lastScore != null && card.maxScore != null) {
-                                append(" • last ${card.lastScore}/${card.maxScore}")
+                            append(stringResource(R.string.quiz_meta_best, card.bestPercent ?: 0))
+                            val lastScore = card.lastScore
+                            val maxScore = card.maxScore
+                            if (lastScore != null && maxScore != null) {
+                                append(
+                                    stringResource(
+                                        R.string.quiz_meta_last,
+                                        lastScore,
+                                        maxScore
+                                    )
+                                )
                             }
                         } else {
-                            append(" • not attempted yet")
+                            append(stringResource(R.string.quiz_meta_not_attempted))
                         }
                     },
                     style = MaterialTheme.typography.bodySmall,
@@ -151,7 +170,10 @@ private fun QuizRow(card: QuizCard, onStart: () -> Unit) {
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(Modifier.width(6.dp))
-                Text(if (card.started) "Retry" else "Start")
+                Text(
+                    if (card.started) stringResource(R.string.quiz_action_retry)
+                    else stringResource(R.string.quiz_action_start)
+                )
             }
         }
     }

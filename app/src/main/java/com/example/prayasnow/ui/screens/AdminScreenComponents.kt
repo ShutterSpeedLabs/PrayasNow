@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.QuestionAnswer
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.School
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,7 +32,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,9 +42,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.prayasnow.R
 import com.example.prayasnow.data.FirebaseQuestion
 import com.example.prayasnow.data.FirebaseQuiz
 import com.example.prayasnow.data.FirebaseSubject
@@ -65,7 +68,7 @@ fun SubjectsContent(
         Button(onClick = onAddSubject, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Add, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Add subject")
+            Text(stringResource(R.string.admin_add_subject))
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -73,7 +76,7 @@ fun SubjectsContent(
         Card(modifier = Modifier.weight(1f).fillMaxWidth()) {
             Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
                 Text(
-                    text = "Subjects (${subjects.size})",
+                    text = stringResource(R.string.admin_subjects_count, subjects.size),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -82,8 +85,8 @@ fun SubjectsContent(
                 if (subjects.isEmpty()) {
                     EmptyState(
                         icon = Icons.Default.School,
-                        title = "No subjects yet",
-                        detail = "Add a subject before creating quizzes."
+                        title = stringResource(R.string.admin_no_subjects),
+                        detail = stringResource(R.string.admin_no_subjects_detail)
                     )
                 } else {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -144,7 +147,11 @@ fun SubjectCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (quizCount == 1) "1 quiz" else "$quizCount quizzes",
+                    text = if (quizCount == 1) {
+                        stringResource(R.string.admin_quiz_count_one, quizCount)
+                    } else {
+                        stringResource(R.string.admin_quiz_count_many, quizCount)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -154,14 +161,14 @@ fun SubjectCard(
                 IconButton(onClick = onEdit) {
                     Icon(
                         Icons.Default.Edit,
-                        contentDescription = "Edit ${subject.name}",
+                        contentDescription = stringResource(R.string.admin_edit_named, subject.name),
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
                 IconButton(onClick = onDelete) {
                     Icon(
                         Icons.Default.Delete,
-                        contentDescription = "Deactivate ${subject.name}",
+                        contentDescription = stringResource(R.string.admin_deactivate_named, subject.name),
                         tint = MaterialTheme.colorScheme.error
                     )
                 }
@@ -189,7 +196,7 @@ fun QuizzesContent(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Subject",
+                        text = stringResource(R.string.admin_subject_label),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -219,7 +226,7 @@ fun QuizzesContent(
         ) {
             Icon(Icons.Default.Add, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Add quiz")
+            Text(stringResource(R.string.admin_add_quiz))
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -228,9 +235,14 @@ fun QuizzesContent(
             Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
                 Text(
                     text = when {
-                        selectedSubject == null -> "Select a subject"
-                        quizzes.isEmpty() -> "No quizzes in ${selectedSubject.name}"
-                        else -> "Quizzes for ${selectedSubject.name} (${quizzes.size})"
+                        selectedSubject == null -> stringResource(R.string.admin_select_subject)
+                        quizzes.isEmpty() ->
+                            stringResource(R.string.admin_no_quizzes_in, selectedSubject.name)
+                        else -> stringResource(
+                            R.string.admin_quizzes_for,
+                            selectedSubject.name,
+                            quizzes.size
+                        )
                     },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
@@ -240,13 +252,13 @@ fun QuizzesContent(
                 when {
                     selectedSubject == null -> EmptyState(
                         icon = Icons.Default.Quiz,
-                        title = "No subject selected",
-                        detail = "Pick a subject above to see its quizzes."
+                        title = stringResource(R.string.admin_no_subject_selected),
+                        detail = stringResource(R.string.admin_pick_subject)
                     )
                     quizzes.isEmpty() -> EmptyState(
                         icon = Icons.Default.Quiz,
-                        title = "No quizzes yet",
-                        detail = "Add the first quiz, then add questions to it."
+                        title = stringResource(R.string.admin_no_quizzes),
+                        detail = stringResource(R.string.admin_no_quizzes_detail)
                     )
                     else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(quizzes, key = { it.id }) { quiz ->
@@ -297,38 +309,26 @@ fun QuizCard(
 
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         item {
-                            AssistChip(
-                                onClick = { },
-                                label = {
-                                    Text(
-                                        quiz.difficulty.lowercase()
-                                            .replaceFirstChar { it.uppercase() }
-                                    )
-                                }
+                            MetaChip(
+                                quiz.difficulty.lowercase()
+                                    .replaceFirstChar { it.uppercase() }
                             )
                         }
                         item {
-                            AssistChip(
-                                onClick = { },
-                                label = { Text("${quiz.timeLimit} min") }
-                            )
+                            MetaChip(stringResource(R.string.admin_minutes, quiz.timeLimit))
                         }
                         item {
-                            AssistChip(
-                                onClick = { },
-                                label = {
-                                    val count = quiz.questionIds.size
-                                    Text(if (count == 1) "1 question" else "$count questions")
+                            val count = quiz.questionIds.size
+                            MetaChip(
+                                if (count == 1) {
+                                    stringResource(R.string.admin_question_count_one, count)
+                                } else {
+                                    stringResource(R.string.admin_question_count_many, count)
                                 }
                             )
                         }
                         if (!quiz.isActive) {
-                            item {
-                                AssistChip(
-                                    onClick = { },
-                                    label = { Text("Inactive") }
-                                )
-                            }
+                            item { MetaChip(stringResource(R.string.admin_inactive)) }
                         }
                     }
                 }
@@ -337,14 +337,14 @@ fun QuizCard(
                     IconButton(onClick = onEdit) {
                         Icon(
                             Icons.Default.Edit,
-                            contentDescription = "Edit ${quiz.title}",
+                            contentDescription = stringResource(R.string.admin_edit_named, quiz.title),
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
                     IconButton(onClick = onDelete) {
                         Icon(
                             Icons.Default.Delete,
-                            contentDescription = "Deactivate ${quiz.title}",
+                            contentDescription = stringResource(R.string.admin_deactivate_named, quiz.title),
                             tint = MaterialTheme.colorScheme.error
                         )
                     }
@@ -356,7 +356,7 @@ fun QuizCard(
             OutlinedButton(onClick = onAddQuestion, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Add question to this quiz")
+                Text(stringResource(R.string.admin_add_question_to_quiz))
             }
         }
     }
@@ -387,12 +387,12 @@ fun QuestionsContent(
         ) {
             Icon(Icons.Default.Add, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Add question")
+            Text(stringResource(R.string.admin_add_question))
         }
 
         if (quizzes.none { it.isActive }) {
             Text(
-                text = "Create a quiz first — every question belongs to one.",
+                text = stringResource(R.string.admin_create_quiz_first),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp)
@@ -405,7 +405,7 @@ fun QuestionsContent(
                 item {
                     FilterChip(
                         onClick = { filterQuizId = null },
-                        label = { Text("All (${questions.size})") },
+                        label = { Text(stringResource(R.string.admin_all_questions, questions.size)) },
                         selected = filterQuizId == null
                     )
                 }
@@ -424,7 +424,7 @@ fun QuestionsContent(
         Card(modifier = Modifier.weight(1f).fillMaxWidth()) {
             Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
                 Text(
-                    text = "Questions (${visibleQuestions.size})",
+                    text = stringResource(R.string.admin_questions_count, visibleQuestions.size),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -433,8 +433,12 @@ fun QuestionsContent(
                 if (visibleQuestions.isEmpty()) {
                     EmptyState(
                         icon = Icons.Default.QuestionAnswer,
-                        title = if (questions.isEmpty()) "No questions yet" else "No questions in this quiz",
-                        detail = "Add a question and mark its correct answer."
+                        title = if (questions.isEmpty()) {
+                            stringResource(R.string.admin_no_questions)
+                        } else {
+                            stringResource(R.string.admin_no_questions_in_quiz)
+                        },
+                        detail = stringResource(R.string.admin_no_questions_detail)
                     )
                 } else {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -476,7 +480,7 @@ fun QuestionCard(
                     )
 
                     Text(
-                        text = quizTitle ?: "Quiz ${question.quizId}",
+                        text = quizTitle ?: stringResource(R.string.admin_quiz_id_fallback, question.quizId),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -492,7 +496,11 @@ fun QuestionCard(
                             Icon(
                                 if (isCorrect) Icons.Default.CheckCircle
                                 else Icons.Default.RadioButtonUnchecked,
-                                contentDescription = if (isCorrect) "Correct answer" else null,
+                                contentDescription = if (isCorrect) {
+                                    stringResource(R.string.cd_correct_answer_option)
+                                } else {
+                                    null
+                                },
                                 tint = if (isCorrect) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp)
@@ -510,7 +518,7 @@ fun QuestionCard(
                     if (question.explanation.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Explanation: ${question.explanation}",
+                            text = stringResource(R.string.admin_explanation, question.explanation),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -519,14 +527,9 @@ fun QuestionCard(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AssistChip(
-                            onClick = { },
-                            label = {
-                                Text(
-                                    question.difficulty.lowercase()
-                                        .replaceFirstChar { it.uppercase() }
-                                )
-                            }
+                        MetaChip(
+                            question.difficulty.lowercase()
+                                .replaceFirstChar { it.uppercase() }
                         )
                     }
                 }
@@ -535,20 +538,36 @@ fun QuestionCard(
                     IconButton(onClick = onEdit) {
                         Icon(
                             Icons.Default.Edit,
-                            contentDescription = "Edit question",
+                            contentDescription = stringResource(R.string.admin_edit_question),
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
                     IconButton(onClick = onDelete) {
                         Icon(
                             Icons.Default.Delete,
-                            contentDescription = "Deactivate question",
+                            contentDescription = stringResource(R.string.admin_deactivate_question),
                             tint = MaterialTheme.colorScheme.error
                         )
                     }
                 }
             }
         }
+    }
+}
+
+/** A label, not a control: AssistChip's required onClick made these look tappable. */
+@Composable
+private fun MetaChip(label: String) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+        )
     }
 }
 

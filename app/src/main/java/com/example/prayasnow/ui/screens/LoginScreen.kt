@@ -2,20 +2,50 @@ package com.example.prayasnow.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -23,8 +53,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.ui.res.stringResource
 import com.example.prayasnow.R
 import com.example.prayasnow.viewmodel.AuthViewModel
 import com.google.android.gms.auth.api.signin.GoogleSignIn
@@ -41,40 +71,31 @@ fun LoginScreen(
     val authState by authViewModel.authState.collectAsState()
     val coroutineScope = rememberCoroutineScope()
 
-    var name by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var isSignUp by remember { mutableStateOf(false) }
-    var passwordVisible by remember { mutableStateOf(false) }
-    var isLoading by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    var isSignUp by rememberSaveable { mutableStateOf(false) }
+    var passwordVisible by rememberSaveable { mutableStateOf(false) }
+    var validationError by remember { mutableStateOf<String?>(null) }
 
-    // Forgot Password State
-    var showForgotPasswordDialog by remember { mutableStateOf(false) }
-    var forgotPasswordEmail by remember { mutableStateOf("") }
+    var showForgotPasswordDialog by rememberSaveable { mutableStateOf(false) }
+    var forgotPasswordEmail by rememberSaveable { mutableStateOf("") }
     var forgotPasswordMessage by remember { mutableStateOf<String?>(null) }
 
-    // Handle successful login/signup
+    val isLoading = authState.isLoading
+
     LaunchedEffect(authState.isLoggedIn) {
         if (authState.isLoggedIn) {
             onNavigateToHome()
         }
     }
 
-    // Success and failure are separate signals now. Previously the reset-success text was
-    // routed through `error` and then colour-matched with startsWith("Success"), which
-    // never matched, so a successful reset rendered in error red.
-    LaunchedEffect(authState.error) {
-        authState.error?.let {
-            errorMessage = it
-            isLoading = false
-        }
-    }
-
-    LaunchedEffect(authState.notice) {
-        authState.notice?.let {
-            forgotPasswordMessage = it
-            authViewModel.clearMessages()
+    // The dialog reports its own request's outcome; auth errors raised while it is
+    // closed belong to the form.
+    LaunchedEffect(authState.error, authState.notice) {
+        val message = authState.notice ?: authState.error
+        if (message != null && showForgotPasswordDialog) {
+            forgotPasswordMessage = message
         }
     }
 
@@ -87,14 +108,12 @@ fun LoginScreen(
             val account = task.getResult(ApiException::class.java)
             account.idToken?.let { token ->
                 coroutineScope.launch {
-                    isLoading = true
-                    errorMessage = null
+                    validationError = null
                     authViewModel.signInWithGoogle(token)
                 }
             }
         } catch (e: ApiException) {
-            errorMessage = "Google sign in failed: ${e.message}"
-            isLoading = false
+            validationError = context.getString(R.string.login_google_failed, e.message)
         }
     }
 
@@ -111,64 +130,73 @@ fun LoginScreen(
         googleSignInLauncher.launch(googleSignInClient.signInIntent)
     }
 
-    // Handle form submission
     fun onSubmit() {
         if (isSignUp) {
-            if (name.isBlank()) {
-                errorMessage = "Please enter your name"
-                return
+            when {
+                name.isBlank() -> {
+                    validationError = context.getString(R.string.login_name_required)
+                    return
+                }
+                !email.contains("@") -> {
+                    validationError = context.getString(R.string.login_email_required)
+                    return
+                }
+                password.length < 6 -> {
+                    validationError = context.getString(R.string.login_password_length)
+                    return
+                }
             }
-            if (email.isBlank() || !email.contains("@")) {
-                errorMessage = "Please enter a valid email"
-                return
-            }
-            if (password.length < 6) {
-                errorMessage = "Password must be at least 6 characters"
-                return
-            }
-            
-            coroutineScope.launch {
-                isLoading = true
-                errorMessage = null
-                authViewModel.signUp(email, password, name)
-            }
+            validationError = null
+            authViewModel.signUp(email.trim(), password, name.trim())
         } else {
-            if (email.isBlank() || !email.contains("@")) {
-                errorMessage = "Please enter a valid email"
-                return
+            when {
+                !email.contains("@") -> {
+                    validationError = context.getString(R.string.login_email_required)
+                    return
+                }
+                password.isBlank() -> {
+                    validationError = context.getString(R.string.login_password_required)
+                    return
+                }
             }
-            if (password.isBlank()) {
-                errorMessage = "Please enter your password"
-                return
-            }
-            
-            coroutineScope.launch {
-                isLoading = true
-                errorMessage = null
-                authViewModel.signIn(email, password)
-            }
+            validationError = null
+            authViewModel.signIn(email.trim(), password)
         }
     }
+
+    val shownError = validationError ?: authState.error
+    val emailIsInvalid = email.isNotBlank() && !email.contains("@")
+    val passwordIsTooShort = isSignUp && password.isNotEmpty() && password.length < 6
 
     if (showForgotPasswordDialog) {
         AlertDialog(
             onDismissRequest = { showForgotPasswordDialog = false },
-            title = { Text("Reset Password") },
+            title = { Text(stringResource(R.string.login_reset_title)) },
             text = {
                 Column {
-                    Text("Enter your email address to receive a password reset link.")
+                    Text(stringResource(R.string.login_reset_message))
                     Spacer(modifier = Modifier.height(16.dp))
                     OutlinedTextField(
                         value = forgotPasswordEmail,
-                        onValueChange = { forgotPasswordEmail = it },
-                        label = { Text("Email") },
+                        onValueChange = {
+                            forgotPasswordEmail = it
+                            forgotPasswordMessage = null
+                        },
+                        label = { Text(stringResource(R.string.login_email)) },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+                        isError = forgotPasswordEmail.isNotBlank() &&
+                            !forgotPasswordEmail.contains("@"),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        modifier = Modifier.fillMaxWidth()
                     )
                     forgotPasswordMessage?.let { message ->
                         Text(
                             text = message,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = if (authState.error != null) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(top = 8.dp)
                         )
@@ -178,17 +206,16 @@ fun LoginScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        if (forgotPasswordEmail.isBlank() || !forgotPasswordEmail.contains("@")) {
-                            forgotPasswordMessage = "Please enter a valid email address"
+                        if (!forgotPasswordEmail.contains("@")) {
+                            forgotPasswordMessage = context.getString(R.string.login_email_invalid)
                         } else {
-                            isLoading = true
-                            forgotPasswordMessage = null // Clear previous message
-                            authViewModel.resetPassword(forgotPasswordEmail)
+                            forgotPasswordMessage = null
+                            authViewModel.resetPassword(forgotPasswordEmail.trim())
                         }
                     },
                     enabled = !isLoading
                 ) {
-                    Text("Send Reset Link")
+                    Text(stringResource(R.string.action_send_link))
                 }
             },
             dismissButton = {
@@ -196,177 +223,198 @@ fun LoginScreen(
                     onClick = { showForgotPasswordDialog = false },
                     enabled = !isLoading
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
     }
 
-    // Main Content
-    if (authState.isLoggedIn) {
-        // Show welcome message and logout button
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .imePadding()
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "Welcome ${authState.user?.displayName ?: "User"}!",
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(bottom = 32.dp)
-            )
-            
-            Button(
-                onClick = {
-                    authViewModel.signOut()
-                    // Clear form
-                    name = ""
-                    email = ""
-                    password = ""
+                text = if (isSignUp) {
+                    stringResource(R.string.login_create_title)
+                } else {
+                    stringResource(R.string.login_welcome_title)
                 },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Sign Out")
-            }
-        }
-    } else {
-        // Show login/signup form
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = if (isSignUp) "Create Account" else "Welcome Back",
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(bottom = 32.dp)
+                style = MaterialTheme.typography.headlineMedium
             )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = if (isSignUp) {
+                    stringResource(R.string.login_create_subtitle)
+                } else {
+                    stringResource(R.string.login_welcome_subtitle)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(24.dp))
 
             if (isSignUp) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Full Name") },
-                    leadingIcon = { Icon(Icons.Default.Email, contentDescription = "Name") },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp)
+                    label = { Text(stringResource(R.string.login_full_name)) },
+                    leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    modifier = Modifier.fillMaxWidth()
                 )
+                Spacer(modifier = Modifier.height(8.dp))
             }
 
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
-                label = { Text("Email") },
-                leadingIcon = { Icon(Icons.Default.Email, contentDescription = "Email") },
+                label = { Text(stringResource(R.string.login_email)) },
+                leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
+                isError = emailIsInvalid,
+                supportingText = {
+                    if (emailIsInvalid) Text(stringResource(R.string.login_email_hint))
+                },
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Email,
                     imeAction = ImeAction.Next
                 ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp)
+                modifier = Modifier.fillMaxWidth()
             )
+            Spacer(modifier = Modifier.height(8.dp))
 
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text("Password") },
-                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = "Password") },
+                label = { Text(stringResource(R.string.login_password)) },
+                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
                 trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(
-                            if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                            contentDescription = if (passwordVisible) "Hide password" else "Show password"
+                            if (passwordVisible) Icons.Default.VisibilityOff
+                            else Icons.Default.Visibility,
+                            contentDescription = if (passwordVisible) {
+                                stringResource(R.string.cd_hide_password)
+                            } else {
+                                stringResource(R.string.cd_show_password)
+                            }
                         )
                     }
                 },
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                isError = passwordIsTooShort,
+                supportingText = {
+                    if (passwordIsTooShort) Text(stringResource(R.string.login_password_hint))
+                },
+                visualTransformation = if (passwordVisible) {
+                    VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Password,
                     imeAction = ImeAction.Done
                 ),
+                keyboardActions = KeyboardActions(onDone = { onSubmit() }),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            errorMessage?.let { message ->
+            shownError?.let { message ->
                 Text(
                     text = message,
                     color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
             }
 
+            Spacer(modifier = Modifier.height(16.dp))
+
             Button(
                 onClick = { onSubmit() },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 16.dp),
+                    .height(48.dp),
                 enabled = !isLoading
             ) {
                 if (isLoading) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary)
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(20.dp)
+                    )
                 } else {
-                    Text(if (isSignUp) "Sign Up" else "Sign In")
+                    Text(
+                        if (isSignUp) stringResource(R.string.login_sign_up)
+                        else stringResource(R.string.login_sign_in)
+                    )
                 }
             }
 
+            Spacer(modifier = Modifier.height(12.dp))
+
             OutlinedButton(
                 onClick = { startGoogleSignIn() },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
                 enabled = !isLoading
             ) {
-                Text("Continue with Google")
+                Text(stringResource(R.string.login_google))
             }
 
-            // Forgot Password Link
             if (!isSignUp) {
                 TextButton(
-                    onClick = { 
-                        showForgotPasswordDialog = true
+                    onClick = {
+                        authViewModel.clearMessages()
                         forgotPasswordEmail = email
                         forgotPasswordMessage = null
+                        showForgotPasswordDialog = true
                     },
-                    modifier = Modifier.padding(top = 8.dp)
+                    modifier = Modifier.padding(top = 4.dp)
                 ) {
                     Text(
-                        "Forgot Password?",
+                        stringResource(R.string.login_forgot),
                         style = MaterialTheme.typography.bodyMedium.copy(
                             textDecoration = TextDecoration.Underline
                         )
                     )
                 }
             }
-            
-            // Toggle between Sign In / Sign Up
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(top = 16.dp)
+                modifier = Modifier.padding(top = 8.dp)
             ) {
                 Text(
-                    text = if (isSignUp) "Already have an account? " else "Don't have an account? ",
+                    text = if (isSignUp) {
+                        stringResource(R.string.login_have_account)
+                    } else {
+                        stringResource(R.string.login_new_user)
+                    },
                     style = MaterialTheme.typography.bodyMedium
                 )
                 TextButton(
-                    onClick = { 
+                    onClick = {
                         isSignUp = !isSignUp
-                        errorMessage = null
-                    },
-                    modifier = Modifier.padding(0.dp)
+                        validationError = null
+                        authViewModel.clearMessages()
+                    }
                 ) {
                     Text(
-                        if (isSignUp) "Sign In" else "Sign Up",
+                        if (isSignUp) stringResource(R.string.login_sign_in)
+                        else stringResource(R.string.login_create_account),
                         style = MaterialTheme.typography.bodyMedium.copy(
                             color = MaterialTheme.colorScheme.primary,
                             textDecoration = TextDecoration.Underline

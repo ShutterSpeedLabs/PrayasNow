@@ -41,6 +41,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.ui.res.stringResource
+import com.example.prayasnow.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.prayasnow.data.AdminScreen
 import com.example.prayasnow.data.FirebaseQuestion
@@ -96,31 +98,32 @@ fun AdminScreen(
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Admin access required",
+                text = stringResource(R.string.admin_access_required),
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.error
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "This account is not an admin. Access is granted by an " +
-                    "admins/{uid} document, not by a setting in the app.",
+text = stringResource(R.string.admin_access_explanation),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(24.dp))
-            Button(onClick = onNavigateBack) { Text("Go back") }
+            Button(onClick = onNavigateBack) {
+                Text(stringResource(R.string.admin_go_back))
+            }
         }
         return
     }
 
     Scaffold(
-        modifier = modifier.safeDrawingPadding(),
+        modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text("Admin panel") },
+                title = { Text(stringResource(R.string.admin_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
@@ -150,7 +153,16 @@ fun AdminScreen(
                     FilterChip(
                         onClick = { adminViewModel.setAdminScreen(screen) },
                         label = {
-                            Text(screen.name.lowercase().replaceFirstChar { it.uppercase() })
+                            Text(
+                                when (screen) {
+                                    AdminScreen.SUBJECTS ->
+                                        stringResource(R.string.admin_tab_subjects)
+                                    AdminScreen.QUIZZES ->
+                                        stringResource(R.string.admin_tab_quizzes)
+                                    AdminScreen.QUESTIONS ->
+                                        stringResource(R.string.admin_tab_questions)
+                                }
+                            )
                         },
                         selected = adminScreen == screen,
                         modifier = Modifier.weight(1f)
@@ -261,12 +273,10 @@ fun AdminScreen(
     pendingDelete?.let { pending ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("Deactivate?") },
+            title = { Text(stringResource(R.string.admin_deactivate_title)) },
             text = {
                 Text(
-                    "\"${pending.label}\" will be hidden from students. " +
-                        "Nothing is deleted permanently; it can be restored in the " +
-                        "Firebase console."
+                    stringResource(R.string.admin_deactivate_message, pending.label)
                 )
             },
             confirmButton = {
@@ -279,10 +289,12 @@ fun AdminScreen(
                         }
                         pendingDelete = null
                     }
-                ) { Text("Deactivate") }
+                ) { Text(stringResource(R.string.admin_deactivate)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
+                TextButton(onClick = { pendingDelete = null }) {
+                Text(stringResource(R.string.action_cancel))
+            }
             }
         )
     }
@@ -320,7 +332,7 @@ private fun MessageCard(
                 else MaterialTheme.colorScheme.onSecondaryContainer
             )
             IconButton(onClick = onDismiss) {
-                Icon(Icons.Default.Close, contentDescription = "Dismiss message")
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cd_dismiss_message))
             }
         }
     }
