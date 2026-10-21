@@ -8,6 +8,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SetOptions
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -36,14 +37,6 @@ class FirebaseQuizDataRepository @Inject constructor(
 
     // ==================== SUBJECTS ====================
 
-    suspend fun getSubjects(): List<FirebaseSubject> =
-        subjects
-            .whereEqualTo("isActive", true)
-            .orderBy("sortOrder")
-            .get()
-            .await()
-            .toObjects(FirebaseSubject::class.java)
-
     fun getSubjectsFlow(): Flow<List<FirebaseSubject>> = callbackFlow {
         val registration = subjects
             .whereEqualTo("isActive", true)
@@ -53,7 +46,7 @@ class FirebaseQuizDataRepository @Inject constructor(
                     close(error)
                     return@addSnapshotListener
                 }
-                trySend(snapshot?.toObjects(FirebaseSubject::class.java).orEmpty())
+                trySend(snapshot?.toSubjects().orEmpty())
             }
         awaitClose { registration.remove() }
     }
@@ -95,7 +88,7 @@ class FirebaseQuizDataRepository @Inject constructor(
                 close(error)
                 return@addSnapshotListener
             }
-            val list = snapshot?.toObjects(FirebaseQuiz::class.java).orEmpty()
+            val list = snapshot?.toQuizzes().orEmpty()
                 .sortedByDescending { it.createdAt.toDate().time }
             trySend(list)
         }
@@ -111,7 +104,7 @@ class FirebaseQuizDataRepository @Inject constructor(
                     close(error)
                     return@addSnapshotListener
                 }
-                val list = snapshot?.toObjects(FirebaseQuiz::class.java).orEmpty()
+                val list = snapshot?.toQuizzes().orEmpty()
                     .sortedByDescending { it.createdAt.toDate().time }
                 trySend(list)
             }
@@ -121,6 +114,7 @@ class FirebaseQuizDataRepository @Inject constructor(
     suspend fun createQuiz(quiz: FirebaseQuiz) {
         quizzes.document(quiz.id).set(
             editableFields(quiz) + mapOf(
+                "id" to quiz.id,
                 "questionIds" to emptyList<String>(),
                 "totalQuestions" to 0,
                 "isPublished" to quiz.isPublished,
@@ -131,6 +125,26 @@ class FirebaseQuizDataRepository @Inject constructor(
     }
 
     private fun authorUid(): String = auth.currentUser?.uid ?: "system"
+
+    /*
+     * Firestore's POJO mapper does not populate a field from the document id. Older
+     * quiz documents have no `id` field at all, so taking it from the snapshot is what
+     * lets an edit target the existing document instead of creating a second one.
+     */
+    private fun QuerySnapshot.toSubjects(): List<FirebaseSubject> =
+        documents.mapNotNull { document ->
+            document.toObject(FirebaseSubject::class.java)?.copy(id = document.id)
+        }
+
+    private fun QuerySnapshot.toQuizzes(): List<FirebaseQuiz> =
+        documents.mapNotNull { document ->
+            document.toObject(FirebaseQuiz::class.java)?.copy(id = document.id)
+        }
+
+    private fun QuerySnapshot.toQuestions(): List<FirebaseQuestion> =
+        documents.mapNotNull { document ->
+            document.toObject(FirebaseQuestion::class.java)?.copy(id = document.id)
+        }
 
     /**
      * Only the fields the quiz form owns are written. Merging keeps `questionIds`
@@ -168,7 +182,7 @@ class FirebaseQuizDataRepository @Inject constructor(
                     close(error)
                     return@addSnapshotListener
                 }
-                trySend(snapshot?.toObjects(FirebaseQuestion::class.java).orEmpty())
+                trySend(snapshot?.toQuestions().orEmpty())
             }
         awaitClose { registration.remove() }
     }
@@ -205,11 +219,11 @@ class FirebaseQuizDataRepository @Inject constructor(
         check(existing.exists()) { "This question no longer exists." }
 
         val previousQuizId = existing.getString("quizId").orEmpty()
+        // Points are form-owned; only metadata the form does not expose is preserved.
         val preserved = question.copy(
             createdAt = existing.getTimestamp("createdAt") ?: question.createdAt,
             createdBy = existing.getString("createdBy") ?: question.createdBy,
-            imageUrl = existing.getString("imageUrl") ?: question.imageUrl,
-            points = existing.getLong("points")?.toInt() ?: question.points
+            imageUrl = existing.getString("imageUrl") ?: question.imageUrl
         )
 
         val batch = firestore.batch()
