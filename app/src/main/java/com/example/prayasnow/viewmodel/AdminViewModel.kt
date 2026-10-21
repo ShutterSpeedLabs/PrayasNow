@@ -2,427 +2,402 @@ package com.example.prayasnow.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.prayasnow.data.*
+import com.example.prayasnow.data.AdminScreen
+import com.example.prayasnow.data.FirebaseQuestion
+import com.example.prayasnow.data.FirebaseQuiz
+import com.example.prayasnow.data.FirebaseSubject
+import com.example.prayasnow.data.QuestionForm
+import com.example.prayasnow.data.QuizForm
+import com.example.prayasnow.data.SubjectForm
 import com.example.prayasnow.repository.AuthRepository
 import com.example.prayasnow.repository.FirebaseQuizDataRepository
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.launch
 
-/**
- * ViewModel for admin operations - managing subjects, quizzes, and questions with Firebase
- */
+/** Drives the admin panel: subject, quiz and question authoring. */
 @HiltViewModel
 class AdminViewModel @Inject constructor(
-    private val firebaseQuizRepository: FirebaseQuizDataRepository,
+    private val contentRepository: FirebaseQuizDataRepository,
     private val authRepository: AuthRepository,
     private val auth: FirebaseAuth
 ) : ViewModel() {
-    
-    // Admin access control
+
+    private val _isCheckingAccess = MutableStateFlow(true)
+    val isCheckingAccess: StateFlow<Boolean> = _isCheckingAccess.asStateFlow()
+
     private val _hasAdminAccess = MutableStateFlow(false)
     val hasAdminAccess: StateFlow<Boolean> = _hasAdminAccess.asStateFlow()
-    
-    // UI State
+
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
-    
+
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
-    
+
     private val _successMessage = MutableStateFlow<String?>(null)
     val successMessage: StateFlow<String?> = _successMessage.asStateFlow()
-    
-    // Data State
+
+    /** Emits once per successful save so the open dialog can dismiss itself. */
+    private val _saved = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val saved: SharedFlow<Unit> = _saved.asSharedFlow()
+
     private val _subjects = MutableStateFlow<List<FirebaseSubject>>(emptyList())
     val subjects: StateFlow<List<FirebaseSubject>> = _subjects.asStateFlow()
-    
+
     private val _allQuizzes = MutableStateFlow<List<FirebaseQuiz>>(emptyList())
     val allQuizzes: StateFlow<List<FirebaseQuiz>> = _allQuizzes.asStateFlow()
-    
+
     private val _allQuestions = MutableStateFlow<List<FirebaseQuestion>>(emptyList())
     val allQuestions: StateFlow<List<FirebaseQuestion>> = _allQuestions.asStateFlow()
-    
+
     private val _selectedSubject = MutableStateFlow<FirebaseSubject?>(null)
     val selectedSubject: StateFlow<FirebaseSubject?> = _selectedSubject.asStateFlow()
-    
+
     private val _subjectQuizzes = MutableStateFlow<List<FirebaseQuiz>>(emptyList())
     val subjectQuizzes: StateFlow<List<FirebaseQuiz>> = _subjectQuizzes.asStateFlow()
-    
-    // Form State
+
     private val _currentSubjectForm = MutableStateFlow(SubjectForm())
     val currentSubjectForm: StateFlow<SubjectForm> = _currentSubjectForm.asStateFlow()
-    
+
     private val _currentQuizForm = MutableStateFlow(QuizForm())
     val currentQuizForm: StateFlow<QuizForm> = _currentQuizForm.asStateFlow()
-    
+
     private val _currentQuestionForm = MutableStateFlow(QuestionForm())
     val currentQuestionForm: StateFlow<QuestionForm> = _currentQuestionForm.asStateFlow()
-    
+
     private val _isEditMode = MutableStateFlow(false)
     val isEditMode: StateFlow<Boolean> = _isEditMode.asStateFlow()
-    
+
     private val _adminScreen = MutableStateFlow(AdminScreen.SUBJECTS)
     val adminScreen: StateFlow<AdminScreen> = _adminScreen.asStateFlow()
-    
+
+    private var subjectQuizzesJob: Job? = null
+
     init {
         checkAdminAccess()
         loadData()
     }
-    
-    // ==================== ADMIN ACCESS ====================
-    
+
+    // ==================== ACCESS ====================
+
     private fun checkAdminAccess() {
         viewModelScope.launch {
             val uid = auth.currentUser?.uid
             _hasAdminAccess.value = uid != null && authRepository.isAdmin(uid)
+            _isCheckingAccess.value = false
         }
     }
-    
-    // ==================== DATA LOADING ====================
-    
+
+    // ==================== DATA ====================
+
     private fun loadData() {
         viewModelScope.launch {
-            try {
-                // Load subjects with real-time updates
-                firebaseQuizRepository.getSubjectsFlow().collect { subjectList ->
-                    _subjects.value = subjectList.filter { it.isActive }
-                }
-            } catch (e: Exception) {
-                _errorMessage.value = "Failed to load subjects: ${e.message}"
-            }
+            contentRepository.getSubjectsFlow()
+                .catch { _errorMessage.value = "Failed to load subjects: ${it.message}" }
+                .collect { _subjects.value = it }
         }
-        
         viewModelScope.launch {
-            try {
-                // Load all questions
-                val questions = firebaseQuizRepository.getAllQuestionsFlow()
-                questions.collect { questionList ->
-                    _allQuestions.value = questionList
-                }
-            } catch (e: Exception) {
-                _errorMessage.value = "Failed to load questions: ${e.message}"
-            }
+            contentRepository.getAllQuizzesFlow()
+                .catch { _errorMessage.value = "Failed to load quizzes: ${it.message}" }
+                .collect { _allQuizzes.value = it }
+        }
+        viewModelScope.launch {
+            contentRepository.getAllQuestionsFlow()
+                .catch { _errorMessage.value = "Failed to load questions: ${it.message}" }
+                .collect { _allQuestions.value = it }
         }
     }
-    
+
     fun selectSubject(subject: FirebaseSubject) {
         _selectedSubject.value = subject
-        loadQuizzesForSubject(subject.id)
-    }
-    
-    private fun loadQuizzesForSubject(subjectId: String) {
-        viewModelScope.launch {
-            try {
-                firebaseQuizRepository.getQuizzesFlow(subjectId).collect { quizList ->
-                    _subjectQuizzes.value = quizList
-                    _allQuizzes.value = quizList
-                }
-            } catch (e: Exception) {
-                _errorMessage.value = "Failed to load quizzes: ${e.message}"
-            }
+        subjectQuizzesJob?.cancel()
+        subjectQuizzesJob = viewModelScope.launch {
+            contentRepository.getQuizzesFlow(subject.id)
+                .catch { _errorMessage.value = "Failed to load quizzes: ${it.message}" }
+                .collect { _subjectQuizzes.value = it }
         }
     }
-    
+
     fun clearSelection() {
+        subjectQuizzesJob?.cancel()
         _selectedSubject.value = null
         _subjectQuizzes.value = emptyList()
     }
-    
+
     fun setAdminScreen(screen: AdminScreen) {
         _adminScreen.value = screen
         clearMessages()
     }
-    
-    // ==================== SUBJECT OPERATIONS ====================
-    
+
+    // ==================== SUBJECTS ====================
+
     fun startAddingSubject() {
         _currentSubjectForm.value = SubjectForm()
         _isEditMode.value = false
         clearMessages()
     }
-    
+
     fun startEditingSubject(subject: FirebaseSubject) {
         _currentSubjectForm.value = SubjectForm.fromFirebaseSubject(subject)
         _isEditMode.value = true
         clearMessages()
     }
-    
+
     fun updateSubjectForm(form: SubjectForm) {
         _currentSubjectForm.value = form
     }
-    
+
     fun saveSubject() {
+        if (!validateSubjectForm()) return
         viewModelScope.launch {
-            if (!validateSubjectForm()) return@launch
-            
             _isLoading.value = true
             clearMessages()
-            
             try {
                 val form = _currentSubjectForm.value
-                val firebaseSubject = form.toFirebaseSubject()
-                
                 if (_isEditMode.value) {
-                    firebaseQuizRepository.updateSubject(firebaseSubject)
-                    _successMessage.value = "Subject updated successfully"
+                    contentRepository.updateSubject(form.toFirebaseSubject())
+                    _successMessage.value = "Subject updated."
                 } else {
-                    firebaseQuizRepository.createSubject(firebaseSubject)
-                    _successMessage.value = "Subject created successfully"
+                    contentRepository.createSubject(form.toFirebaseSubject())
+                    _successMessage.value = "Subject created."
                 }
-                
+                notifySaved()
             } catch (e: Exception) {
-                _errorMessage.value = "Failed to save subject: ${e.message}"
+                _errorMessage.value = "Could not save subject: ${e.message}"
             } finally {
                 _isLoading.value = false
             }
         }
     }
-    
+
     fun deleteSubject(subject: FirebaseSubject) {
         viewModelScope.launch {
             _isLoading.value = true
             clearMessages()
-            
             try {
-                firebaseQuizRepository.deleteSubject(subject.id)
-                _successMessage.value = "Subject deleted successfully"
-                if (_selectedSubject.value?.id == subject.id) {
-                    clearSelection()
-                }
+                contentRepository.deleteSubject(subject.id)
+                if (_selectedSubject.value?.id == subject.id) clearSelection()
+                _successMessage.value = "Subject deactivated."
             } catch (e: Exception) {
-                _errorMessage.value = "Failed to delete subject: ${e.message}"
+                _errorMessage.value = "Could not deactivate subject: ${e.message}"
             } finally {
                 _isLoading.value = false
             }
         }
     }
-    
+
     private fun validateSubjectForm(): Boolean {
         val form = _currentSubjectForm.value
-        
         if (form.name.isBlank()) {
-            _errorMessage.value = "Subject name is required"
+            _errorMessage.value = "Subject name is required."
             return false
         }
-        
         if (form.description.isBlank()) {
-            _errorMessage.value = "Subject description is required"
+            _errorMessage.value = "Subject description is required."
             return false
         }
-        
         return true
     }
-    
-    // ==================== QUIZ OPERATIONS ====================
-    
+
+    // ==================== QUIZZES ====================
+
     fun startAddingQuiz(subjectId: String) {
         _currentQuizForm.value = QuizForm(subjectId = subjectId)
         _isEditMode.value = false
         clearMessages()
     }
-    
+
     fun startEditingQuiz(quiz: FirebaseQuiz) {
         _currentQuizForm.value = QuizForm.fromFirebaseQuiz(quiz)
         _isEditMode.value = true
         clearMessages()
     }
-    
+
     fun updateQuizForm(form: QuizForm) {
         _currentQuizForm.value = form
     }
-    
+
     fun saveQuiz() {
+        if (!validateQuizForm()) return
         viewModelScope.launch {
-            if (!validateQuizForm()) return@launch
-            
             _isLoading.value = true
             clearMessages()
-            
             try {
                 val form = _currentQuizForm.value
-                val firebaseQuiz = form.toFirebaseQuiz()
-                
                 if (_isEditMode.value) {
-                    firebaseQuizRepository.updateQuiz(firebaseQuiz)
-                    _successMessage.value = "Quiz updated successfully"
+                    contentRepository.updateQuiz(form.toFirebaseQuiz())
+                    _successMessage.value = "Quiz updated."
                 } else {
-                    firebaseQuizRepository.createQuiz(firebaseQuiz)
-                    _successMessage.value = "Quiz created successfully"
+                    contentRepository.createQuiz(form.toFirebaseQuiz())
+                    _successMessage.value = "Quiz created. Add questions to it next."
                 }
-                
-                _currentQuizForm.value = QuizForm()
-                _isEditMode.value = false
+                notifySaved()
             } catch (e: Exception) {
-                _errorMessage.value = "Failed to save quiz: ${e.message}"
+                _errorMessage.value = "Could not save quiz: ${e.message}"
             } finally {
                 _isLoading.value = false
             }
         }
     }
-    
+
     fun deleteQuiz(quiz: FirebaseQuiz) {
         viewModelScope.launch {
             _isLoading.value = true
             clearMessages()
-            
             try {
-                firebaseQuizRepository.deleteQuiz(quiz.id)
-                _successMessage.value = "Quiz deleted successfully"
+                contentRepository.deleteQuiz(quiz.id)
+                _successMessage.value = "Quiz deactivated."
             } catch (e: Exception) {
-                _errorMessage.value = "Failed to delete quiz: ${e.message}"
+                _errorMessage.value = "Could not deactivate quiz: ${e.message}"
             } finally {
                 _isLoading.value = false
             }
         }
     }
-    
+
     private fun validateQuizForm(): Boolean {
         val form = _currentQuizForm.value
-        
         if (form.title.isBlank()) {
-            _errorMessage.value = "Quiz title is required"
+            _errorMessage.value = "Quiz title is required."
             return false
         }
-        
         if (form.description.isBlank()) {
-            _errorMessage.value = "Quiz description is required"
+            _errorMessage.value = "Quiz description is required."
             return false
         }
-        
         if (form.subjectId.isBlank()) {
-            _errorMessage.value = "Subject selection is required"
+            _errorMessage.value = "Choose the subject this quiz belongs to."
             return false
         }
-        
         if (form.timeLimit <= 0) {
-            _errorMessage.value = "Time limit must be greater than 0"
+            _errorMessage.value = "Time limit must be at least 1 minute."
             return false
         }
-        
         return true
     }
-    
-    // ==================== QUESTION OPERATIONS ====================
-    
+
+    // ==================== QUESTIONS ====================
+
     fun startAddingQuestion(quizId: String = "") {
         _currentQuestionForm.value = QuestionForm(quizId = quizId)
         _isEditMode.value = false
         clearMessages()
     }
-    
+
     fun startEditingQuestion(question: FirebaseQuestion) {
         _currentQuestionForm.value = QuestionForm.fromFirebaseQuestion(question)
         _isEditMode.value = true
         clearMessages()
     }
-    
+
     fun updateQuestionForm(form: QuestionForm) {
         _currentQuestionForm.value = form
     }
-    
+
     fun saveQuestion() {
+        if (!validateQuestionForm()) return
         viewModelScope.launch {
-            if (!validateQuestionForm()) return@launch
-            
             _isLoading.value = true
             clearMessages()
-            
             try {
-                val form = _currentQuestionForm.value
-                val firebaseQuestion = form.toFirebaseQuestion()
-                
+                val question = _currentQuestionForm.value.toFirebaseQuestion()
                 if (_isEditMode.value) {
-                    firebaseQuizRepository.updateQuestion(firebaseQuestion)
-                    _successMessage.value = "Question updated successfully"
+                    contentRepository.updateQuestion(question)
+                    _successMessage.value = "Question updated."
                 } else {
-                    firebaseQuizRepository.createQuestion(firebaseQuestion)
-                    _successMessage.value = "Question created successfully"
+                    contentRepository.createQuestion(question)
+                    _successMessage.value = "Question added to the quiz."
                 }
-                
-                _currentQuestionForm.value = QuestionForm()
-                _isEditMode.value = false
+                notifySaved()
             } catch (e: Exception) {
-                _errorMessage.value = "Failed to save question: ${e.message}"
+                _errorMessage.value = "Could not save question: ${e.message}"
             } finally {
                 _isLoading.value = false
             }
         }
     }
-    
+
     fun deleteQuestion(question: FirebaseQuestion) {
         viewModelScope.launch {
             _isLoading.value = true
             clearMessages()
-            
             try {
-                firebaseQuizRepository.deleteQuestion(question.id)
-                _successMessage.value = "Question deleted successfully"
+                contentRepository.deleteQuestion(question)
+                _successMessage.value = "Question deactivated."
             } catch (e: Exception) {
-                _errorMessage.value = "Failed to delete question: ${e.message}"
+                _errorMessage.value = "Could not deactivate question: ${e.message}"
             } finally {
                 _isLoading.value = false
             }
         }
     }
-    
+
     private fun validateQuestionForm(): Boolean {
         val form = _currentQuestionForm.value
-        
+        if (form.quizId.isBlank()) {
+            _errorMessage.value = "Choose the quiz this question belongs to."
+            return false
+        }
         if (form.question.isBlank()) {
-            _errorMessage.value = "Question text is required"
+            _errorMessage.value = "Question text is required."
             return false
         }
-        
-        val validOptions = form.options.filter { it.isNotBlank() }
-        if (validOptions.size < 2) {
-            _errorMessage.value = "At least 2 options are required"
+
+        val options = form.options.map { it.trim() }.filter { it.isNotEmpty() }
+        if (options.size < 2) {
+            _errorMessage.value = "At least two options are required."
             return false
         }
-        
-        if (form.correctAnswer.isBlank()) {
-            _errorMessage.value = "Correct answer is required"
+        if (options.size != options.distinct().size) {
+            _errorMessage.value = "Options must be different from each other."
             return false
         }
-        
-        if (!validOptions.contains(form.correctAnswer)) {
-            _errorMessage.value = "Correct answer must be one of the options"
+
+        // Grading compares option text, so the key has to be one of the options.
+        val correct = form.correctAnswer.trim()
+        if (correct.isEmpty() || options.none { it == correct }) {
+            _errorMessage.value = "Mark one of the options as the correct answer."
             return false
         }
-        
+        if (form.points !in 1..100) {
+            _errorMessage.value = "Points must be between 1 and 100."
+            return false
+        }
         return true
     }
-    
-    // ==================== UTILITY FUNCTIONS ====================
-    
+
+    // ==================== UTILITY ====================
+
     fun clearMessages() {
         _errorMessage.value = null
         _successMessage.value = null
     }
-    
+
     fun cancelEdit() {
         _currentSubjectForm.value = SubjectForm()
         _currentQuizForm.value = QuizForm()
         _currentQuestionForm.value = QuestionForm()
         _isEditMode.value = false
-        clearMessages()
+        // Keep a success message visible after the dialog closes; only a stale
+        // validation error is cleared.
+        _errorMessage.value = null
     }
-    
-    fun getDifficultyLevels(): List<String> {
-        return listOf("easy", "medium", "hard")
-    }
-    
-    fun getAvailableSubjects(): List<FirebaseSubject> {
-        return _subjects.value
-    }
-    
-    fun getQuestionsForQuiz(quizId: String): List<FirebaseQuestion> {
-        return _allQuestions.value.filter { it.quizId == quizId }
-    }
-    
-    fun getAvailableQuestions(): List<FirebaseQuestion> {
-        return _allQuestions.value.filter { it.isActive }
+
+    fun getDifficultyLevels(): List<String> = listOf("EASY", "MEDIUM", "HARD")
+
+    fun getAvailableSubjects(): List<FirebaseSubject> = _subjects.value
+
+    private fun notifySaved() {
+        if (_saved.subscriptionCount.value > 0) _saved.tryEmit(Unit)
     }
 }

@@ -3,14 +3,18 @@ package com.example.prayasnow.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.prayasnow.data.AnswerEntry
+import com.example.prayasnow.data.AttemptState
 import com.example.prayasnow.data.Quiz
 import com.example.prayasnow.data.QuizAttempt
 import com.example.prayasnow.data.QuizState
+import com.example.prayasnow.repository.QuizMeta
 import com.example.prayasnow.repository.QuizRepository
 import com.example.prayasnow.repository.UserProgressRepository
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,12 +46,24 @@ class QuizViewModel @Inject constructor(
 
     private var quizId: String = ""
     private var questions: List<Quiz> = emptyList()
+    private var quizMeta: QuizMeta? = null
     private var quizVersion: Int = 1
     private var startedAtMs: Long = 0L
+    private var timeLimitSeconds: Int = 0
+    private var timerJob: Job? = null
 
     fun loadQuiz(quizId: String) {
         this.quizId = quizId
-        _quizState.update { it.copy(isLoading = true, error = null) }
+        timerJob?.cancel()
+        _quizState.update {
+            it.copy(
+                isLoading = true,
+                error = null,
+                completed = false,
+                timeLimitSeconds = 0,
+                remainingSeconds = 0
+            )
+        }
         viewModelScope.launch {
             val loaded = runCatching { quizRepository.getQuizQuestions(quizId) }
             val loadedQuestions = loaded.getOrDefault(emptyList())
@@ -64,34 +80,62 @@ class QuizViewModel @Inject constructor(
 
             questions = loadedQuestions
             quizVersion = questions.first().version.toInt()
-            startedAtMs = System.currentTimeMillis()
-            val uid = auth.currentUser?.uid
+            quizMeta = quizRepository.getQuizMeta(quizId)
+            timeLimitSeconds = (quizMeta?.timeLimitMinutes ?: 0) * 60
 
+            val uid = auth.currentUser?.uid
+            val now = System.currentTimeMillis()
             val resume = uid?.let { progressRepository.loadResume(it, quizId) }
-            val submittedBefore = resume?.state == com.example.prayasnow.data.AttemptState.SUBMITTED
+            val submittedBefore = resume?.state == AttemptState.SUBMITTED
             val resuming = resume != null && !submittedBefore
             // A submitted run must not carry its old answers into a retry.
             val answers = if (resuming) resume?.answers.orEmpty() else emptyMap()
-            val index = if (resuming) resume?.resumeIndex ?: 0 else 0
+            val index = if (resuming) {
+                (resume?.resumeIndex ?: 0).coerceIn(0, questions.size - 1)
+            } else {
+                0
+            }
 
             if (submittedBefore && uid != null) {
                 progressRepository.resetResume(uid, quizId)
             }
 
+            startedAtMs = if (resuming) resume?.startedAtMs ?: now else now
+            val elapsedSeconds = if (resuming) {
+                ((now - startedAtMs) / 1000).toInt().coerceAtLeast(0)
+            } else {
+                0
+            }
+            val remaining = if (timeLimitSeconds > 0) {
+                (timeLimitSeconds - elapsedSeconds).coerceAtLeast(0)
+            } else {
+                0
+            }
+            val current = questions[index]
+            val selected = answers[current.questionKey()]?.selectedText
+
             _quizState.update {
                 it.copy(
                     isLoading = false,
                     totalQuestions = questions.size,
-                    maxScore = questions.size,
+                    maxScore = questions.sumOf { question -> question.points },
                     currentQuestionIndex = index,
                     answers = answers,
                     completed = false,
-                    selectedAnswer = answers[questions.getOrNull(index).questionKey()]?.selectedText,
-                    isAnswerSelected = answers.containsKey(questions.getOrNull(index).questionKey()),
+                    selectedAnswer = selected,
+                    isAnswerSelected = selected != null,
+                    isAnswerCorrect = selected != null &&
+                        selected.trim() == current.answer.trim(),
+                    timeLimitSeconds = timeLimitSeconds,
+                    remainingSeconds = remaining,
                     error = null
                 )
             }
-            _currentQuiz.update { questions.getOrNull(index) }
+            _currentQuiz.update { current }
+
+            if (timeLimitSeconds > 0) {
+                if (remaining <= 0) finish() else startTimer(remaining)
+            }
         }
     }
 
@@ -131,7 +175,8 @@ class QuizViewModel @Inject constructor(
                 totalQuestions = state.totalQuestions,
                 maxScore = state.maxScore,
                 answer = entry,
-                nextQuestionIndex = (state.currentQuestionIndex + 1).coerceAtMost(state.totalQuestions - 1)
+                nextQuestionIndex = (state.currentQuestionIndex + 1)
+                    .coerceAtMost(state.totalQuestions - 1)
             )
         }
     }
@@ -161,6 +206,9 @@ class QuizViewModel @Inject constructor(
 
     /** Grades every stored answer against the question set and writes one attempt. */
     fun finish() {
+        timerJob?.cancel()
+        timerJob = null
+
         val uid = auth.currentUser?.uid
         if (uid == null) {
             _quizState.update { it.copy(error = "You need to be signed in to save your result.") }
@@ -169,24 +217,28 @@ class QuizViewModel @Inject constructor(
         val state = _quizState.value
         val submittedAt = System.currentTimeMillis()
         var correct = 0
+        var score = 0
         val selections = mutableMapOf<String, Int>()
 
         questions.forEach { question ->
             val entry = state.answers[question.questionKey()] ?: return@forEach
             selections[question.questionKey()] = entry.selectedIndex
-            if (entry.selectedText.trim() == question.answer.trim()) correct++
+            if (entry.selectedText.trim() == question.answer.trim()) {
+                correct++
+                score += question.points
+            }
         }
 
         val attempt = QuizAttempt(
             attemptId = "$uid-$quizId-$submittedAt",
             quizId = quizId,
-            quizTitle = questions.firstOrNull()?.title.orEmpty(),
-            subjectId = questions.firstOrNull()?.subjectId.orEmpty(),
+            quizTitle = quizMeta?.title ?: questions.firstOrNull()?.title.orEmpty(),
+            subjectId = quizMeta?.subjectId ?: questions.firstOrNull()?.subjectId.orEmpty(),
             quizVersion = quizVersion,
             totalQuestions = questions.size,
             correctCount = correct,
-            score = correct,
-            maxScore = questions.size,
+            score = score,
+            maxScore = questions.sumOf { it.points },
             selections = selections,
             timeSpentSeconds = ((submittedAt - startedAtMs) / 1000).toInt().coerceAtLeast(0),
             startedAtMs = startedAtMs,
@@ -206,15 +258,33 @@ class QuizViewModel @Inject constructor(
         viewModelScope.launch {
             progressRepository.submitAttempt(uid, attempt)
                 .onFailure { error ->
-                    _quizState.update { it.copy(error = "Couldn't save your result: ${error.message}") }
+                    _quizState.update {
+                        it.copy(error = "Couldn't save your result: ${error.message}")
+                    }
                 }
         }
     }
 
     fun startFresh() {
+        timerJob?.cancel()
         _quizState.update { QuizState(isLoading = true) }
         _submittedAttempt.update { null }
         loadQuiz(quizId)
+    }
+
+    private fun startTimer(seconds: Int) {
+        timerJob?.cancel()
+        timerJob = viewModelScope.launch {
+            var remaining = seconds
+            while (remaining > 0) {
+                _quizState.update { it.copy(remainingSeconds = remaining) }
+                delay(1_000)
+                remaining--
+            }
+            _quizState.update { it.copy(remainingSeconds = 0) }
+            // Auto-submit: answers are already stored, so nothing is lost.
+            if (!_quizState.value.completed) finish()
+        }
     }
 }
 

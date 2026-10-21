@@ -31,32 +31,46 @@ class QuizRepository @Inject constructor(
 
     /** Question rows for one quiz, in the order the quiz declares them. */
     suspend fun getQuizQuestions(quizId: String): List<Quiz> = withContext(Dispatchers.IO) {
-        val cached = database.quizDao().getQuestionsForQuiz(quizId)
-        if (cached.isNotEmpty()) return@withContext cached
+        val dao = database.quizDao()
+        val cached = dao.getQuestionsForQuiz(quizId)
+        val cacheAge = System.currentTimeMillis() - (cached.maxOfOrNull { it.lastUpdated } ?: 0L)
+        if (cached.isNotEmpty() && cacheAge in 0 until CACHE_TTL_MS) {
+            return@withContext cached
+        }
 
-        val snapshot = questions
-            .whereEqualTo("quizId", quizId)
-            .orderBy("createdAt", Query.Direction.ASCENDING)
-            .get()
-            .await()
+        val snapshot = try {
+            questions
+                .whereEqualTo("quizId", quizId)
+                .orderBy("createdAt", Query.Direction.ASCENDING)
+                .get()
+                .await()
+        } catch (e: Exception) {
+            // Stale content beats no content when the network is unavailable.
+            if (cached.isNotEmpty()) return@withContext cached
+            throw e
+        }
 
-        if (snapshot.isEmpty) {
+        // Deactivated questions are filtered here rather than in the query so this
+        // still works against older documents that predate the `isActive` field.
+        val rows = snapshot.documents
+            .mapNotNull { document ->
+                document.data?.let { QuestionCodec.decode(document.id, quizId, it) }
+            }
+            .filter { it.isActive }
+
+        if (rows.isEmpty()) {
+            if (cached.isNotEmpty()) dao.deleteQuestionsForQuiz(quizId)
             throw QuizContentException(
                 quizId,
-                "This quiz has no questions yet. It may still be a draft, or its " +
-                    "questions were written under a different quiz id."
+                "This quiz has no active questions yet. Add questions to it in the " +
+                    "admin panel."
             )
         }
 
-        val rows = snapshot.documents.mapNotNull { document ->
-            document.data?.let { QuestionCodec.decode(document.id, quizId, it) }
-        }
-        if (rows.isEmpty()) throw QuizContentException(quizId, "No readable questions for this quiz.")
-
-        // Refresh rather than append: `id` is an autoincrement key, so inserting the same
-        // questions again would duplicate them in the cache.
-        database.quizDao().deleteQuestionsForQuiz(quizId)
-        database.quizDao().insertQuizzes(rows)
+        // Refresh rather than append: `id` is an autoincrement key, so inserting the
+        // same questions again would duplicate them in the cache.
+        dao.deleteQuestionsForQuiz(quizId)
+        dao.insertQuizzes(rows)
         rows
     }
 
@@ -77,7 +91,11 @@ class QuizRepository @Inject constructor(
                     quizId = document.id,
                     title = title,
                     difficulty = document.getString("difficulty") ?: "MEDIUM",
-                    totalQuestions = document.getLong("totalQuestions")?.toInt() ?: declaredCount ?: 0
+                    // The parent's questionIds array is maintained by question saves;
+                    // totalQuestions is a legacy field that can drift.
+                    totalQuestions = declaredCount
+                        ?: document.getLong("totalQuestions")?.toInt()
+                        ?: 0
                 )
             }
     }
@@ -92,12 +110,26 @@ class QuizRepository @Inject constructor(
             .mapNotNull { it.id }
     }
 
-    suspend fun getQuizTitle(quizId: String): String? = withContext(Dispatchers.IO) {
-        quizzes.document(quizId).get().await().getString("title")
-    }
-
     suspend fun countPublishedQuizzes(): Int = withContext(Dispatchers.IO) {
         quizzes.whereEqualTo("isActive", true).whereEqualTo("isPublished", true).get().await().count()
+    }
+
+    /**
+     * Title, subject and time limit for a quiz. Used for attempt history (questions do
+     * not store their quiz title) and for the taking screen's timer. Returns null when
+     * the document cannot be read, so taking a quiz never fails because of this lookup.
+     */
+    suspend fun getQuizMeta(quizId: String): QuizMeta? = withContext(Dispatchers.IO) {
+        val document = runCatching { quizzes.document(quizId).get().await() }
+            .getOrNull()
+            ?: return@withContext null
+        if (!document.exists()) return@withContext null
+        QuizMeta(
+            quizId = document.id,
+            title = document.getString("title") ?: document.id,
+            subjectId = document.getString("subjectId").orEmpty(),
+            timeLimitMinutes = document.getLong("timeLimit")?.toInt()?.coerceAtLeast(0) ?: 0
+        )
     }
 
     /** Narrow on purpose: a question with no options cannot be taken, so it is dropped. */
@@ -107,6 +139,7 @@ class QuizRepository @Inject constructor(
             @Suppress("UNCHECKED_CAST")
             val options = (data["options"] as? List<Any?>)?.map { it.toString() }.orEmpty()
             if (options.isEmpty()) return null
+            val now = System.currentTimeMillis()
             return Quiz(
                 firebaseId = documentId,
                 quizId = quizId,
@@ -117,15 +150,30 @@ class QuizRepository @Inject constructor(
                 answer = data["correctAnswer"] as? String ?: data["answer"] as? String ?: "",
                 explanation = data["explanation"] as? String ?: "",
                 difficulty = data["difficulty"] as? String ?: "MEDIUM",
+                points = (data["points"] as? Number)?.toInt()?.coerceAtLeast(1) ?: 1,
                 isActive = data["isActive"] as? Boolean ?: true,
                 timestamp = (data["createdAt"] as? com.google.firebase.Timestamp)?.toDate()?.time
-                    ?: System.currentTimeMillis(),
-                version = (data["version"] as? Number)?.toLong() ?: 1L
+                    ?: now,
+                version = (data["version"] as? Number)?.toLong() ?: 1L,
+                lastUpdated = now
             )
         }
+    }
+
+    private companion object {
+        /** Content edits are rare, so a short cache avoids a read on every quiz open. */
+        const val CACHE_TTL_MS = 5 * 60 * 1000L
     }
 }
 
 /** Raised when a quiz exists but has no takeable content, so the UI can say why. */
 class QuizContentException(quizId: String, message: String) :
     Exception("Quiz '$quizId': $message")
+
+/** Quiz-level values that live on the parent document, not on individual questions. */
+data class QuizMeta(
+    val quizId: String,
+    val title: String,
+    val subjectId: String,
+    val timeLimitMinutes: Int
+)

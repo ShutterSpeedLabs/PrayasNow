@@ -1,7 +1,12 @@
 package com.example.prayasnow.data
 
+import com.google.firebase.Timestamp
+import java.util.UUID
+
 /**
- * Data models for admin operations - adding and editing Firebase content
+ * Form state for the admin panel. These types are UI-only; the repository writes
+ * explicit field maps rather than serialising them, so adding a field here never
+ * silently changes what a save does.
  */
 
 data class SubjectForm(
@@ -11,36 +16,28 @@ data class SubjectForm(
     val iconName: String = "quiz",
     val isActive: Boolean = true
 ) {
-    fun toFirebaseSubject(): FirebaseSubject {
-        return FirebaseSubject(
-            id = if (id.isEmpty()) generateSubjectId() else id,
-            name = name,
-            description = description,
-            iconName = iconName,
-            color = "#4CAF50",
-            categories = emptyList(),
-            quizCount = 0,
-            isActive = isActive,
-            sortOrder = 0,
-            createdAt = com.google.firebase.Timestamp.now(),
-            updatedAt = com.google.firebase.Timestamp.now()
-        )
-    }
-    
+    fun toFirebaseSubject(): FirebaseSubject = FirebaseSubject(
+        id = id.ifEmpty { UUID.randomUUID().toString() },
+        name = name.trim(),
+        description = description.trim(),
+        iconName = iconName.trim(),
+        color = "#4CAF50",
+        categories = emptyList(),
+        quizCount = 0,
+        isActive = isActive,
+        sortOrder = 0,
+        createdAt = Timestamp.now(),
+        updatedAt = Timestamp.now()
+    )
+
     companion object {
-        fun fromFirebaseSubject(subject: FirebaseSubject): SubjectForm {
-            return SubjectForm(
-                id = subject.id,
-                name = subject.name,
-                description = subject.description,
-                iconName = subject.iconName,
-                isActive = subject.isActive
-            )
-        }
-        
-        private fun generateSubjectId(): String {
-            return "subject_${System.currentTimeMillis()}"
-        }
+        fun fromFirebaseSubject(subject: FirebaseSubject) = SubjectForm(
+            id = subject.id,
+            name = subject.name,
+            description = subject.description,
+            iconName = subject.iconName,
+            isActive = subject.isActive
+        )
     }
 }
 
@@ -49,45 +46,33 @@ data class QuizForm(
     val subjectId: String = "",
     val title: String = "",
     val description: String = "",
-    val difficulty: String = "medium",
+    val difficulty: String = "MEDIUM",
     val timeLimit: Int = 30,
-    val questionIds: List<String> = emptyList(),
-    val useExistingQuestions: Boolean = false,
-    val selectedQuestionIds: List<String> = emptyList(),
     val isActive: Boolean = true
 ) {
-    fun toFirebaseQuiz(): FirebaseQuiz {
-        return FirebaseQuiz(
-            id = if (id.isEmpty()) generateQuizId() else id,
-            subjectId = subjectId,
-            title = title,
-            description = description,
-            difficulty = difficulty,
-            timeLimit = timeLimit,
-            questionIds = if (useExistingQuestions) selectedQuestionIds else questionIds,
-            isActive = isActive,
-            createdAt = com.google.firebase.Timestamp.now(),
-            updatedAt = com.google.firebase.Timestamp.now()
-        )
-    }
-    
+    fun toFirebaseQuiz(): FirebaseQuiz = FirebaseQuiz(
+        id = id.ifEmpty { UUID.randomUUID().toString() },
+        subjectId = subjectId,
+        title = title.trim(),
+        description = description.trim(),
+        difficulty = difficulty,
+        timeLimit = timeLimit,
+        questionIds = emptyList(),
+        isActive = isActive,
+        createdAt = Timestamp.now(),
+        updatedAt = Timestamp.now()
+    )
+
     companion object {
-        fun fromFirebaseQuiz(quiz: FirebaseQuiz): QuizForm {
-            return QuizForm(
-                id = quiz.id,
-                subjectId = quiz.subjectId,
-                title = quiz.title,
-                description = quiz.description,
-                difficulty = quiz.difficulty,
-                timeLimit = quiz.timeLimit,
-                questionIds = quiz.questionIds,
-                isActive = quiz.isActive
-            )
-        }
-        
-        private fun generateQuizId(): String {
-            return "quiz_${System.currentTimeMillis()}"
-        }
+        fun fromFirebaseQuiz(quiz: FirebaseQuiz) = QuizForm(
+            id = quiz.id,
+            subjectId = quiz.subjectId,
+            title = quiz.title,
+            description = quiz.description,
+            difficulty = quiz.difficulty.uppercase(),
+            timeLimit = if (quiz.timeLimit > 0) quiz.timeLimit else 30,
+            isActive = quiz.isActive
+        )
     }
 }
 
@@ -98,49 +83,43 @@ data class QuestionForm(
     val options: List<String> = listOf("", "", "", ""),
     val correctAnswer: String = "",
     val explanation: String = "",
-    val difficulty: String = "medium",
-    val tags: List<String> = emptyList(),
+    val difficulty: String = "MEDIUM",
+    val points: Int = 1,
     val isActive: Boolean = true
 ) {
-    fun toFirebaseQuestion(): FirebaseQuestion {
-        return FirebaseQuestion(
-            id = if (id.isEmpty()) generateQuestionId() else id,
-            quizId = quizId,
-            question = question,
-            options = options.filter { it.isNotBlank() },
-            correctAnswer = correctAnswer,
-            explanation = explanation,
-            difficulty = difficulty,
-            tags = tags,
-            isActive = isActive,
-            createdAt = com.google.firebase.Timestamp.now(),
-            updatedAt = com.google.firebase.Timestamp.now()
-        )
-    }
-    
+    fun toFirebaseQuestion(): FirebaseQuestion = FirebaseQuestion(
+        id = id.ifEmpty { UUID.randomUUID().toString() },
+        quizId = quizId,
+        question = question.trim(),
+        options = options.map { it.trim() }.filter { it.isNotEmpty() },
+        correctAnswer = correctAnswer.trim(),
+        explanation = explanation.trim(),
+        difficulty = difficulty,
+        points = points,
+        isActive = isActive,
+        createdAt = Timestamp.now(),
+        updatedAt = Timestamp.now()
+    )
+
     companion object {
+        const val MAX_OPTIONS = 6
+
         fun fromFirebaseQuestion(question: FirebaseQuestion): QuestionForm {
-            // Ensure we have at least 4 options for the form
-            val formOptions = question.options.toMutableList()
-            while (formOptions.size < 4) {
-                formOptions.add("")
-            }
-            
+            // The editor always shows four option rows, even for legacy questions
+            // that were saved with fewer.
+            val options = question.options.toMutableList()
+            while (options.size < 4) options.add("")
             return QuestionForm(
                 id = question.id,
                 quizId = question.quizId,
                 question = question.question,
-                options = formOptions,
+                options = options,
                 correctAnswer = question.correctAnswer,
                 explanation = question.explanation,
-                difficulty = question.difficulty,
-                tags = question.tags,
+                difficulty = question.difficulty.uppercase(),
+                points = question.points.coerceAtLeast(1),
                 isActive = question.isActive
             )
-        }
-        
-        private fun generateQuestionId(): String {
-            return "question_${System.currentTimeMillis()}"
         }
     }
 }
@@ -150,16 +129,3 @@ enum class AdminScreen {
     QUIZZES,
     QUESTIONS
 }
-
-enum class DifficultyLevel(val displayName: String) {
-    EASY("Easy"),
-    MEDIUM("Medium"),
-    HARD("Hard"),
-    EXPERT("Expert")
-}
-
-data class AdminOperationResult(
-    val success: Boolean,
-    val message: String,
-    val data: Any? = null
-)

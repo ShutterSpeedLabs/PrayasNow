@@ -1,30 +1,59 @@
 package com.example.prayasnow.ui.screens
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.QuestionAnswer
+import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.prayasnow.data.*
-import com.example.prayasnow.viewmodel.AdminViewModel
+import com.example.prayasnow.data.FirebaseQuestion
+import com.example.prayasnow.data.FirebaseQuiz
+import com.example.prayasnow.data.FirebaseSubject
 
-// ==================== SUBJECTS CONTENT ====================
+// ==================== SUBJECTS ====================
 
 @Composable
 fun SubjectsContent(
     subjects: List<FirebaseSubject>,
+    quizCounts: Map<String, Int>,
     selectedSubject: FirebaseSubject?,
     onSubjectSelect: (FirebaseSubject) -> Unit,
     onAddSubject: () -> Unit,
@@ -32,62 +61,36 @@ fun SubjectsContent(
     onDeleteSubject: (FirebaseSubject) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier) {
-        // Add Subject Button
-        Button(
-            onClick = onAddSubject,
-            modifier = Modifier.fillMaxWidth()
-        ) {
+    Column(modifier = modifier.fillMaxSize()) {
+        Button(onClick = onAddSubject, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Add, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Add New Subject")
+            Text("Add subject")
         }
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        // Subjects List
-        Card(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.padding(16.dp)) {
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Card(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
                 Text(
                     text = "Subjects (${subjects.size})",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
-                
                 Spacer(modifier = Modifier.height(8.dp))
-                
+
                 if (subjects.isEmpty()) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                Icons.Default.School,
-                                contentDescription = null,
-                                modifier = Modifier.size(48.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                "No subjects yet",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                "Add your first subject to get started",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                    EmptyState(
+                        icon = Icons.Default.School,
+                        title = "No subjects yet",
+                        detail = "Add a subject before creating quizzes."
+                    )
                 } else {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(subjects) { subject ->
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(subjects, key = { it.id }) { subject ->
                             SubjectCard(
                                 subject = subject,
+                                quizCount = quizCounts[subject.id] ?: 0,
                                 isSelected = selectedSubject?.id == subject.id,
                                 onSelect = { onSubjectSelect(subject) },
                                 onEdit = { onEditSubject(subject) },
@@ -101,10 +104,10 @@ fun SubjectsContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SubjectCard(
     subject: FirebaseSubject,
+    quizCount: Int,
     isSelected: Boolean,
     onSelect: () -> Unit,
     onEdit: () -> Unit,
@@ -114,16 +117,16 @@ fun SubjectCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) 
-                MaterialTheme.colorScheme.primaryContainer 
-            else MaterialTheme.colorScheme.surface
+            containerColor = if (isSelected) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.surface
+            }
         ),
         onClick = onSelect
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -136,27 +139,29 @@ fun SubjectCard(
                 Text(
                     text = subject.description,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${subject.quizCount} quizzes",
+                    text = if (quizCount == 1) "1 quiz" else "$quizCount quizzes",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
             }
-            
+
             Row {
                 IconButton(onClick = onEdit) {
                     Icon(
                         Icons.Default.Edit,
-                        contentDescription = "Edit Subject",
+                        contentDescription = "Edit ${subject.name}",
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
                 IconButton(onClick = onDelete) {
                     Icon(
                         Icons.Default.Delete,
-                        contentDescription = "Delete Subject",
+                        contentDescription = "Deactivate ${subject.name}",
                         tint = MaterialTheme.colorScheme.error
                     )
                 }
@@ -165,7 +170,7 @@ fun SubjectCard(
     }
 }
 
-// ==================== QUIZZES CONTENT ====================
+// ==================== QUIZZES ====================
 
 @Composable
 fun QuizzesContent(
@@ -176,28 +181,27 @@ fun QuizzesContent(
     onAddQuiz: (String) -> Unit,
     onEditQuiz: (FirebaseQuiz) -> Unit,
     onDeleteQuiz: (FirebaseQuiz) -> Unit,
+    onAddQuestion: (FirebaseQuiz) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier) {
-        // Subject Selector
+    Column(modifier = modifier.fillMaxSize()) {
         if (subjects.isNotEmpty()) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Select Subject",
+                        text = "Subject",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    
                     LazyColumn(
-                        modifier = Modifier.heightIn(max = 200.dp),
+                        modifier = Modifier.heightIn(max = 184.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        items(subjects) { subject ->
+                        items(subjects, key = { it.id }) { subject ->
                             FilterChip(
                                 onClick = { onSubjectSelect(subject) },
-                                label = { Text("${subject.name} (${subject.quizCount})") },
+                                label = { Text(subject.name) },
                                 selected = selectedSubject?.id == subject.id,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -205,92 +209,52 @@ fun QuizzesContent(
                     }
                 }
             }
-            
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
         }
-        
-        // Add Quiz Button
+
         Button(
-            onClick = { 
-                selectedSubject?.let { onAddQuiz(it.id) }
-            },
+            onClick = { selectedSubject?.let { onAddQuiz(it.id) } },
             enabled = selectedSubject != null,
             modifier = Modifier.fillMaxWidth()
         ) {
             Icon(Icons.Default.Add, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Add New Quiz")
+            Text("Add quiz")
         }
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        // Quizzes List
-        Card(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.padding(16.dp)) {
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Card(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
                 Text(
-                    text = if (selectedSubject != null) 
-                        "Quizzes for ${selectedSubject.name} (${quizzes.size})"
-                    else "Select a subject to view quizzes",
+                    text = when {
+                        selectedSubject == null -> "Select a subject"
+                        quizzes.isEmpty() -> "No quizzes in ${selectedSubject.name}"
+                        else -> "Quizzes for ${selectedSubject.name} (${quizzes.size})"
+                    },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
-                
                 Spacer(modifier = Modifier.height(8.dp))
-                
-                if (selectedSubject == null) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                Icons.Default.Quiz,
-                                contentDescription = null,
-                                modifier = Modifier.size(48.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                "No subject selected",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                } else if (quizzes.isEmpty()) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                Icons.Default.Quiz,
-                                contentDescription = null,
-                                modifier = Modifier.size(48.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                "No quizzes yet",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                "Add your first quiz for this subject",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                } else {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(quizzes) { quiz ->
+
+                when {
+                    selectedSubject == null -> EmptyState(
+                        icon = Icons.Default.Quiz,
+                        title = "No subject selected",
+                        detail = "Pick a subject above to see its quizzes."
+                    )
+                    quizzes.isEmpty() -> EmptyState(
+                        icon = Icons.Default.Quiz,
+                        title = "No quizzes yet",
+                        detail = "Add the first quiz, then add questions to it."
+                    )
+                    else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(quizzes, key = { it.id }) { quiz ->
                             QuizCard(
                                 quiz = quiz,
                                 onEdit = { onEditQuiz(quiz) },
-                                onDelete = { onDeleteQuiz(quiz) }
+                                onDelete = { onDeleteQuiz(quiz) },
+                                onAddQuestion = { onAddQuestion(quiz) }
                             )
                         }
                     }
@@ -305,6 +269,7 @@ fun QuizCard(
     quiz: FirebaseQuiz,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onAddQuestion: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(modifier = modifier.fillMaxWidth()) {
@@ -323,116 +288,160 @@ fun QuizCard(
                     Text(
                         text = quiz.description,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    
+
                     Spacer(modifier = Modifier.height(8.dp))
-                    
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        AssistChip(
-                            onClick = { },
-                            label = { Text(quiz.difficulty.replaceFirstChar { it.uppercase() }) }
-                        )
-                        AssistChip(
-                            onClick = { },
-                            label = { Text("${quiz.timeLimit} min") }
-                        )
-                        AssistChip(
-                            onClick = { },
-                            label = { Text("${quiz.questionIds.size} questions") }
-                        )
+
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item {
+                            AssistChip(
+                                onClick = { },
+                                label = {
+                                    Text(
+                                        quiz.difficulty.lowercase()
+                                            .replaceFirstChar { it.uppercase() }
+                                    )
+                                }
+                            )
+                        }
+                        item {
+                            AssistChip(
+                                onClick = { },
+                                label = { Text("${quiz.timeLimit} min") }
+                            )
+                        }
+                        item {
+                            AssistChip(
+                                onClick = { },
+                                label = {
+                                    val count = quiz.questionIds.size
+                                    Text(if (count == 1) "1 question" else "$count questions")
+                                }
+                            )
+                        }
+                        if (!quiz.isActive) {
+                            item {
+                                AssistChip(
+                                    onClick = { },
+                                    label = { Text("Inactive") }
+                                )
+                            }
+                        }
                     }
                 }
-                
+
                 Row {
                     IconButton(onClick = onEdit) {
                         Icon(
                             Icons.Default.Edit,
-                            contentDescription = "Edit Quiz",
+                            contentDescription = "Edit ${quiz.title}",
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
                     IconButton(onClick = onDelete) {
                         Icon(
                             Icons.Default.Delete,
-                            contentDescription = "Delete Quiz",
+                            contentDescription = "Deactivate ${quiz.title}",
                             tint = MaterialTheme.colorScheme.error
                         )
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedButton(onClick = onAddQuestion, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Add question to this quiz")
+            }
         }
     }
 }
 
-// ==================== QUESTIONS CONTENT ====================
+// ==================== QUESTIONS ====================
 
 @Composable
 fun QuestionsContent(
     questions: List<FirebaseQuestion>,
+    quizzes: List<FirebaseQuiz>,
     onAddQuestion: () -> Unit,
     onEditQuestion: (FirebaseQuestion) -> Unit,
     onDeleteQuestion: (FirebaseQuestion) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier) {
-        // Add Question Button
+    var filterQuizId by rememberSaveable { mutableStateOf<String?>(null) }
+    val quizTitles = quizzes.associate { it.id to it.title }
+    val visibleQuestions = questions.filter {
+        filterQuizId == null || it.quizId == filterQuizId
+    }
+
+    Column(modifier = modifier.fillMaxSize()) {
         Button(
             onClick = onAddQuestion,
+            enabled = quizzes.any { it.isActive },
             modifier = Modifier.fillMaxWidth()
         ) {
             Icon(Icons.Default.Add, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Add New Question")
+            Text("Add question")
         }
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        // Questions List
-        Card(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.padding(16.dp)) {
+
+        if (quizzes.none { it.isActive }) {
+            Text(
+                text = "Create a quiz first — every question belongs to one.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+
+        if (quizzes.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    FilterChip(
+                        onClick = { filterQuizId = null },
+                        label = { Text("All (${questions.size})") },
+                        selected = filterQuizId == null
+                    )
+                }
+                items(quizzes.filter { it.isActive }, key = { it.id }) { quiz ->
+                    FilterChip(
+                        onClick = { filterQuizId = quiz.id },
+                        label = { Text(quiz.title) },
+                        selected = filterQuizId == quiz.id
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Card(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
                 Text(
-                    text = "All Questions (${questions.size})",
+                    text = "Questions (${visibleQuestions.size})",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
-                
                 Spacer(modifier = Modifier.height(8.dp))
-                
-                if (questions.isEmpty()) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                Icons.Default.QuestionAnswer,
-                                contentDescription = null,
-                                modifier = Modifier.size(48.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                "No questions yet",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                "Add your first question to get started",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+
+                if (visibleQuestions.isEmpty()) {
+                    EmptyState(
+                        icon = Icons.Default.QuestionAnswer,
+                        title = if (questions.isEmpty()) "No questions yet" else "No questions in this quiz",
+                        detail = "Add a question and mark its correct answer."
+                    )
                 } else {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(questions) { question ->
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(visibleQuestions, key = { it.id }) { question ->
                             QuestionCard(
                                 question = question,
+                                quizTitle = quizTitles[question.quizId],
                                 onEdit = { onEditQuestion(question) },
                                 onDelete = { onDeleteQuestion(question) }
                             )
@@ -447,6 +456,7 @@ fun QuestionsContent(
 @Composable
 fun QuestionCard(
     question: FirebaseQuestion,
+    quizTitle: String?,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
@@ -464,31 +474,39 @@ fun QuestionCard(
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
-                    
+
+                    Text(
+                        text = quizTitle ?: "Quiz ${question.quizId}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
                     Spacer(modifier = Modifier.height(8.dp))
-                    
-                    // Options
-                    question.options.forEachIndexed { index, option ->
+
+                    question.options.forEach { option ->
+                        val isCorrect = option == question.correctAnswer
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(vertical = 2.dp)
                         ) {
-                            val isCorrect = option == question.correctAnswer
                             Icon(
-                                if (isCorrect) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                                contentDescription = null,
-                                tint = if (isCorrect) Color.Green else MaterialTheme.colorScheme.onSurfaceVariant,
+                                if (isCorrect) Icons.Default.CheckCircle
+                                else Icons.Default.RadioButtonUnchecked,
+                                contentDescription = if (isCorrect) "Correct answer" else null,
+                                tint = if (isCorrect) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = option,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (isCorrect) Color.Green else MaterialTheme.colorScheme.onSurface
+                                color = if (isCorrect) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
-                    
+
                     if (question.explanation.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
@@ -497,42 +515,68 @@ fun QuestionCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    
+
                     Spacer(modifier = Modifier.height(8.dp))
-                    
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AssistChip(
                             onClick = { },
-                            label = { Text(question.difficulty.replaceFirstChar { it.uppercase() }) }
+                            label = {
+                                Text(
+                                    question.difficulty.lowercase()
+                                        .replaceFirstChar { it.uppercase() }
+                                )
+                            }
                         )
-                        if (question.tags.isNotEmpty()) {
-                            AssistChip(
-                                onClick = { },
-                                label = { Text("${question.tags.size} tags") }
-                            )
-                        }
                     }
                 }
-                
+
                 Row {
                     IconButton(onClick = onEdit) {
                         Icon(
                             Icons.Default.Edit,
-                            contentDescription = "Edit Question",
+                            contentDescription = "Edit question",
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
                     IconButton(onClick = onDelete) {
                         Icon(
                             Icons.Default.Delete,
-                            contentDescription = "Delete Question",
+                            contentDescription = "Deactivate question",
                             tint = MaterialTheme.colorScheme.error
                         )
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun EmptyState(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    detail: String
+) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                icon,
+                contentDescription = null,
+                modifier = Modifier.size(48.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

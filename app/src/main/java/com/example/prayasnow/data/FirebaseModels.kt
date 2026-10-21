@@ -16,8 +16,7 @@ data class FirebaseQuestion(
     val difficulty: String = "MEDIUM", // EASY, MEDIUM, HARD
     val tags: List<String> = emptyList(),
     val imageUrl: String = "", // Optional question image
-    val timeLimit: Int = 60, // Time limit in seconds
-    val points: Int = 10, // Points for correct answer
+    val points: Int = 1, // Points awarded for a correct answer
     val createdAt: Timestamp = Timestamp.now(),
     val updatedAt: Timestamp = Timestamp.now(),
     val createdBy: String = "system",
@@ -35,8 +34,7 @@ data class FirebaseQuestion(
         difficulty = "MEDIUM",
         tags = emptyList(),
         imageUrl = "",
-        timeLimit = 60,
-        points = 10,
+        points = 1,
         createdAt = Timestamp.now(),
         updatedAt = Timestamp.now(),
         createdBy = "system",
@@ -57,7 +55,7 @@ data class FirebaseQuiz(
     val questionIds: List<String> = emptyList(), // References to FirebaseQuestion IDs
     val totalQuestions: Int = 0,
     val totalPoints: Int = 0,
-    val timeLimit: Int = 0, // Total time limit in seconds
+    val timeLimit: Int = 30, // Total time limit in minutes; 0 = untimed
     val difficulty: String = "MEDIUM",
     val tags: List<String> = emptyList(),
     val thumbnailUrl: String = "", // Optional quiz thumbnail
@@ -79,7 +77,7 @@ data class FirebaseQuiz(
         questionIds = emptyList(),
         totalQuestions = 0,
         totalPoints = 0,
-        timeLimit = 0,
+        timeLimit = 30,
         difficulty = "MEDIUM",
         tags = emptyList(),
         thumbnailUrl = "",
@@ -121,38 +119,5 @@ data class FirebaseSubject(
         sortOrder = 0,
         createdAt = Timestamp.now(),
         updatedAt = Timestamp.now()
-    )
-}
-
-/**
- * Quiz attempt/session model for tracking user progress
- */
-data class FirebaseQuizAttempt(
-    val id: String = UUID.randomUUID().toString(),
-    val userId: String = "",
-    val quizId: String = "",
-    val questionAnswers: Map<String, String> = emptyMap(), // questionId -> selectedAnswer
-    val score: Int = 0,
-    val totalQuestions: Int = 0,
-    val correctAnswers: Int = 0,
-    val timeSpent: Int = 0, // Time spent in seconds
-    val isCompleted: Boolean = false,
-    val completedAt: Timestamp? = null,
-    val startedAt: Timestamp = Timestamp.now(),
-    val lastUpdated: Timestamp = Timestamp.now()
-) {
-    constructor() : this(
-        id = "",
-        userId = "",
-        quizId = "",
-        questionAnswers = emptyMap(),
-        score = 0,
-        totalQuestions = 0,
-        correctAnswers = 0,
-        timeSpent = 0,
-        isCompleted = false,
-        completedAt = null,
-        startedAt = Timestamp.now(),
-        lastUpdated = Timestamp.now()
     )
 }

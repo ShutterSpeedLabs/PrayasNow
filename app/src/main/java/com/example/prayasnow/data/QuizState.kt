@@ -14,6 +14,9 @@ data class QuizState(
     val score: Int = 0,
     val maxScore: Int = 0,
     val answers: Map<String, AnswerEntry> = emptyMap(),
+    /** 0 when the quiz is untimed. */
+    val timeLimitSeconds: Int = 0,
+    val remainingSeconds: Int = 0,
     val completed: Boolean = false,
     val isLoading: Boolean = false,
     val error: String? = null

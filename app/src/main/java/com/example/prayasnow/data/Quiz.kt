@@ -15,6 +15,7 @@ data class Quiz(
     val answer: String = "",
     val explanation: String = "", // Brief explanation about why this answer is correct
     val difficulty: String = "MEDIUM", // EASY, MEDIUM, HARD
+    val points: Int = 1, // Awarded when this question is answered correctly
     val tags: List<String> = emptyList(), // Topics/categories for filtering
     val createdBy: String = "system", // Who created this quiz (system, admin, etc.)
     val isActive: Boolean = true, // Whether quiz is available for users
