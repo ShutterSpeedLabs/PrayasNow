@@ -9,7 +9,6 @@ import com.example.prayasnow.repository.UserProgressRepository
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,15 +54,9 @@ class QuizResultViewModel @Inject constructor(
         }
         _uiState.update { ResultUiState(isLoading = true) }
         viewModelScope.launch {
-            // The attempt write is started when the quiz finishes; navigation can
-            // arrive a beat earlier, so give that write a short window to land.
-            var attempt = progressRepository.latestAttempt(uid, quizId)
-            var attempts = 0
-            while (attempt == null && attempts < SUBMIT_RETRIES) {
-                delay(500)
-                attempt = progressRepository.latestAttempt(uid, quizId)
-                attempts++
-            }
+            // The attempt was mirrored locally before the taking screen reported
+            // completion, so this is not a race with Firestore.
+            val attempt = progressRepository.latestAttempt(uid, quizId)
             val questions = runCatching { quizRepository.getQuizQuestions(quizId) }
                 .getOrDefault(emptyList())
 
@@ -100,9 +93,5 @@ class QuizResultViewModel @Inject constructor(
             isCorrect = chosen?.trim() == question.answer.trim(),
             explanation = question.explanation
         )
-    }
-
-    private companion object {
-        const val SUBMIT_RETRIES = 6
     }
 }

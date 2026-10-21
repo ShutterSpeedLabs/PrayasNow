@@ -38,6 +38,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,11 +63,17 @@ fun QuizTakingScreen(
     val state by viewModel.quizState.collectAsState()
     val question by viewModel.currentQuiz.collectAsState()
     var confirmExit by remember { mutableStateOf(false) }
+    var completionHandled by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(quizId) { viewModel.loadQuiz(quizId) }
 
+    // Navigation keeps this screen in the back stack, so without the guard returning
+    // from the result would immediately push the result again.
     LaunchedEffect(state.completed) {
-        if (state.completed) onCompleted()
+        if (state.completed && !completionHandled) {
+            completionHandled = true
+            onCompleted()
+        }
     }
 
     BackHandler(enabled = !state.completed) {

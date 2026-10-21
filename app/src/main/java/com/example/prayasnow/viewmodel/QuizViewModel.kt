@@ -51,10 +51,12 @@ class QuizViewModel @Inject constructor(
     private var startedAtMs: Long = 0L
     private var timeLimitSeconds: Int = 0
     private var timerJob: Job? = null
+    private var submitting = false
 
     fun loadQuiz(quizId: String) {
         this.quizId = quizId
         timerJob?.cancel()
+        submitting = false
         _quizState.update {
             it.copy(
                 isLoading = true,
@@ -146,7 +148,7 @@ class QuizViewModel @Inject constructor(
     fun selectAnswer(answer: String) {
         val question = _currentQuiz.value ?: return
         val state = _quizState.value
-        if (state.isAnswerSelected) return
+        if (state.isAnswerSelected || state.completed || submitting) return
 
         val correct = answer.trim() == question.answer.trim()
         val entry = AnswerEntry(
@@ -206,6 +208,7 @@ class QuizViewModel @Inject constructor(
 
     /** Grades every stored answer against the question set and writes one attempt. */
     fun finish() {
+        if (submitting || _quizState.value.completed) return
         timerJob?.cancel()
         timerJob = null
 
@@ -245,23 +248,28 @@ class QuizViewModel @Inject constructor(
             submittedAtMs = submittedAt
         )
 
-        _quizState.update {
-            it.copy(
-                score = attempt.score,
-                maxScore = attempt.maxScore,
-                completed = true,
-                isLoading = false
-            )
-        }
-        _submittedAttempt.update { attempt }
-
+        // Navigation is driven by `completed`, so the local write has to land first;
+        // otherwise the result screen can open before there is an attempt to show.
+        submitting = true
         viewModelScope.launch {
-            progressRepository.submitAttempt(uid, attempt)
-                .onFailure { error ->
-                    _quizState.update {
-                        it.copy(error = "Couldn't save your result: ${error.message}")
-                    }
+            val result = progressRepository.submitAttempt(uid, attempt)
+            submitting = false
+            result.onSuccess {
+                _quizState.update {
+                    it.copy(
+                        score = attempt.score,
+                        maxScore = attempt.maxScore,
+                        completed = true,
+                        isLoading = false,
+                        error = null
+                    )
                 }
+                _submittedAttempt.update { attempt }
+            }.onFailure { failure ->
+                _quizState.update {
+                    it.copy(error = "Couldn't save your result: ${failure.message}")
+                }
+            }
         }
     }
 

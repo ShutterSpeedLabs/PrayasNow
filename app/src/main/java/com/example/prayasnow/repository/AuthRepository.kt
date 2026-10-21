@@ -82,7 +82,17 @@ class AuthRepository @Inject constructor(
         runCatching { admins.document(uid).get().await().exists() }.getOrDefault(false)
     }
 
-    suspend fun refreshProfile(): User? = auth.currentUser?.let { runCatching { sync(it) }.getOrNull() }
+    /**
+     * Session restore that works without a network. Firestore still wins when it can be
+     * reached; otherwise the cached profile is used so an offline cold start lands on
+     * Home with the user's quiz history instead of on the login screen.
+     */
+    suspend fun refreshProfile(): User? = withContext(Dispatchers.IO) {
+        val firebaseUser = auth.currentUser ?: return@withContext null
+        runCatching { sync(firebaseUser) }.getOrElse {
+            database.userDao().getUserById(firebaseUser.uid) ?: buildOfflineProfile(firebaseUser)
+        }
+    }
 
     suspend fun updateProfile(uid: String, displayName: String?, photoUrl: String?): Result<Unit> =
         withContext(Dispatchers.IO) {
@@ -110,6 +120,21 @@ class AuthRepository @Inject constructor(
         val firebaseUser = auth.currentUser
             ?: throw AuthFailure("Sign-in did not complete. Please try again.")
         return sync(firebaseUser, username)
+    }
+
+    /** Enough identity to render Home when the profile document cannot be read. */
+    private suspend fun buildOfflineProfile(firebaseUser: FirebaseUser): User {
+        val now = System.currentTimeMillis()
+        return User(
+            uid = firebaseUser.uid,
+            email = firebaseUser.email.orEmpty(),
+            username = firebaseUser.email?.substringBefore('@').orEmpty(),
+            displayName = firebaseUser.displayName,
+            photoUrl = firebaseUser.photoUrl?.toString(),
+            isAdmin = false,
+            createdAt = now,
+            lastSyncTime = now
+        ).also { database.userDao().insertUser(it) }
     }
 
     /** Reads the profile, creates it on first sign-in, and mirrors it into Room. */

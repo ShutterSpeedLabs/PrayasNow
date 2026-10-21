@@ -1,21 +1,27 @@
 package com.example.prayasnow.repository
 
+import androidx.room.withTransaction
 import com.example.prayasnow.data.AnswerEntry
+import com.example.prayasnow.data.AppDatabase
 import com.example.prayasnow.data.AttemptState
+import com.example.prayasnow.data.CachedAttempt
+import com.example.prayasnow.data.CachedResume
+import com.example.prayasnow.data.OfflineJson
 import com.example.prayasnow.data.QuizAttempt
 import com.example.prayasnow.data.QuizResume
 import com.example.prayasnow.data.UserQuizStats
+import com.example.prayasnow.data.toStorage
+import com.example.prayasnow.sync.OutboxSync
 import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
-import com.google.firebase.firestore.SetOptions
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
-
 /**
  * The only place per-user quiz data is read or written.
  *
@@ -26,30 +32,45 @@ import kotlinx.coroutines.withContext
  * Both hang off the signing-in user's own document, so a user can only reach their own
  * data and listing them needs no composite index.
  *
- * Documents are parsed field by field instead of with `toObject`, because a Kotlin data
- * class with non-null defaults deserializes missing fields to nulls silently.
+ * Reads are mirror-first: whatever Firestore returns is copied into Room, and whenever
+ * it cannot be reached the copy is served instead. Writes go to Room and the outbox
+ * first, then [OutboxSync] delivers them; a user can therefore answer, finish and review
+ * a quiz with no connection, and the result screen never races the network.
  */
 @Singleton
 class UserProgressRepository @Inject constructor(
-    private val firestore: FirebaseFirestore
+    private val firestore: FirebaseFirestore,
+    private val database: AppDatabase,
+    private val outbox: OutboxSync
 ) {
-    /**
-     * Progress docs we have already confirmed to exist this session. Lets an answer save
-     * be a single `update` instead of an existence read plus a write. Entries are only
-     * ever added, never removed, because these documents are not deleted while running.
-     */
-    private val knownProgressDocs: MutableSet<String> =
-        java.util.concurrent.ConcurrentHashMap.newKeySet()
+    private val userCache get() = database.userCacheDao()
+
+    /** Serialises the read-modify-write on the local resume row. */
+    private val localWriteLock = Mutex()
 
     suspend fun loadResume(uid: String, quizId: String): QuizResume? = io {
-        val doc = progressCollection(uid).document(quizId).get().await()
-        if (!doc.exists()) null else doc.toResume(quizId).also { knownProgressDocs.add(cacheKey(uid, quizId)) }
+        val cached = userCache.resume(uid, quizId)
+            ?.let { OfflineJson.decodeResume(it.payloadJson) }
+
+        val remote = runCatching {
+            val snapshot = progressCollection(uid).document(quizId).get().await()
+            if (snapshot.exists()) snapshot.toResume(quizId) else null
+        }.getOrNull()
+
+        when {
+            remote == null -> cached
+            cached == null || remote.updatedAtMs >= cached.updatedAtMs -> {
+                userCache.upsertResume(remote.toCacheRow(uid))
+                remote
+            }
+            else -> cached
+        }
     }.getOrNull()
 
     /**
-     * Records one answer. Once the progress doc exists this is a single field-path
-     * `update`, so answering question B can no longer clobber question A's entry the way
-     * the previous whole-map read-modify-write did.
+     * Records one answer locally and queues it for Firestore. The whole resume snapshot
+     * is rewritten, so answer B can never clobber answer A the way a partial remote
+     * update could when the two writes raced.
      */
     suspend fun recordAnswer(
         uid: String,
@@ -60,97 +81,94 @@ class UserProgressRepository @Inject constructor(
         answer: AnswerEntry,
         nextQuestionIndex: Int
     ): Result<Unit> = io {
-        val ref = progressCollection(uid).document(quizId)
-        val now = System.currentTimeMillis()
-        val scalars = mapOf(
-            "quizId" to quizId,
-            "quizVersion" to quizVersion,
-            "totalQuestions" to totalQuestions,
-            "maxScore" to maxScore,
-            "nextQuestionIndex" to nextQuestionIndex,
-            "state" to AttemptState.IN_PROGRESS.name,
-            "updatedAtMs" to now
-        )
+        localWriteLock.withLock {
+            val existing = userCache.resume(uid, quizId)
+                ?.let { OfflineJson.decodeResume(it.payloadJson) }
+            // A late write from the previous run must not resurrect a submitted quiz.
+            if (existing?.state == AttemptState.SUBMITTED) return@withLock
 
-        if (knownProgressDocs.contains(cacheKey(uid, quizId))) {
-            // Keys are interpreted as field paths, so "answers.<questionId>" touches only
-            // that one entry. Admin-generated question ids contain no dots.
-            ref.update(
-                scalars + mapOf("answers.${answer.questionId}" to answer.toStorage())
-            ).await()
-        } else {
-            ref.set(
-                scalars + mapOf(
-                    "startedAtMs" to now,
-                    KEY_ANSWERS to mapOf(answer.questionId to answer.toStorage())
-                ),
-                SetOptions.merge()
-            ).await()
-            knownProgressDocs.add(cacheKey(uid, quizId))
+            val now = System.currentTimeMillis()
+            val resume = QuizResume(
+                quizId = quizId,
+                quizVersion = quizVersion,
+                totalQuestions = totalQuestions,
+                maxScore = maxScore,
+                answers = existing?.answers.orEmpty() + (answer.questionId to answer),
+                nextQuestionIndex = nextQuestionIndex,
+                state = AttemptState.IN_PROGRESS,
+                startedAtMs = existing?.startedAtMs ?: now,
+                updatedAtMs = now
+            )
+            database.withTransaction {
+                userCache.upsertResume(resume.toCacheRow(uid))
+                outbox.enqueueProgress(uid, resume)
+            }
         }
+        outbox.schedule()
     }
 
-    /** Writes the finished attempt, then marks the resume doc submitted. */
+    /** Writes the finished attempt locally, then queues both the attempt and its state. */
     suspend fun submitAttempt(uid: String, attempt: QuizAttempt): Result<Unit> = io {
-        attemptsCollection(uid).document(attempt.attemptId).set(attempt.toStorage()).await()
-        progressCollection(uid).document(attempt.quizId).set(
-            mapOf(
-                "state" to AttemptState.SUBMITTED.name,
-                "submittedAtMs" to attempt.submittedAtMs,
-                "updatedAtMs" to attempt.submittedAtMs,
-                "totalQuestions" to attempt.totalQuestions,
-                "maxScore" to attempt.maxScore,
-                "quizVersion" to attempt.quizVersion
-            ),
-            SetOptions.merge()
-        ).await()
+        localWriteLock.withLock {
+            val previous = userCache.resume(uid, attempt.quizId)
+                ?.let { OfflineJson.decodeResume(it.payloadJson) }
+            val submitted = QuizResume(
+                quizId = attempt.quizId,
+                quizVersion = attempt.quizVersion,
+                totalQuestions = attempt.totalQuestions,
+                maxScore = attempt.maxScore,
+                answers = previous?.answers.orEmpty(),
+                nextQuestionIndex = 0,
+                state = AttemptState.SUBMITTED,
+                startedAtMs = attempt.startedAtMs,
+                updatedAtMs = attempt.submittedAtMs
+            )
+            database.withTransaction {
+                userCache.upsertAttempt(attempt.toCacheRow(uid))
+                userCache.upsertResume(submitted.toCacheRow(uid))
+                outbox.enqueueAttempt(uid, attempt)
+                outbox.enqueueProgress(uid, submitted)
+            }
+        }
+        outbox.schedule()
     }
 
     /**
-     * Every attempt for a user, newest first. Callers that need per-quiz best/last
-     * should use this and group in memory rather than issuing one query per quiz.
+     * Every attempt for a user, newest first. Uses the mirror after refreshing it, so a
+     * just-submitted attempt and a full offline history both render.
      */
     suspend fun allAttempts(uid: String): List<QuizAttempt> = io {
-        attemptsCollection(uid)
-            .orderBy("submittedAtMs", Query.Direction.DESCENDING)
-            .get()
-            .await()
-            .documents
-            .mapNotNull { it.toAttempt() }
+        refreshAttempts(uid)
+        userCache.attempts(uid).mapNotNull { it.toModel() }
     }.getOrElse { emptyList() }
 
     suspend fun recentAttempts(uid: String, limit: Int = 20): List<QuizAttempt> = io {
-        attemptsCollection(uid)
-            .orderBy("submittedAtMs", Query.Direction.DESCENDING)
-            .limit(limit.toLong())
-            .get()
-            .await()
-            .documents
-            .mapNotNull { it.toAttempt() }
+        refreshAttempts(uid)
+        userCache.recentAttempts(uid, limit).mapNotNull { it.toModel() }
     }.getOrElse { emptyList() }
 
     /** The most recent submission for a quiz — what the result screen renders. */
     suspend fun latestAttempt(uid: String, quizId: String): QuizAttempt? = io {
-        attemptsCollection(uid)
-            .whereEqualTo("quizId", quizId)
-            .orderBy("submittedAtMs", Query.Direction.DESCENDING)
-            .limit(1)
-            .get()
-            .await()
-            .documents
-            .firstOrNull()
-            ?.toAttempt()
+        userCache.latestAttempt(uid, quizId)?.toModel() ?: run {
+            val remote = attemptsCollection(uid)
+                .whereEqualTo("quizId", quizId)
+                .orderBy("submittedAtMs", Query.Direction.DESCENDING)
+                .limit(1)
+                .get()
+                .await()
+                .documents
+                .firstOrNull()
+                ?.toAttempt()
+            remote?.also { userCache.upsertAttempt(it.toCacheRow(uid)) }
+        }
     }.getOrNull()
 
-    suspend fun bestPercent(uid: String, quizId: String): Int? = io {
-        attemptsCollection(uid).whereEqualTo("quizId", quizId).get().await()
-            .documents.mapNotNull { it.toAttempt() }
-            .maxByOrNull { it.percent }?.percent
-    }.getOrNull()
+    suspend fun bestPercent(uid: String, quizId: String): Int? =
+        allAttempts(uid).filter { it.quizId == quizId }.maxOfOrNull { it.percent }
 
     /** Everything Home and Profile show as "stats", derived from real attempts. */
     suspend fun stats(uid: String, availableQuizzes: Int): UserQuizStats = io {
-        val attempts = attemptsCollection(uid).get().await().documents.mapNotNull { it.toAttempt() }
+        val attempts = allAttempts(uid)
         UserQuizStats(
             attemptedQuizzes = attempts.map { it.quizId }.toSet().size,
             completedQuizzes = attempts.size,
@@ -161,32 +179,59 @@ class UserProgressRepository @Inject constructor(
     }.getOrElse { UserQuizStats(availableQuizzes = availableQuizzes) }
 
     /**
-     * Removes the resumable doc so a retry starts with an empty answer map. Without this,
-     * field-path updates would merge new answers into the previous submitted run's answers.
+     * Removes the resumable state so a retry starts with an empty answer map. Queued as
+     * a delete rather than an overwrite: merging a fresh run into a submitted run would
+     * bring the old answers back.
      */
     suspend fun resetResume(uid: String, quizId: String): Result<Unit> = io {
-        progressCollection(uid).document(quizId).delete().await()
-        knownProgressDocs.remove(cacheKey(uid, quizId))
+        localWriteLock.withLock {
+            database.withTransaction {
+                userCache.deleteResume(uid, quizId)
+                outbox.enqueueReset(uid, quizId)
+            }
+        }
+        outbox.schedule()
     }
 
-    /** Wipes the cached existence set when the user changes, so a new uid re-reads. */
-    fun onUserChanged() = knownProgressDocs.clear()
+    /** Copies Firestore's attempt history into the mirror; leaves unsynced local rows. */
+    private suspend fun refreshAttempts(uid: String) {
+        val remote = runCatching {
+            attemptsCollection(uid)
+                .orderBy("submittedAtMs", Query.Direction.DESCENDING)
+                .get()
+                .await()
+                .documents
+                .mapNotNull { it.toAttempt() }
+        }.getOrNull() ?: return
+        if (remote.isNotEmpty()) {
+            userCache.upsertAttempts(remote.map { it.toCacheRow(uid) })
+        }
+    }
 
     private fun progressCollection(uid: String) =
-        firestore.collection("users").document(uid).collection(KEY_PROGRESS)
+        firestore.collection("users").document(uid).collection("progress")
 
     private fun attemptsCollection(uid: String) =
-        firestore.collection("users").document(uid).collection(KEY_ATTEMPTS)
+        firestore.collection("users").document(uid).collection("attempts")
 
-    private fun cacheKey(uid: String, quizId: String) = "$uid/$quizId"
-
-    private fun AnswerEntry.toStorage() = mapOf(
-        "questionId" to questionId,
-        "selectedIndex" to selectedIndex,
-        "selectedText" to selectedText,
-        "answeredAtMs" to answeredAtMs,
-        "timeSpentMs" to timeSpentMs
+    private fun QuizResume.toCacheRow(uid: String) = CachedResume(
+        uid = uid,
+        quizId = quizId,
+        payloadJson = OfflineJson.encodeResume(this),
+        updatedAtMs = updatedAtMs
     )
+
+    private fun QuizAttempt.toCacheRow(uid: String) = CachedAttempt(
+        attemptId = attemptId,
+        uid = uid,
+        quizId = quizId,
+        submittedAtMs = submittedAtMs,
+        payloadJson = OfflineJson.encodeAttempt(this)
+    )
+
+    private fun CachedAttempt.toModel(): QuizAttempt? = runCatching {
+        OfflineJson.decodeAttempt(payloadJson)
+    }.getOrNull()
 
     @Suppress("UNCHECKED_CAST")
     private fun DocumentSnapshot.toResume(quizId: String): QuizResume {
@@ -236,22 +281,6 @@ class UserProgressRepository @Inject constructor(
         )
     }
 
-    private fun QuizAttempt.toStorage() = mapOf(
-        "attemptId" to attemptId,
-        "quizId" to quizId,
-        "quizTitle" to quizTitle,
-        "subjectId" to subjectId,
-        "quizVersion" to quizVersion,
-        "totalQuestions" to totalQuestions,
-        "correctCount" to correctCount,
-        "score" to score,
-        "maxScore" to maxScore,
-        "selections" to selections,
-        "timeSpentSeconds" to timeSpentSeconds,
-        "startedAtMs" to startedAtMs,
-        "submittedAtMs" to submittedAtMs
-    )
-
     /** Consecutive calendar days with a submission; a gap older than yesterday resets it. */
     private fun streakDays(submittedAtMs: List<Long>): Int {
         if (submittedAtMs.isEmpty()) return 0
@@ -276,8 +305,6 @@ class UserProgressRepository @Inject constructor(
         withContext(Dispatchers.IO) { runCatching { block() } }
 
     private companion object {
-        const val KEY_PROGRESS = "progress"
-        const val KEY_ATTEMPTS = "attempts"
         const val KEY_ANSWERS = "answers"
         const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000
     }

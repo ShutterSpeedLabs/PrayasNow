@@ -87,6 +87,9 @@ dependencies {
     
     // Navigation
     implementation(libs.androidx.navigation.compose)
+
+    // Background sync of offline quiz data
+    implementation(libs.androidx.work.runtime.ktx)
     
     // ViewModel
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0")

@@ -1,8 +1,13 @@
 package com.example.prayasnow.repository
 
+import androidx.room.withTransaction
 import com.example.prayasnow.data.AppDatabase
+import com.example.prayasnow.data.CachedQuiz
+import com.example.prayasnow.data.CachedSubject
+import com.example.prayasnow.data.FirebaseSubject
 import com.example.prayasnow.data.Quiz
 import com.example.prayasnow.data.QuizListing
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import javax.inject.Inject
@@ -76,59 +81,137 @@ class QuizRepository @Inject constructor(
 
     /** Titles of the published quizzes in a subject — what the browse screen lists. */
     suspend fun getQuizzesForSubject(subjectId: String): List<QuizListing> = withContext(Dispatchers.IO) {
-        quizzes
-            .whereEqualTo("subjectId", subjectId)
-            .whereEqualTo("isActive", true)
-            .whereEqualTo("isPublished", true)
-            .get()
-            .await()
-            .documents
-            .mapNotNull { document ->
-                val title = document.getString("title") ?: return@mapNotNull null
-                @Suppress("UNCHECKED_CAST")
-                val declaredCount = (document.data?.get("questionIds") as? List<*>)?.size
-                QuizListing(
-                    quizId = document.id,
-                    title = title,
-                    difficulty = document.getString("difficulty") ?: "MEDIUM",
+        val rows = runCatching {
+            quizzes
+                .whereEqualTo("subjectId", subjectId)
+                .whereEqualTo("isActive", true)
+                .whereEqualTo("isPublished", true)
+                .get()
+                .await()
+                .documents
+                .mapNotNull { document ->
+                    val title = document.getString("title") ?: return@mapNotNull null
+                    @Suppress("UNCHECKED_CAST")
+                    val declaredCount = (document.data?.get("questionIds") as? List<*>)?.size
                     // The parent's questionIds array is maintained by question saves;
                     // totalQuestions is a legacy field that can drift.
-                    totalQuestions = declaredCount
-                        ?: document.getLong("totalQuestions")?.toInt()
-                        ?: 0
-                )
-            }
+                    CachedQuiz(
+                        quizId = document.id,
+                        subjectId = subjectId,
+                        title = title,
+                        difficulty = document.getString("difficulty") ?: "MEDIUM",
+                        totalQuestions = declaredCount
+                            ?: document.getLong("totalQuestions")?.toInt()
+                            ?: 0,
+                        timeLimitMinutes = document.getLong("timeLimit")?.toInt()
+                            ?.coerceAtLeast(0) ?: 0
+                    )
+                }
+        }.getOrNull()
+
+        val dao = database.contentCacheDao()
+        if (rows == null) {
+            // Offline: the last successful browse of this subject.
+            return@withContext dao.quizzesForSubject(subjectId).map { it.toListing() }
+        }
+        database.withTransaction {
+            dao.clearQuizzesForSubject(subjectId)
+            if (rows.isNotEmpty()) dao.upsertQuizzes(rows)
+        }
+        rows.map { it.toListing() }
     }
 
-    suspend fun getAvailableSubjects(): List<String> = withContext(Dispatchers.IO) {
-        subjects
-            .whereEqualTo("isActive", true)
-            .orderBy("sortOrder", Query.Direction.ASCENDING)
-            .get()
-            .await()
-            .documents
-            .mapNotNull { it.id }
+    /** Active subjects for the home screen, cached so it opens without a network. */
+    suspend fun getActiveSubjects(): List<FirebaseSubject> = withContext(Dispatchers.IO) {
+        val remote = runCatching {
+            subjects
+                .whereEqualTo("isActive", true)
+                .orderBy("sortOrder", Query.Direction.ASCENDING)
+                .get()
+                .await()
+                .documents
+                .mapNotNull { it.toSubject() }
+        }.getOrNull()
+
+        val dao = database.contentCacheDao()
+        if (remote == null) return@withContext dao.subjects().map { it.toModel() }
+        database.withTransaction {
+            dao.clearSubjects()
+            if (remote.isNotEmpty()) dao.upsertSubjects(remote.map { it.toCacheRow() })
+        }
+        remote
     }
 
     suspend fun countPublishedQuizzes(): Int = withContext(Dispatchers.IO) {
-        quizzes.whereEqualTo("isActive", true).whereEqualTo("isPublished", true).get().await().count()
+        runCatching {
+            quizzes.whereEqualTo("isActive", true).whereEqualTo("isPublished", true)
+                .get().await().count()
+        }.getOrNull() ?: database.contentCacheDao().quizCount()
     }
 
     /**
      * Title, subject and time limit for a quiz. Used for attempt history (questions do
-     * not store their quiz title) and for the taking screen's timer. Returns null when
-     * the document cannot be read, so taking a quiz never fails because of this lookup.
+     * not store their quiz title) and for the taking screen's timer. Falls back to the
+     * cached listing, and null is still non-fatal for the taking screen.
      */
     suspend fun getQuizMeta(quizId: String): QuizMeta? = withContext(Dispatchers.IO) {
-        val document = runCatching { quizzes.document(quizId).get().await() }
-            .getOrNull()
-            ?: return@withContext null
-        if (!document.exists()) return@withContext null
-        QuizMeta(
-            quizId = document.id,
-            title = document.getString("title") ?: document.id,
-            subjectId = document.getString("subjectId").orEmpty(),
-            timeLimitMinutes = document.getLong("timeLimit")?.toInt()?.coerceAtLeast(0) ?: 0
+        val document = runCatching { quizzes.document(quizId).get().await() }.getOrNull()
+        if (document != null && document.exists()) {
+            val meta = QuizMeta(
+                quizId = document.id,
+                title = document.getString("title") ?: document.id,
+                subjectId = document.getString("subjectId").orEmpty(),
+                timeLimitMinutes = document.getLong("timeLimit")?.toInt()?.coerceAtLeast(0) ?: 0
+            )
+            database.contentCacheDao().updateQuizMeta(quizId, meta.title, meta.timeLimitMinutes)
+            return@withContext meta
+        }
+        database.contentCacheDao().quiz(quizId)?.let {
+            QuizMeta(
+                quizId = it.quizId,
+                title = it.title,
+                subjectId = it.subjectId,
+                timeLimitMinutes = it.timeLimitMinutes
+            )
+        }
+    }
+
+    private fun CachedQuiz.toListing() = QuizListing(
+        quizId = quizId,
+        title = title,
+        difficulty = difficulty,
+        totalQuestions = totalQuestions
+    )
+
+    private fun CachedSubject.toModel() = FirebaseSubject(
+        id = id,
+        name = name,
+        description = description,
+        iconName = iconName,
+        color = color,
+        sortOrder = sortOrder
+    )
+
+    private fun FirebaseSubject.toCacheRow() = CachedSubject(
+        id = id,
+        name = name,
+        description = description,
+        iconName = iconName,
+        color = color,
+        sortOrder = sortOrder
+    )
+
+    private fun DocumentSnapshot.toSubject(): FirebaseSubject? {
+        val name = getString("name") ?: return null
+        return FirebaseSubject(
+            id = id,
+            name = name,
+            description = getString("description").orEmpty(),
+            iconName = getString("iconName").orEmpty(),
+            color = getString("color") ?: "#4CAF50",
+            quizCount = getLong("quizCount")?.toInt() ?: 0,
+            isActive = getBoolean("isActive") ?: true,
+            sortOrder = getLong("sortOrder")?.toInt() ?: 0
         )
     }
 

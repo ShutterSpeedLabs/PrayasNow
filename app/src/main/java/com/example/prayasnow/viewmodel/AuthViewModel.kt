@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.prayasnow.data.User
 import com.example.prayasnow.repository.AuthRepository
+import com.example.prayasnow.sync.OutboxSync
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +25,8 @@ data class AuthState(
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val outboxSync: OutboxSync
 ) : ViewModel() {
 
     private val _authState = MutableStateFlow(AuthState())
@@ -91,7 +93,11 @@ class AuthViewModel @Inject constructor(
         _authState.update { it.copy(isLoading = true, error = null, notice = null) }
         viewModelScope.launch {
             call()
-                .onSuccess { user -> _authState.update { it.copy(isLoading = false, user = user) } }
+                .onSuccess { user ->
+                    _authState.update { it.copy(isLoading = false, user = user) }
+                    // Writes queued before this session belong to this user now.
+                    outboxSync.schedule()
+                }
                 .onFailure { e ->
                     _authState.update { it.copy(isLoading = false, error = e.message) }
                 }

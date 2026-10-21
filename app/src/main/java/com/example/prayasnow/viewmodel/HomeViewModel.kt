@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.prayasnow.data.FirebaseSubject
 import com.example.prayasnow.data.QuizAttempt
 import com.example.prayasnow.data.UserQuizStats
-import com.example.prayasnow.repository.FirebaseQuizDataRepository
 import com.example.prayasnow.repository.QuizRepository
 import com.example.prayasnow.repository.UserProgressRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,7 +29,6 @@ data class HomeUiState(
  */
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val quizDataRepository: FirebaseQuizDataRepository,
     private val quizRepository: QuizRepository,
     private val progressRepository: UserProgressRepository
 ) : ViewModel() {
@@ -45,7 +43,7 @@ class HomeViewModel @Inject constructor(
         }
         _uiState.update { HomeUiState(isLoading = true) }
         viewModelScope.launch {
-            val subjectsResult = runCatching { quizDataRepository.getSubjects() }
+            val subjectsResult = runCatching { quizRepository.getActiveSubjects() }
             val availableResult = runCatching { quizRepository.countPublishedQuizzes() }
 
             val subjects = subjectsResult.getOrElse { emptyList() }

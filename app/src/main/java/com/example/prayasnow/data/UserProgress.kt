@@ -82,3 +82,44 @@ data class UserQuizStats(
     val averagePercent: Int = 0,
     val streakDays: Int = 0
 )
+
+/**
+ * Firestore wire format. Shared by the direct write path and the offline outbox so both
+ * produce byte-identical documents, and both keep numeric fields as numbers rather than
+ * JSON-fluent doubles.
+ */
+internal fun AnswerEntry.toStorage(): Map<String, Any> = mapOf(
+    "questionId" to questionId,
+    "selectedIndex" to selectedIndex,
+    "selectedText" to selectedText,
+    "answeredAtMs" to answeredAtMs,
+    "timeSpentMs" to timeSpentMs
+)
+
+internal fun QuizResume.toStorage(): Map<String, Any> = mapOf(
+    "quizId" to quizId,
+    "quizVersion" to quizVersion,
+    "totalQuestions" to totalQuestions,
+    "maxScore" to maxScore,
+    "answers" to answers.mapValues { (_, answer) -> answer.toStorage() },
+    "nextQuestionIndex" to nextQuestionIndex,
+    "state" to state.name,
+    "startedAtMs" to startedAtMs,
+    "updatedAtMs" to updatedAtMs
+)
+
+internal fun QuizAttempt.toStorage(): Map<String, Any> = mapOf(
+    "attemptId" to attemptId,
+    "quizId" to quizId,
+    "quizTitle" to quizTitle,
+    "subjectId" to subjectId,
+    "quizVersion" to quizVersion,
+    "totalQuestions" to totalQuestions,
+    "correctCount" to correctCount,
+    "score" to score,
+    "maxScore" to maxScore,
+    "selections" to selections,
+    "timeSpentSeconds" to timeSpentSeconds,
+    "startedAtMs" to startedAtMs,
+    "submittedAtMs" to submittedAtMs
+)

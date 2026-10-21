@@ -124,7 +124,12 @@ fun AppNavigation() {
             QuizTakingScreen(
                 quizId = quizId,
                 onBack = { navController.navigateUp() },
-                onCompleted = { navController.navigate(Route.quizResult(quizId)) }
+                onCompleted = {
+                    navController.navigate(Route.quizResult(quizId)) {
+                        // A finished quiz is not something to return to.
+                        popUpTo(Route.QUIZ_TAKING) { inclusive = true }
+                    }
+                }
             )
         }
 
@@ -135,7 +140,12 @@ fun AppNavigation() {
             val quizId = entry.arguments?.getString(Route.ARG_QUIZ).orEmpty()
             QuizResultScreen(
                 quizId = quizId,
-                onRetry = { navController.navigate(Route.takeQuiz(quizId)) },
+                onRetry = {
+                    navController.navigate(Route.takeQuiz(quizId)) {
+                        // Replace the old result instead of stacking a second one.
+                        popUpTo(Route.QUIZ_RESULT) { inclusive = true }
+                    }
+                },
                 onBackHome = {
                     navController.popBackStack(Route.HOME, inclusive = false)
                 }

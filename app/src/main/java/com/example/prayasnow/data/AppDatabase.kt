@@ -1,6 +1,7 @@
 package com.example.prayasnow.data
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -11,18 +12,31 @@ import javax.inject.Singleton
 
 /**
  * Local mirror of the Firestore content the user needs offline, plus their in-flight
- * quiz progress. Firestore stays the source of truth; nothing here is authoritative.
+ * quiz progress and a queue of writes waiting to reach Firestore. Firestore stays the
+ * source of truth; nothing here is authoritative.
  */
 @Database(
-    entities = [User::class, Quiz::class],
-    version = 2,
-    exportSchema = true
+    entities = [
+        User::class,
+        Quiz::class,
+        CachedSubject::class,
+        CachedQuiz::class,
+        CachedResume::class,
+        CachedAttempt::class,
+        OutboxEntry::class
+    ],
+    version = 3,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 2, to = 3)]
 )
 @TypeConverters(Converters::class)
 @Singleton
 abstract class AppDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
     abstract fun quizDao(): QuizDao
+    abstract fun contentCacheDao(): ContentCacheDao
+    abstract fun userCacheDao(): UserCacheDao
+    abstract fun outboxDao(): OutboxDao
 
     companion object {
         private const val DB_NAME = "prayasnow_mirror"
