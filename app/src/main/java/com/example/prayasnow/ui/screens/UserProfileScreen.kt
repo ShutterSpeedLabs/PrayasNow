@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -18,27 +19,15 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import com.example.prayasnow.viewmodel.AuthViewModel
 import com.example.prayasnow.viewmodel.ProfileViewModel
-import kotlinx.coroutines.launch
 import androidx.hilt.navigation.compose.hiltViewModel
-import kotlinx.coroutines.tasks.await
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Assignment
-import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.LibraryBooks
-import androidx.compose.material.icons.filled.Logout
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
-import androidx.compose.material3.AlertDialog
 
 @Composable
 fun StatCard(
@@ -105,7 +94,6 @@ private fun ProfileStatRow(
 @Composable
 fun UserProfileScreen(
     authViewModel: AuthViewModel,
-    onNavigateToLogin: () -> Unit,
     onNavigateToQuiz: () -> Unit,
     onNavigateToAdmin: () -> Unit = {}
 ) {
@@ -113,7 +101,38 @@ fun UserProfileScreen(
     val profileViewModel: ProfileViewModel = hiltViewModel()
     val profileState by profileViewModel.uiState.collectAsState()
 
+    var showNameEditor by rememberSaveable { mutableStateOf(false) }
+    var nameDraft by rememberSaveable { mutableStateOf("") }
+
     LaunchedEffect(authState.user?.uid) { profileViewModel.load() }
+
+    if (showNameEditor) {
+        AlertDialog(
+            onDismissRequest = { showNameEditor = false },
+            title = { Text("Edit name") },
+            text = {
+                OutlinedTextField(
+                    value = nameDraft,
+                    onValueChange = { nameDraft = it },
+                    label = { Text("Display name") },
+                    singleLine = true,
+                    isError = nameDraft.isBlank()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = nameDraft.isNotBlank() && !authState.isLoading,
+                    onClick = {
+                        authViewModel.updateUserProfile(nameDraft.trim())
+                        showNameEditor = false
+                    }
+                ) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNameEditor = false }) { Text("Cancel") }
+            }
+        )
+    }
 
     Box(
         modifier = Modifier
@@ -190,29 +209,6 @@ fun UserProfileScreen(
                                 )
                             }
                         }
-                        
-                        // Camera/Edit Icon
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .size(32.dp)
-                                .background(
-                                    color = MaterialTheme.colorScheme.primary,
-                                    shape = CircleShape
-                                )
-                                .clickable {
-                                    // TODO: Implement photo picker/camera functionality
-                                    println("Avatar edit clicked - implement photo picker")
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.CameraAlt,
-                                contentDescription = "Change Avatar",
-                                tint = Color.White,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
                     }
 
                     Spacer(modifier = Modifier.height(20.dp))
@@ -229,14 +225,15 @@ fun UserProfileScreen(
                         )
                         IconButton(
                             onClick = {
-                                // TODO: Implement name edit functionality
-                                println("Edit name clicked")
+                                nameDraft = authState.user?.displayName.orEmpty()
+                                authViewModel.clearMessages()
+                                showNameEditor = true
                             },
                             modifier = Modifier.size(24.dp)
                         ) {
                             Icon(
                                 Icons.Default.Edit,
-                                contentDescription = "Edit Name",
+                                contentDescription = "Edit name",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -249,13 +246,16 @@ fun UserProfileScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    
-                    // User ID (for debugging/support)
-                    Text(
-                        text = "ID: ${authState.user?.uid?.take(8) ?: "Unknown"}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                    )
+
+                    authState.error?.let { message ->
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                    }
                 }
             }
 

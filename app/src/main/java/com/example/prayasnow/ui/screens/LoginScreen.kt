@@ -25,7 +25,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.navigation.NavController
 import com.example.prayasnow.viewmodel.AuthViewModel
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
@@ -34,7 +33,6 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
-    navController: NavController,
     onNavigateToHome: () -> Unit
 ) {
     val authViewModel: AuthViewModel = hiltViewModel()
@@ -129,7 +127,7 @@ fun LoginScreen(
             coroutineScope.launch {
                 isLoading = true
                 errorMessage = null
-                authViewModel.signUp(email, password, name, name)
+                authViewModel.signUp(email, password, name)
             }
         } else {
             if (email.isBlank() || !email.contains("@")) {

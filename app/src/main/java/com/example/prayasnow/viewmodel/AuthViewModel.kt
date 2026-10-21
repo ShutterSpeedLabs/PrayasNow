@@ -43,12 +43,8 @@ class AuthViewModel @Inject constructor(
 
     fun signIn(email: String, password: String) = handle { authRepository.signIn(email, password) }
 
-    fun signInWithUsernameOrEmail(usernameOrEmail: String, password: String) =
-        if (usernameOrEmail.contains("@")) handle { authRepository.signIn(usernameOrEmail, password) }
-        else handle { authRepository.signInWithUsername(usernameOrEmail, password) }
-
-    fun signUp(email: String, password: String, name: String, username: String) =
-        handle { authRepository.signUp(email, password, name, username) }
+    fun signUp(email: String, password: String, name: String) =
+        handle { authRepository.signUp(email, password, name) }
 
     fun signInWithGoogle(idToken: String) = handle { authRepository.signInWithGoogle(idToken) }
 

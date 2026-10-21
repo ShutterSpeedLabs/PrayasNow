@@ -42,23 +42,14 @@ class AuthRepository @Inject constructor(
         signInAndSync()
     }
 
-    suspend fun signInWithUsername(username: String, password: String): Result<User> {
-        val email = resolveEmailForUsername(username)
-            ?: return Result.failure(AuthFailure("We couldn't find that account."))
-        return signIn(email, password)
-    }
-
-    suspend fun signUp(email: String, password: String, name: String, username: String): Result<User> = runAuth {
-        if (usernameTaken(username)) {
-            throw AuthFailure("That username is already taken.")
-        }
+    suspend fun signUp(email: String, password: String, name: String): Result<User> = runAuth {
         auth.createUserWithEmailAndPassword(email, password).await()
         auth.currentUser?.updateProfile(
             com.google.firebase.auth.UserProfileChangeRequest.Builder()
                 .setDisplayName(name)
                 .build()
         )?.await()
-        signInAndSync(username)
+        signInAndSync()
     }
 
     suspend fun signInWithGoogle(idToken: String): Result<User> = runAuth {
@@ -116,10 +107,10 @@ class AuthRepository @Inject constructor(
             }
         }
 
-    private suspend fun signInAndSync(username: String? = null): User {
+    private suspend fun signInAndSync(): User {
         val firebaseUser = auth.currentUser
             ?: throw AuthFailure("Sign-in did not complete. Please try again.")
-        return sync(firebaseUser, username)
+        return sync(firebaseUser)
     }
 
     /** Enough identity to render Home when the profile document cannot be read. */
@@ -137,8 +128,13 @@ class AuthRepository @Inject constructor(
         ).also { database.userDao().insertUser(it) }
     }
 
-    /** Reads the profile, creates it on first sign-in, and mirrors it into Room. */
-    private suspend fun sync(firebaseUser: FirebaseUser, username: String? = null): User =
+    /**
+     * Reads the profile, creates it on first sign-in, and mirrors it into Room.
+     *
+     * `username` is a display handle, not a login key: `users` documents are readable only
+     * by their owner, so looking an account up by handle would require exposing emails.
+     */
+    private suspend fun sync(firebaseUser: FirebaseUser): User =
         withContext(Dispatchers.IO) {
             val uid = firebaseUser.uid
             val snapshot = users.document(uid).get().await()
@@ -146,8 +142,8 @@ class AuthRepository @Inject constructor(
             val now = System.currentTimeMillis()
 
             val stored = if (snapshot.exists()) snapshot.data.orEmpty() else emptyMap()
-            val resolvedUsername = username
-                ?: stored["username"] as? String
+            val resolvedUsername = stored["username"] as? String
+                ?: firebaseUser.displayName
                 ?: firebaseUser.email?.substringBefore('@').orEmpty()
 
             val profile = User(
@@ -179,19 +175,6 @@ class AuthRepository @Inject constructor(
             database.userDao().insertUser(profile)
             profile
         }
-
-    private suspend fun resolveEmailForUsername(username: String): String? = withContext(Dispatchers.IO) {
-        runCatching {
-            users.whereEqualTo("username", username).get().await()
-                .documents.firstOrNull()?.getString("email")
-        }.getOrNull()
-    }
-
-    private suspend fun usernameTaken(username: String): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            !users.whereEqualTo("username", username).get().await().isEmpty
-        }.getOrDefault(false)
-    }
 
     private suspend fun runAuth(block: suspend () -> User): Result<User> = runCatching {
         withContext(Dispatchers.IO) { block() }

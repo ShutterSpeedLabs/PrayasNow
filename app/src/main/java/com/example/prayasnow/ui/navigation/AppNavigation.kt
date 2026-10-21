@@ -73,7 +73,6 @@ fun AppNavigation() {
     ) {
         composable(Route.LOGIN) {
             LoginScreen(
-                navController = navController,
                 onNavigateToHome = goHome
             )
         }
@@ -92,7 +91,6 @@ fun AppNavigation() {
         composable(Route.PROFILE) {
             UserProfileScreen(
                 authViewModel = authViewModel,
-                onNavigateToLogin = goLogin,
                 onNavigateToQuiz = { navController.popBackStack(Route.HOME, inclusive = false) },
                 onNavigateToAdmin = { navController.navigate(Route.ADMIN) }
             )
