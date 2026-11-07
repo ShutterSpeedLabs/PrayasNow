@@ -3,4 +3,9 @@
     <!-- Matches BackgroundLight in ui/theme/Color.kt so the window behind Compose
          does not flash white while the first frame is drawn. -->
     <color name="window_background">#FFF6FAF4</color>
+
+    <!-- Brand ink and mark. The ink is darker than the theme's primary green so the
+         mint mark keeps its contrast on every launcher, including the light ones. -->
+    <color name="brand_ink">#FF0B4A33</color>
+    <color name="brand_mark">#FFA4F2C8</color>
 </resources>

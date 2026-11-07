@@ -19,14 +19,70 @@ service cloud.firestore {
     }
 
     // ---------------- Admin registry ----------------
+    // Reading one's own entry is what tells the app to show the admin panel.
     match /admins/{uid} {
-      allow read: if isAdmin();
+      allow read: if isSelf(uid) || isAdmin();
       allow write: if false; // create in the Firebase console or with the Admin SDK
     }
 
-    // ---------------- Content: readable by signed-in users, admin-writable ----------------
-    // Practice-first grading means the answer text inside questions/{id} is readable by
-    // any signed-in user. Restricting it further needs server-side grading.
+    // ---------------- Content catalogue: readable by members, admin-writable -------
+    // The catalogue is the app's product, not a secret: practice-first grading happens
+    // on the device, so the answer index has to reach the client anyway. Reads stay
+    // member-only because the app has no anonymous mode.
+    match /exams/{examId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /tests/{testId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /questions/{questionId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // ---------------- Leaderboard ----------------
+    // Written only by the Cloud Function that recomputes it from a user's own attempts.
+    // Clients read and never write: if a user could write their own score, the board would
+    // rank people by how well they can forge a document, which is worse than no board.
+    //
+    // `leaderboard/{examId}/entries/{uid}`                     all-time best per exam
+    // `weeklyLeaderboard/{weekKey}/exams/{examId}/entries/{uid}`  the same, reset weekly
+    match /leaderboard/{examId}/entries/{uid} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /weeklyLeaderboard/{weekKey}/exams/{examId}/entries/{uid} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // ---------------- Question reports ----------------
+    // Any member may flag a question, but only as themselves and only into OPEN. Moving a
+    // report out of OPEN is an admin act, which is what makes the review step mean
+    // something rather than being a button any reporter can press on their own flag.
+    match /questionReports/{reportId} {
+      allow read: if isSelf(resource.data.uid) || isAdmin();
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'OPEN'
+        && request.resource.data.questionId is string
+        && request.resource.data.testId is string
+        && request.resource.data.reason in
+             ['WRONG_ANSWER', 'BAD_REFERENCE', 'LANGUAGE', 'OUT_OF_SCOPE']
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() <= 2000;
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // ---------------- Legacy collections ----------------
+    // Paths the pre-remediation client used. Reads stay open so no old install
+    // hard-fails; writes are admin-only, and nothing in the current app writes them.
     match /subjects/{subjectId} {
       allow read: if isSignedIn();
       allow write: if isAdmin();
@@ -37,13 +93,6 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    match /questions/{questionId} {
-      allow read: if isSignedIn();
-      allow write: if isAdmin();
-    }
-
-    // Legacy path the old client read from; kept readable so no install hard-fails,
-    // and still admin-only for writes.
     match /quizzes/{quizId}/questions/{questionId} {
       allow read: if isSignedIn();
       allow write: if isAdmin();
@@ -54,53 +103,81 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // ---------------- User profile: self-writable, field-restricted ----------------
+    // ---------------- User data ----------------
     match /users/{userId} {
       allow read: if isSelf(userId) || isAdmin();
       allow create: if isSelf(userId)
         && request.resource.data.keys().hasOnly(
-             ['uid', 'email', 'username', 'displayName', 'photoUrl', 'createdAt', 'updatedAt'])
+             ['uid', 'email', 'username', 'displayName', 'photoUrl', 'alias', 'createdAt', 'updatedAt'])
         && request.resource.data.uid == userId;
       // Only the keys actually being written are checked. Checking the whole resulting
       // document instead would block a profile edit on any legacy field, such as the
       // `role` left over on documents created before this change.
       allow update: if isSelf(userId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
-             ['username', 'displayName', 'photoUrl', 'updatedAt', 'email',
+             ['username', 'displayName', 'photoUrl', 'alias', 'updatedAt', 'email',
               'uid', 'createdAt', 'role', 'isAdmin', 'isActive', 'lastSyncTime'])
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(
              ['role', 'isAdmin', 'uid', 'createdAt']);
-      allow delete: if false;
+      // Play requires in-app account deletion, and deleteAccount() walks this document
+      // last after its subcollections are gone.
+      allow delete: if isSelf(userId);
 
       // Resumable progress: owner-only. The whole doc is rewritten by merge/set, so
       // create and update are both needed.
-      match /progress/{quizId} {
-        allow read, create, update: if isSelf(userId);
+      match /sessions/{testId} {
+        allow read: if isSelf(userId);
+        allow create, update: if isSelf(userId)
+          && request.resource.data.testId is string
+          && request.resource.data.startedAtMs is number
+          && request.resource.data.updatedAtMs is number;
         allow delete: if isSelf(userId);
       }
 
-      // Attempts are append-only. Once written they can never be edited or removed,
-      // which is what makes best-score and leaderboard data trustworthy.
+      // Attempts are write-once: a submitted score can never be edited. Deleting is
+      // allowed because it is the owner's own history and account deletion needs it.
       match /attempts/{attemptId} {
         allow read: if isSelf(userId);
         allow create: if isSelf(userId)
-          && request.resource.data.score is int
-          && request.resource.data.score >= 0
-          && request.resource.data.score <= request.resource.data.maxScore
-          && request.resource.data.maxScore is int
-          && request.resource.data.maxScore > 0;
-        allow update, delete: if false;
+          && request.resource.data.testId is string
+          && request.resource.data.submittedAtMs is number
+          && request.resource.data.scoreHundredths is int
+          && request.resource.data.maxScoreHundredths is int
+          && request.resource.data.scoreHundredths <= request.resource.data.maxScoreHundredths
+          && request.resource.data.scoreHundredths
+               + request.resource.data.maxScoreHundredths >= 0;
+        allow update: if false;
+        allow delete: if isSelf(userId);
+      }
+
+      // Saved questions are revision snapshots the owner may add to or remove freely.
+      match /bookmarks/{questionId} {
+        allow read: if isSelf(userId);
+        allow create, update: if isSelf(userId)
+          && request.resource.data.questionId is string
+          && request.resource.data.text is string
+          && request.resource.data.options is list;
+        allow delete: if isSelf(userId);
       }
 
       // Paths written by the pre-remediation client, kept readable so old installs can
-      // still see their history. No new writes are permitted to them.
+      // still see their history. New writes are refused, but the owner can still delete
+      // these documents: `write` covers delete, and an account deletion that could not
+      // erase them would leave data behind after the profile and auth user are gone.
+      match /progress/{quizId} {
+        allow read: if isSelf(userId);
+        allow create, update: if false;
+        allow delete: if isSelf(userId);
+      }
       match /quiz_progress/{quizId} {
         allow read: if isSelf(userId);
-        allow write: if false;
+        allow create, update: if false;
+        allow delete: if isSelf(userId);
       }
       match /quiz_attempts/{attemptId} {
         allow read: if isSelf(userId);
-        allow write: if false;
+        allow create, update: if false;
+        allow delete: if isSelf(userId);
       }
     }
 

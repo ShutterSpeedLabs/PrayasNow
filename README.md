@@ -1,29 +1,38 @@
 # PrayasNow
 
-PrayasNow is an offline-first Android quiz app for practising NCERT-style
-multiple-choice questions. Students sign in, browse subjects and published quizzes,
-answer one question at a time with immediate feedback, resume an interrupted quiz, and
-review a scored result. Admins author subjects, quizzes and questions from inside the
-app.
+PrayasNow is an offline-first Android test-series and quiz app for objective questions
+from Class 6 up to civil-services preparation. Students sign in, pick an exam, take a
+test in exam mode or practice mode, resume an interrupted run, review a scored result
+with section and topic analysis and worked solutions, save questions for revision, and
+track their history. Admins author exams, tests and questions from inside the app, or
+import a whole content pack as JSON.
 
-The project is a working reference app, not a store-ready product: the application id is
-still the placeholder `com.example.prayasnow`, so a release needs a new id and a matching
-Firebase app.
+Every question is multiple choice. The app is free and shows no advertising.
 
 ## Features
 
-- Email/password and Google sign-in, password reset, and session restore that works
-  without a network.
-- Subject list, published quiz list, and per-quiz best and last score.
-- One-question-at-a-time flow with optional time limit, immediate correct/incorrect
-  feedback, explanations, and resume after leaving.
-- Automatic submit when the timer runs out, then a result screen with points, correct
-  count, time spent and a full answer review. Retrying starts clean.
-- Home and Profile statistics derived from real attempt history.
-- Admin panel for subjects, quizzes and questions, including soft deactivation.
+- Email/password and Google sign-in, password reset, and session restore that works with
+  no network.
+- Exam → test → question catalogue covering school grades and competitive exams, grouped
+  and searchable, with per-test best score and attempt count.
+- **Exam mode**: countdown, question palette, mark for review, no feedback until submit,
+  and negative marking applied on submit.
+- **Practice mode**: instant correct/incorrect feedback with the explanation, answers can
+  be changed, no penalty.
+- Resumable sessions: leaving mid-test keeps every answer, and the test detail screen
+  offers Resume or Start over.
+- Result screen with score ring, correct/incorrect/unattempted counts, section
+  performance, weakest-to-strongest topic analysis, and full solutions with saved-question
+  toggles.
+- History, saved questions, profile statistics, in-app privacy policy, and in-app account
+  deletion that clears the account and all of its data.
+- Admin panel: author exams, tests and questions, publish the starter bank, import a JSON
+  content pack, soft-delete content.
 - Firestore as the source of truth, a Room mirror for offline content and history, and a
   WorkManager outbox that replays local writes when connectivity returns.
-- Material 3 light/dark themes, edge-to-edge layout, and externalized UI strings.
+- Material 3 light/dark themes, edge-to-edge layout, and every student-facing UI string
+  externalized. Hindi content fields are carried through the model and cache, so a locale
+  switch is a display change rather than a data migration.
 
 ## Architecture
 
@@ -33,110 +42,112 @@ Compose screens
 ViewModels (Hilt)
      │
 Repositories
-  ├── AuthRepository ............ Firebase Auth + users/{uid}, admins/{uid}
-  ├── QuizRepository ............ content reads + Room content cache
-  ├── FirebaseQuizDataRepository  admin writes (batched)
-  └── UserProgressRepository .... progress/attempt reads and writes
+  ├── AuthRepository ............ Firebase Auth + users/{uid} + admins/{uid}
+  ├── ContentRepository ......... exams/tests/questions: Room-first reads, admin writes
+  └── AttemptRepository ......... sessions, attempts, bookmarks, statistics
            │
-     Room mirror ── OutboxSync ── WorkManager ── Firestore
+     Room mirror ── OutboxSync (WorkManager) ── Firestore
 ```
 
-Screens do not touch Firestore or Room directly. Every read that reaches Firestore is
-copied into Room, and every per-user write is stored in Room plus the outbox inside one
-transaction. That is what lets the taking and result screens stay correct with no
-connection.
-
-Question content is cached for five minutes; subjects and quiz listings are cached until
-the next successful online read. User progress and attempts are refreshed from Firestore
-when it is reachable and served from the mirror when it is not.
+Screens never touch Firestore or Room directly. Every read that reaches Firestore is
+copied into Room, and every per-user write lands in Room plus the outbox inside one
+transaction — that is what keeps the taking and result screens correct with no connection.
+Reads that go to Firestore are bounded by a 10-second deadline, so a wedged request
+degrades to the local mirror instead of hanging a screen on a spinner.
 
 ## Data model at a glance
 
 | Location | Purpose |
 | --- | --- |
-| `subjects/{subjectId}` | Subject name, icon, colour, sort order, active flag |
-| `quizzes/{quizId}` | Title, subject, difficulty, `timeLimit` in minutes, publish flags, `questionIds` |
-| `questions/{questionId}` | One question with options, `correctAnswer`, points, explanation, `quizId` |
-| `users/{uid}` | Identity fields only (`email`, `displayName`, `photoUrl`, …) |
-| `users/{uid}/progress/{quizId}` | Resumable run: answers, current index, state, start time |
-| `users/{uid}/attempts/{attemptId}` | Immutable submitted result |
-| `admins/{uid}` | Existence grants admin access; clients cannot write it |
+| `exams/{examId}` | Exam metadata, category, ordering, active flag |
+| `tests/{testId}` | One paper: parent exam, type, duration, negative marking, sections |
+| `questions/{questionId}` | One MCQ: options, `correctOptionIndex`, explanation, points, topic, order |
+| `users/{uid}` | Identity fields only |
+| `users/{uid}/sessions/{testId}` | The one resumable run per test |
+| `users/{uid}/attempts/{attemptId}` | Immutable submitted result with frozen question copies |
+| `users/{uid}/bookmarks/{questionId}` | Saved question for revision |
+| `admins/{uid}` | Existence grants admin access; no client can write it |
 
-`questions` is top-level, not a subcollection of a quiz. The quiz's `questionIds` array
-and each question's `quizId` are written together in one batch. `totalQuestions` on the
-quiz is a legacy display field; listings count `questionIds`.
-
-See [QUIZ_SYSTEM.md](QUIZ_SYSTEM.md) for field-by-field details, grading rules, the outbox
-contract and the security model.
+`questions` is top-level, not a subcollection of a test, and each question carries its
+`testId` and `examId`. Field-by-field tables, grading rules, the outbox contract and the
+security model are in [QUIZ_SYSTEM.md](QUIZ_SYSTEM.md).
 
 ## Project layout
 
 ```
 app/src/main/java/com/example/prayasnow/
-├── data/         entities, Room cache, attempt grading, Firestore wire formats
-├── repository/   auth, content reads, admin writes, per-user progress
-├── sync/         outbox + WorkManager worker
+├── data/         domain models, Room cache and DAOs, grading, Firestore wire formats
+├── repository/   auth, content, per-user attempts, bounded remote reads (Remote.kt)
+├── sync/         outbox queue + WorkManager worker
 ├── viewmodel/    one ViewModel per screen
 ├── ui/
-│   ├── navigation/
-│   ├── screens/
+│   ├── navigation/  AppNavigation (auth gate) and MainScreen (tabs + graph)
+│   ├── screens/     home, exams, exam/test detail, player, result, history,
+│   │                bookmarks, profile, admin, privacy, login
+│   ├── components/  shared cards, top bar, empty and loading states
 │   └── theme/
-├── di/           Hilt module
 └── MainActivity.kt
+app/src/main/assets/      bundled starter content (JSON packs)
+app/src/test/             JVM tests
+app/src/androidTest/      instrumented flows, run on a device
+scripts/seed_content.js   publish a content pack with a service account
 ```
 
 ## Setup
 
 ### Requirements
 
-- Android Studio with Android SDK 34, JDK 17
+- Android Studio with the Android SDK 36 platform, JDK 17
 - A Firebase project with Authentication and Cloud Firestore enabled
 - Firebase CLI for deploying rules and indexes
-- Node.js only if you use the seed script
 
 ### 1. Create the Firebase app
 
-Add an Android app with the package name `com.example.prayasnow` (or your replacement id)
-and download `google-services.json` into `app/`.
+Add an Android app with your application id and download `google-services.json` into
+`app/`. The current id is the development placeholder `com.example.prayasnow`;
+[docs/RELEASE.md](docs/RELEASE.md) documents the one-place change before the first Play
+upload.
 
-The Google sign-in id token is requested with the `default_web_client_id` resource that
-the Google services plugin generates from `google-services.json`. No OAuth client id
-belongs in source.
+Google sign-in uses the `default_web_client_id` resource the Google services plugin
+generates from `google-services.json`, so no OAuth client id belongs in source.
 
 ### 2. Enable sign-in
 
-In Firebase Authentication, enable Email/Password and Google. Add your debug and release
-SHA-1/SHA-256 fingerprints to the Android app settings, otherwise Google sign-in fails.
+In Firebase Authentication enable Email/Password and Google, and add your debug and
+release SHA-1/SHA-256 fingerprints to the Android app settings — Google sign-in fails
+without them.
 
 ### 3. Deploy rules and indexes
 
 ```bash
 firebase login
 firebase use <your-project-id>
-firebase deploy --only firestore
+firebase deploy --only firestore:rules,firestore:indexes
 ```
 
-`firestore.rules` and `firestore.indexes.json` are the source of truth. Both need to be
-deployed; without the composite indexes the question, subject and latest-attempt queries
-fail with `FAILED_PRECONDITION`.
+`firestore.rules` and `firestore.indexes.json` are the source of truth, and the deployed
+copy is what matters: `FirestoreRulesTest` exercises every client path against the live
+project and fails when the two have drifted. Without these rules content sync, admin
+access and account deletion are all denied; without the `attempts` index the
+latest-attempt lookup fails with `FAILED_PRECONDITION`.
 
 ### 4. Create the first admin
 
 Create a document `admins/{uid}` in the Firestore console, where `{uid}` is the Firebase
 UID of the account that should author content. Access is the existence of that document;
-no field on `users/{uid}` can grant it, and clients cannot create it.
+nothing on `users/{uid}` can grant it and no client can create it.
 
-### 5. Seed test content
+### 5. Publish content
 
-```bash
-npm install firebase-admin
-node scripts/seed_quiz_data.js /path/to/serviceAccountKey.json
-# optional: ADMIN_UID=<firebase-uid> node scripts/seed_quiz_data.js ...
-```
+A fresh install seeds itself from the bundled packs in `app/src/main/assets`, so the app
+has content before Firestore does. To publish for real:
 
-The script writes two subjects, two quizzes and twenty questions in the schema above. It
-uses fixed document ids, so it can be re-run against a test project; it never touches
-users, progress or attempts.
+- Admin panel → **Publish starter content** pushes the bundled packs to Firestore, or
+- Admin panel → **Import content pack** with a JSON file, or
+- `node scripts/seed_content.js /path/to/serviceAccountKey.json [--pack file.json]`,
+  setting `ADMIN_UID=<firebase uid>` to create the admin document in the same run.
+
+Packs use stable document ids, so re-running updates instead of duplicating.
 
 ### 6. Build and install
 
@@ -148,35 +159,55 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ## Tests
 
 ```bash
-./gradlew :app:testDebugUnitTest        # JVM tests, no device required
-./gradlew :app:assembleDebugAndroidTest # compiles the instrumentation APK
-./gradlew :app:connectedDebugAndroidTest # requires a device or emulator
+./gradlew :app:testDebugUnitTest          # JVM: grading, pack validation, outbox ordering
+./gradlew :app:connectedDebugAndroidTest  # device: full user flows + live rules check
 ```
 
-The JVM suite covers attempt grading (points, id matching, blank answers, whitespace),
-progress model invariants (percentage, resume index, wire format) and outbox timestamp
-ordering. The instrumented suite currently only checks the package name; the quiz loop is
-verified manually.
+The JVM suite covers attempt grading (hundredths, negative marking, id-keyed answers,
+unattempted counts), content-pack parsing and validation, and outbox timestamp ordering.
+
+The instrumented suite drives the real app on a device and writes a screenshot per step to
+`/sdcard/Android/data/<applicationId>/files/e2e/`:
+
+| Test | Covers |
+| --- | --- |
+| `LoginFlowTest` | sign-up reaches Home; text fields are exposed to accessibility |
+| `PracticeFlowTest` | browse → 10 practice answers → result tabs → bookmark → history → profile |
+| `ExamModeFlowTest` | clock, mark for review, palette counts, submit guard, negative score |
+| `AccountLifecycleTest` | sign up, sign out, sign in, delete account, deleted account rejected |
+| `FirestoreRulesTest` | every client path against the deployed rules, plus denial checks |
+
+On Xiaomi/MIUI hardware keep *Install via USB* enabled and the screen unlocked: the
+installer dialog auto-denies after a few seconds, and background activity starts are
+blocked — which the tests work around by launching the activity through the shell.
+
+## Release
+
+Signing, the package rename, privacy policy hosting, Play Data Safety answers and the
+pre-upload checklist are in [docs/RELEASE.md](docs/RELEASE.md). `keystore.properties` and
+`keystore/` are gitignored; signing material must never be committed.
 
 ## Security notes
 
 - Admin status is an `admins/{uid}` document, never a writable user field.
 - Content is readable by any signed-in user and writable only by admins.
-- Profile updates are restricted to an allowlist of identity fields.
-- Progress belongs to its owner. Attempts are create-only: they cannot be edited or
-  deleted after submission.
-- Grading is practice-first and happens on the device. The correct answer is present in
-  the question document, so a determined user can read it. Do not use this design for
+- Profile writes are restricted to an allowlist of identity fields; `uid` and `createdAt`
+  cannot be changed.
+- Attempts cannot be updated after submission: a submitted score is a fixed record.
+- Grading is practice-first and happens on the device. The correct option index is in the
+  question document, so a determined user can read it. Do not use this design for
   high-stakes assessment without server-side grading.
 
 ## Known limitations
 
-- Single-choice questions only; `imageUrl` is stored but not rendered.
-- No leaderboard, analytics, notifications or content pagination.
-- UI strings are externalized but only English is translated.
-- Legacy paths (`users/{uid}/quiz_progress`, `quiz_attempts`, `quizzes/{id}/questions`,
-  `shared_quizzes`) are unused by the current client. The user-owned legacy paths are
-  write-denied; the content legacy paths remain readable and admin-writable so old
-  installs keep working.
-- The outbox drops a write after repeated permanent-style failures; the local mirror keeps
-  the data, but Firestore can diverge until the next successful write.
+- Single-choice questions only; no image-based questions yet.
+- No leaderboard, analytics, notifications or reminders.
+- English UI; Hindi copy is stored but not surfaced, and the admin panel still keeps its
+  labels inline rather than in `strings.xml`.
+- Legacy paths (`users/{uid}/progress`, `quiz_progress`, `quiz_attempts`,
+  `quizzes/{id}/questions`, `shared_quizzes`) are unused by the current client. The
+  user-owned legacy paths are readable by their owner and write-denied; the content legacy
+  paths stay readable and admin-writable so old installs keep working.
+- The outbox drops a write after repeated permanent failures; the local mirror keeps the
+  data, but Firestore can diverge until the next successful write.
+- Two devices editing the same resumable session resolve last-write-wins.

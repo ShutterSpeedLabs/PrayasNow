@@ -1,8 +1,6 @@
 package com.example.prayasnow.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,318 +12,464 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Assessment
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.AssignmentTurnedIn
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Quiz
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Science
-import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.res.stringResource
 import com.example.prayasnow.R
-import com.example.prayasnow.data.FirebaseSubject
-import com.example.prayasnow.data.QuizAttempt
-import com.example.prayasnow.viewmodel.AuthViewModel
+import com.example.prayasnow.data.TestMode
+import com.example.prayasnow.data.TestType
+import com.example.prayasnow.ui.components.AppTopBar
+import com.example.prayasnow.ui.components.ExamCard
+import com.example.prayasnow.ui.components.LoadingBox
+import com.example.prayasnow.ui.components.SectionHeader
+import com.example.prayasnow.ui.components.StatTile
+import com.example.prayasnow.ui.components.TestCard
+import com.example.prayasnow.ui.formatShortDate
+import com.example.prayasnow.viewmodel.HomeUiState
 import com.example.prayasnow.viewmodel.HomeViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    authViewModel: AuthViewModel,
-    onNavigateToLogin: () -> Unit,
-    onNavigateToSubject: (String) -> Unit,
-    onNavigateToProfile: () -> Unit,
-    homeViewModel: HomeViewModel = hiltViewModel()
+    displayName: String?,
+    onOpenProfile: () -> Unit,
+    onOpenExams: () -> Unit,
+    onOpenBookmarks: () -> Unit,
+    onOpenTest: (String) -> Unit,
+    onResume: (String, TestMode) -> Unit,
+    onOpenAttempt: (String) -> Unit,
+    viewModel: HomeViewModel = hiltViewModel()
 ) {
-    val authState by authViewModel.authState.collectAsState()
-    val homeState by homeViewModel.uiState.collectAsState()
-    val uid = authState.user?.uid
-
-    LaunchedEffect(uid) { homeViewModel.load(uid) }
+    val state by viewModel.uiState.collectAsState()
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
+            AppTopBar(
+                title = stringResource(R.string.app_name),
                 actions = {
-                    IconButton(onClick = onNavigateToProfile) {
-                        Icon(Icons.Default.School, contentDescription = stringResource(R.string.cd_open_profile))
-                    }
-                    IconButton(onClick = onNavigateToLogin) {
-                        Icon(Icons.Default.Logout, contentDescription = stringResource(R.string.cd_sign_out))
+                    IconButton(onClick = onOpenProfile) {
+                        Icon(Icons.Default.Person, contentDescription = stringResource(R.string.cd_profile))
                     }
                 }
             )
-        }
+        },
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0)
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            when {
-                homeState.isLoading -> Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) { CircularProgressIndicator() }
+        if (state.loading) {
+            LoadingBox(modifier = Modifier.padding(padding))
+        } else {
+            HomeContent(
+                state = state,
+                displayName = displayName,
+                padding = padding,
+                onOpenExams = onOpenExams,
+                onOpenBookmarks = onOpenBookmarks,
+                onOpenTest = onOpenTest,
+                onResume = onResume,
+                onOpenAttempt = onOpenAttempt
+            )
+        }
+    }
+}
 
-                !homeState.error.isNullOrBlank() && homeState.subjects.isEmpty() -> FullError(
-                    message = homeState.error.orEmpty(),
-                    onRetry = { homeViewModel.load(uid) }
+@Composable
+private fun HomeContent(
+    state: HomeUiState,
+    displayName: String?,
+    padding: PaddingValues,
+    onOpenExams: () -> Unit,
+    onOpenBookmarks: () -> Unit,
+    onOpenTest: (String) -> Unit,
+    onResume: (String, TestMode) -> Unit,
+    onOpenAttempt: (String) -> Unit
+) {
+    val name = displayName?.trim()?.substringBefore(' ').orEmpty()
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(padding),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        item {
+            Text(
+                text = if (name.isBlank()) {
+                    stringResource(R.string.home_greeting)
+                } else {
+                    stringResource(R.string.home_greeting_named, name)
+                },
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            Text(
+                text = stringResource(R.string.home_tagline),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp, bottom = 16.dp)
+            )
+        }
+
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatTile(
+                    value = "${state.stats.streakDays}",
+                    label = stringResource(R.string.home_stat_streak),
+                    modifier = Modifier.weight(1f)
                 )
+                StatTile(
+                    value = "${state.stats.accuracyPercent}%",
+                    label = stringResource(R.string.home_stat_accuracy),
+                    modifier = Modifier.weight(1f)
+                )
+                StatTile(
+                    value = "${state.stats.totalAttempts}",
+                    label = stringResource(R.string.home_stat_tests),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
 
-                else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
-                ) {
-                    item { Greeting(name = authState.user?.displayName ?: authState.user?.email) }
-                    item { StatsRow(statsOf(homeState.stats)) }
+        state.continueTest?.let { resume ->
+            item {
+                ContinueCard(
+                    title = resume.testTitle,
+                    answered = resume.answered,
+                    total = resume.total,
+                    onResume = { onResume(resume.testId, resume.mode) }
+                )
+            }
+        }
 
-                    if (homeState.subjects.isNotEmpty()) {
-                        item {
-                            SectionHeader(title = stringResource(R.string.home_section_subjects))
-                        }
-                        items(homeState.subjects, key = { it.id }) { subject ->
-                            SubjectRow(
-                                subject = subject,
-                                onClick = { onNavigateToSubject(subject.id) }
-                            )
-                        }
-                    } else {
-                        item {
-                            EmptyNotice(stringResource(R.string.home_no_subjects))
-                        }
+        state.dailyTest?.let { daily ->
+            item {
+                DailyQuizCard(
+                    title = daily.title,
+                    subtitle = stringResource(
+                        R.string.home_daily_meta,
+                        daily.questionCount,
+                        daily.durationMinutes
+                    ),
+                    onClick = { onOpenTest(daily.id) }
+                )
+            }
+        }
+
+        item {
+            SavedQuestionsCard(
+                count = state.stats.bookmarked,
+                onClick = onOpenBookmarks
+            )
+        }
+
+        if (state.exams.isNotEmpty()) {
+            item {
+                SectionHeader(
+                    title = stringResource(R.string.home_exams_title),
+                    actionLabel = stringResource(R.string.home_see_all),
+                    onAction = onOpenExams
+                )
+            }
+            item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(state.exams, key = { it.id }) { exam ->
+                        val count = state.tests.count { it.examId == exam.id }
+                        ExamCard(
+                            exam = exam,
+                            testCount = count,
+                            onClick = onOpenExams,
+                            modifier = Modifier.width(250.dp)
+                        )
                     }
+                }
+            }
+        }
 
-                    item { SectionHeader(title = stringResource(R.string.home_section_recent)) }
-                    if (homeState.recentActivity.isEmpty()) {
-                        item {
-                            EmptyNotice(stringResource(R.string.home_no_attempts))
-                        }
-                    } else {
-                        items(homeState.recentActivity, key = { it.attemptId }) { attempt ->
-                            RecentActivityRow(attempt)
-                        }
-                    }
+        if (state.recommended.isNotEmpty()) {
+            item { SectionHeader(title = stringResource(R.string.home_recommended)) }
+            items(state.recommended, key = { it.id }) { test ->
+                TestCard(
+                    test = test,
+                    onClick = { onOpenTest(test.id) },
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
+            }
+        }
+
+        item {
+            SectionHeader(
+                title = stringResource(R.string.home_recent),
+                actionLabel = null
+            )
+        }
+        if (state.recentAttempts.isEmpty()) {
+            item {
+                Text(
+                    text = stringResource(R.string.home_no_recent),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            }
+        } else {
+            items(state.recentAttempts, key = { it.attemptId }) { attempt ->
+                RecentAttemptRow(
+                    title = attempt.testTitle,
+                    meta = "${formatShortDate(attempt.submittedAtMs)} • ${attempt.mode.name.lowercase()}",
+                    score = "${attempt.percent}%",
+                    onClick = { onOpenAttempt(attempt.attemptId) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContinueCard(
+    title: String,
+    answered: Int,
+    total: Int,
+    onResume: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer
+        )
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(R.string.home_continue_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onTertiaryContainer
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            LinearProgressIndicator(
+                progress = { if (total > 0) answered.toFloat() / total else 0f },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp),
+                color = MaterialTheme.colorScheme.tertiary,
+                trackColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.15f)
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.home_continue_meta, answered, total),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f),
+                    modifier = Modifier.weight(1f)
+                )
+                Button(onClick = onResume) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(stringResource(R.string.home_resume))
                 }
             }
         }
     }
 }
 
-private data class StatsData(
-    val completed: Int,
-    val available: Int,
-    val averagePercent: Int,
-    val streakDays: Int
-)
-
 @Composable
-private fun Greeting(name: String?) {
-    Column {
-        Text(
-            text = if (name.isNullOrBlank()) {
-                stringResource(R.string.home_greeting)
-            } else {
-                stringResource(R.string.home_greeting_named, name)
-            },
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = stringResource(R.string.home_tagline),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
-private fun StatsRow(stats: StatsData) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        StatCard(
-            Icons.Default.History,
-            stringResource(R.string.home_stat_completed),
-            stats.completed.toString(),
-            Modifier.weight(1f)
-        )
-        StatCard(
-            Icons.Default.Quiz,
-            stringResource(R.string.home_stat_available),
-            stats.available.toString(),
-            Modifier.weight(1f)
-        )
-        StatCard(
-            Icons.Default.TrendingUp,
-            stringResource(R.string.home_stat_average),
-            "${stats.averagePercent}%",
-            Modifier.weight(1f)
-        )
-    }
-}
-
-@Composable
-private fun StatCard(
-    icon: ImageVector,
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
+private fun DailyQuizCard(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
 ) {
     Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.height(6.dp))
-            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(label, style = MaterialTheme.typography.labelSmall)
-        }
-    }
-}
-
-@Composable
-private fun SectionHeader(title: String, actionLabel: String? = null, onAction: () -> Unit = {}) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f)
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer
         )
-        if (actionLabel != null) TextButton(onClick = onAction) { Text(actionLabel) }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SubjectRow(subject: FirebaseSubject, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(subject.accentColor(), RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(subject.iconVector(), contentDescription = null, tint = Color.White)
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(subject.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = subject.description.ifBlank {
-                        stringResource(R.string.home_subject_fallback_description)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun RecentActivityRow(attempt: QuizAttempt) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    attempt.quizTitle.ifBlank { stringResource(R.string.home_quiz_fallback_title) },
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                Text(
-                    text = stringResource(
-                        R.string.home_attempt_score,
-                        attempt.score,
-                        attempt.maxScore,
-                        attempt.percent
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Icon(Icons.Default.Assessment, contentDescription = null, modifier = Modifier.size(18.dp))
-        }
-    }
-}
-
-@Composable
-private fun FullError(message: String, onRetry: () -> Unit) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(message, style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(12.dp))
-            Button(onClick = onRetry) {
-                Icon(Icons.Default.Refresh, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.action_try_again))
-            }
-        }
-    }
-}
-
-@Composable
-private fun EmptyNotice(message: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        Text(message, modifier = Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium)
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Quiz,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.home_daily_label),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+                )
+            }
+            Icon(
+                Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        }
     }
 }
 
-private fun FirebaseSubject.accentColor(): Color =
-    runCatching { Color(android.graphics.Color.parseColor(color)) }.getOrDefault(Color(0xFF4CAF50))
-
-private fun FirebaseSubject.iconVector(): ImageVector = when (iconName.lowercase()) {
-    "science", "experiment" -> Icons.Default.Science
-    "quiz", "library", "book" -> Icons.Default.Quiz
-    "test", "assessment" -> Icons.Default.Assessment
-    else -> Icons.Default.School
+@Composable
+private fun SavedQuestionsCard(count: Int, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Default.BookmarkBorder,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.home_saved_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = stringResource(R.string.home_saved_meta, count),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }
 
-private fun statsOf(stats: com.example.prayasnow.data.UserQuizStats) = StatsData(
-    completed = stats.completedQuizzes,
-    available = stats.availableQuizzes,
-    averagePercent = stats.averagePercent,
-    streakDays = stats.streakDays
-)
+@Composable
+private fun RecentAttemptRow(
+    title: String,
+    meta: String,
+    score: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Default.AssignmentTurnedIn,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 10.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = meta,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Text(
+                text = score,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}

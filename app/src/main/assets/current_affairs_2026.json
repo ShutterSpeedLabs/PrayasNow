@@ -1,0 +1,775 @@
+{
+  "exams": [
+    {
+      "id": "current-affairs",
+      "name": "Current Affairs",
+      "shortName": "Current Affairs",
+      "description": "Dated questions from government information, each with its source.",
+      "category": "CURRENT_AFFAIRS",
+      "groupName": "Current affairs",
+      "iconName": "quiz",
+      "color": "#3D6473",
+      "tests": [
+        {
+          "id": "ca-2026-may",
+          "title": "May 2026",
+          "type": "PRACTICE",
+          "description": "Current affairs compiled from May 2026 government releases.",
+          "durationMinutes": 0,
+          "negativeMarkingPercent": 0,
+          "sectionName": "May",
+          "questions": [
+            {
+              "id": "ca-may-001",
+              "text": "______ issued final guidelines allowing NBFCs without public funds and customer interface to be exempted from registration if their asset size is below Rs 1,000 crore, effective July 1, 2026 — Which organisation fills the blank?",
+              "options": [
+                "Ministry of Finance",
+                "Ministry of Health",
+                "Ministry of Home",
+                "RBI"
+              ],
+              "correctIndex": 3,
+              "explanation": "RBI Introduces Regulatory Relief for Small NBFCs Starting July 1, 2026. Reserve Bank of India issued final guidelines allowing NBFCs without public funds and customer interface to be exempted from registration if their asset size is below Rs 1,000 crore, effective July 1, 2026",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, May 2026",
+                "detail": "RBI Introduces Regulatory Relief for Small NBFCs Starting July 1, 2026",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/may/monthly-current-affairs/",
+                "date": "2026-07-01"
+              }
+            },
+            {
+              "id": "ca-may-002",
+              "text": "______ operationalized the Past Risk and Return Verification Agency (PaRRVA) framework on May 4, 2026, following successful pilot completion on December 8, 2025 — Which organisation fills the blank?",
+              "options": [
+                "Ministry of Finance",
+                "Ministry of Health",
+                "Ministry of Home",
+                "SEBI"
+              ],
+              "correctIndex": 3,
+              "explanation": "SEBI Operationalizes PaRRVA Framework for Investment Protection and Transparency. Securities and Exchange Board of India operationalized the Past Risk and Return Verification Agency (PaRRVA) framework on May 4, 2026, following successful pilot completion on December 8, 2025",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, May 2026",
+                "detail": "SEBI Operationalizes PaRRVA Framework for Investment Protection and Transparency",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/may/monthly-current-affairs/",
+                "date": "2026-05-04"
+              }
+            },
+            {
+              "id": "ca-may-003",
+              "text": "The ______ announced that 98.47% of ₹2,000 currency notes have been returned to the banking system, marking a major milestone in the phased withdrawal initiated in May 2023 — Which organisation fills the blank?",
+              "options": [
+                "Ministry of Finance",
+                "Ministry of Health",
+                "Ministry of Home",
+                "RBI"
+              ],
+              "correctIndex": 3,
+              "explanation": "RBI Reports 98.47% of ₹2,000 Notes Successfully Returned. The Reserve Bank of India announced that 98.47% of ₹2,000 currency notes have been returned to the banking system, marking a major milestone in the phased withdrawal initiated in May 2023.",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, May 2026",
+                "detail": "RBI Reports 98.47% of ₹2,000 Notes Successfully Returned",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/may/monthly-current-affairs/",
+                "date": "2026-04-30"
+              }
+            },
+            {
+              "id": "ca-may-004",
+              "text": "The Government of India appointed Rohit Jain as Deputy Governor of the ______ for a three-year term beginning May 3, 2026, succeeding T. Rabi Sankar — Which organisation fills the blank?",
+              "options": [
+                "Ministry of Finance",
+                "Ministry of Health",
+                "Ministry of Home",
+                "RBI"
+              ],
+              "correctIndex": 3,
+              "explanation": "Rohit Jain Appointed as RBI Deputy Governor. The Government of India appointed Rohit Jain as Deputy Governor of the Reserve Bank of India for a three-year term beginning May 3, 2026, succeeding T. Rabi Sankar.",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, May 2026",
+                "detail": "Rohit Jain Appointed as RBI Deputy Governor",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/may/monthly-current-affairs/",
+                "date": "2026-05-03"
+              }
+            },
+            {
+              "id": "ca-may-005",
+              "text": "Appointment Committee of Cabinet appointed Rohit Jain as ______ Deputy Governor effective May 3, 2026, for three-year tenure succeeding T. Rabi Sankar — Which organisation fills the blank?",
+              "options": [
+                "Ministry of Finance",
+                "Ministry of Health",
+                "Ministry of Home",
+                "RBI"
+              ],
+              "correctIndex": 3,
+              "explanation": "Rohit Jain Appointed RBI Deputy Governor for Three-Year Term. Appointment Committee of Cabinet appointed Rohit Jain as Reserve Bank of India Deputy Governor effective May 3, 2026, for three-year tenure succeeding T. Rabi Sankar",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, May 2026",
+                "detail": "Rohit Jain Appointed RBI Deputy Governor for Three-Year Term",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/may/monthly-current-affairs/",
+                "date": "2026-05-03"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ca-2026-june",
+          "title": "June 2026",
+          "type": "PRACTICE",
+          "description": "Current affairs compiled from June 2026 government releases.",
+          "durationMinutes": 0,
+          "negativeMarkingPercent": 0,
+          "sectionName": "June",
+          "questions": [
+            {
+              "id": "ca-june-001",
+              "text": "D.K. Shivakumar was unanimously elected leader of the Congress Legislature Party and will be sworn in as ______’s Chief Minister on June 3, 2026, succeeding outgoing Chief Minister Siddaramaiah — Which place fills the blank?",
+              "options": [
+                "Assam",
+                "Delhi",
+                "Karnataka",
+                "Maharashtra"
+              ],
+              "correctIndex": 2,
+              "explanation": "D.K. Shivakumar Elected Karnataka Chief Minister, Oath Ceremony Set for June 3. D.K. Shivakumar was unanimously elected leader of the Congress Legislature Party and will be sworn in as Karnataka’s Chief Minister on June 3, 2026, succeeding outgoing Chief Minister Siddaramaiah.",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "States",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, June 2026",
+                "detail": "D.K. Shivakumar Elected Karnataka Chief Minister, Oath Ceremony Set for June 3",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/june/monthly-current-affairs/",
+                "date": "2026-06-03"
+              }
+            },
+            {
+              "id": "ca-june-002",
+              "text": "______’s balance sheet for FY26 expanded by Rs 15.72 lakh crore (20.6%), reaching Rs 91.97 lakh crore as of March 31, 2026, with Rs 1.09 lakh crore transferred to Contingency Fund — Which organisation fills the blank?",
+              "options": [
+                "Department of Financial",
+                "Ministry of Corporate",
+                "Ministry of Jal ",
+                "RBI"
+              ],
+              "correctIndex": 3,
+              "explanation": "RBI Balance Sheet Expands 20.6% to Rs 91.97 Lakh Crore. Reserve Bank of India’s balance sheet for FY26 expanded by Rs 15.72 lakh crore (20.6%), reaching Rs 91.97 lakh crore as of March 31, 2026, with Rs 1.09 lakh crore transferred to Contingency Fund.",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, June 2026",
+                "detail": "RBI Balance Sheet Expands 20.6% to Rs 91.97 Lakh Crore",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/june/monthly-current-affairs/",
+                "date": "2026-03-31"
+              }
+            },
+            {
+              "id": "ca-june-003",
+              "text": "D. K. Shivakumar took oath as ______’s 18th Chief Minister on June 3, 2026, succeeding Siddaramaiah under Congress’s power-sharing arrangement — Which place fills the blank?",
+              "options": [
+                "Assam",
+                "Delhi",
+                "Karnataka",
+                "Maharashtra"
+              ],
+              "correctIndex": 2,
+              "explanation": "D. K. Shivakumar Sworn in as Karnataka’s 18th Chief Minister. D. K. Shivakumar took oath as Karnataka’s 18th Chief Minister on June 3, 2026, succeeding Siddaramaiah under Congress’s power-sharing arrangement",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "States",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, June 2026",
+                "detail": "D. K. Shivakumar Sworn in as Karnataka’s 18th Chief Minister",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/june/monthly-current-affairs/",
+                "date": "2026-06-03"
+              }
+            },
+            {
+              "id": "ca-june-004",
+              "text": "The ______ Raj will confer National Panchayat Awards 2025 to 42 outstanding Panchayats in New Delhi on June 3, 2026, under the Rashtriya Gram Swaraj Abhiyan — Which organisation fills the blank?",
+              "options": [
+                "Department of Financial",
+                "Ministry of Corporate",
+                "Ministry of Jal ",
+                "Ministry of Panchayati"
+              ],
+              "correctIndex": 3,
+              "explanation": "Ministry of Panchayati Raj to Honor 42 Outstanding Panchayats with National Awards. The Ministry of Panchayati Raj will confer National Panchayat Awards 2025 to 42 outstanding Panchayats in New Delhi on June 3, 2026, under the Rashtriya Gram Swaraj Abhiyan",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, June 2026",
+                "detail": "Ministry of Panchayati Raj to Honor 42 Outstanding Panchayats with National Awards",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/june/monthly-current-affairs/",
+                "date": "2026-06-03"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ca-2026-july",
+          "title": "July 2026",
+          "type": "PRACTICE",
+          "description": "Current affairs compiled from July 2026 government releases.",
+          "durationMinutes": 0,
+          "negativeMarkingPercent": 0,
+          "sectionName": "July",
+          "questions": [
+            {
+              "id": "ca-july-001",
+              "text": "______ and Programme Implementation (MoSPI) published multiple SDG publications on June 29, 2026, marking the 20th Statistics Day — Which organisation fills the blank?",
+              "options": [
+                "IIT Bombay",
+                "ISRO",
+                "Ministry of Corporate",
+                "Ministry of Statistics"
+              ],
+              "correctIndex": 3,
+              "explanation": "Ministry of Statistics Releases Comprehensive SDG Progress Reports on 20th Statistics Day. Ministry of Statistics and Programme Implementation (MoSPI) published multiple SDG publications on June 29, 2026, marking the 20th Statistics Day",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, July 2026",
+                "detail": "Ministry of Statistics Releases Comprehensive SDG Progress Reports on 20th Statistics Day",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/july/monthly-current-affairs/",
+                "date": "2026-06-29"
+              }
+            },
+            {
+              "id": "ca-july-002",
+              "text": "Union Minister Amit Shah launched PM Family Care Tracker (PM-FCT) pilot project in Gandhinagar, ______ on June 28, 2026, to enhance government welfare scheme delivery — Which place fills the blank?",
+              "options": [
+                "Assam",
+                "Gujarat",
+                "Haryana",
+                "Himachal Pradesh"
+              ],
+              "correctIndex": 1,
+              "explanation": "PM Family Care Tracker Pilot Project Launched in Gujarat to Strengthen Welfare Delivery. Union Minister Amit Shah launched PM Family Care Tracker (PM-FCT) pilot project in Gandhinagar, Gujarat on June 28, 2026, to enhance government welfare scheme delivery",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "States",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, July 2026",
+                "detail": "PM Family Care Tracker Pilot Project Launched in Gujarat to Strengthen Welfare Delivery",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/july/monthly-current-affairs/",
+                "date": "2026-06-28"
+              }
+            },
+            {
+              "id": "ca-july-003",
+              "text": "______ has conducted quarterly SSS interest rate reviews since 2016 to align returns with prevailing market conditions and inflation trends — Which organisation fills the blank?",
+              "options": [
+                "IIT Bombay",
+                "ISRO",
+                "Ministry of Corporate",
+                "Ministry of Finance"
+              ],
+              "correctIndex": 3,
+              "explanation": "Ministry of Finance Maintains Small Savings Scheme Interest Rates Unchanged for Ninth Consecutive Quarter. Department of Economic Affairs retained all Small Savings Scheme (SSS) interest rates unchanged for Q2 FY27 (July 1 – September 30, 2026), matching Q1 FY27 rates.",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, July 2026",
+                "detail": "Ministry of Finance Maintains Small Savings Scheme Interest Rates Unchanged for Ninth Consecutive Quarter",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/july/monthly-current-affairs/",
+                "date": "2026-09-30"
+              }
+            },
+            {
+              "id": "ca-july-004",
+              "text": "Securities and Exchange Board of India established Expert Working Group chaired by former Whole-Time Member Ananta Barua to review regulatory framework for debenture trustees under ______ regulations — Which organisation fills the blank?",
+              "options": [
+                "IIT Bombay",
+                "ISRO",
+                "Ministry of Corporate",
+                "SEBI"
+              ],
+              "correctIndex": 3,
+              "explanation": "SEBI Constitutes Expert Group to Review Debenture Trusteeship Framework. Securities and Exchange Board of India established Expert Working Group chaired by former Whole-Time Member Ananta Barua to review regulatory framework for debenture trustees under SEBI regulations.",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, July 2026",
+                "detail": "SEBI Constitutes Expert Group to Review Debenture Trusteeship Framework",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/july/monthly-current-affairs/",
+                "date": "2026-07-15"
+              }
+            },
+            {
+              "id": "ca-july-005",
+              "text": "______ implemented the revamped Integrated Ombudsman Scheme effective July 1, 2026, replacing the 2021 framework with the “One Nation, One Ombudsman” principle ensuring nationwide consistency — Which organisation fills the blank?",
+              "options": [
+                "IIT Bombay",
+                "ISRO",
+                "Ministry of Corporate",
+                "RBI"
+              ],
+              "correctIndex": 3,
+              "explanation": "RBI Launches Revamped Integrated Ombudsman Scheme Nationwide. RBI implemented the revamped Integrated Ombudsman Scheme effective July 1, 2026, replacing the 2021 framework with the “One Nation, One Ombudsman” principle ensuring nationwide consistency.",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, July 2026",
+                "detail": "RBI Launches Revamped Integrated Ombudsman Scheme Nationwide",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/july/monthly-current-affairs/",
+                "date": "2026-07-01"
+              }
+            },
+            {
+              "id": "ca-july-006",
+              "text": "______ promoted Ravi Shankar to Executive Director effective July 1, 2026, advancing him from his position as Adviser-in-Charge of the Department of Statistics and Information Management (DSIM) — Which organisation fills the blank?",
+              "options": [
+                "IIT Bombay",
+                "ISRO",
+                "Ministry of Corporate",
+                "RBI"
+              ],
+              "correctIndex": 3,
+              "explanation": "RBI Appoints Ravi Shankar as Executive Director. RBI promoted Ravi Shankar to Executive Director effective July 1, 2026, advancing him from his position as Adviser-in-Charge of the Department of Statistics and Information Management (DSIM).",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, July 2026",
+                "detail": "RBI Appoints Ravi Shankar as Executive Director",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/july/monthly-current-affairs/",
+                "date": "2026-07-01"
+              }
+            },
+            {
+              "id": "ca-july-007",
+              "text": "The ______ appointed Ravi Shankar as Executive Director effective July 1, 2026, overseeing the Department of Statistics and Information Management (DSIM) — Which organisation fills the blank?",
+              "options": [
+                "IIT Bombay",
+                "ISRO",
+                "Ministry of Corporate",
+                "RBI"
+              ],
+              "correctIndex": 3,
+              "explanation": "RBI Appoints Ravi Shankar as Executive Director. The Reserve Bank of India appointed Ravi Shankar as Executive Director effective July 1, 2026, overseeing the Department of Statistics and Information Management (DSIM)",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, July 2026",
+                "detail": "RBI Appoints Ravi Shankar as Executive Director",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/july/monthly-current-affairs/",
+                "date": "2026-07-01"
+              }
+            },
+            {
+              "id": "ca-july-008",
+              "text": "Biswanath Sinha, a 1992-batch IAS officer of the ______ cadre, assumed charge as Chief Secretary of ______ in July 2026, with tenure extending until September 2028 — Which place fills the blank?",
+              "options": [
+                "Assam",
+                "Gujarat",
+                "Haryana",
+                "Kerala"
+              ],
+              "correctIndex": 3,
+              "explanation": "Biswanath Sinha Assumes Charge as Kerala Chief Secretary. Biswanath Sinha, a 1992-batch IAS officer of the Kerala cadre, assumed charge as Chief Secretary of Kerala in July 2026, with tenure extending until September 2028",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "States",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, July 2026",
+                "detail": "Biswanath Sinha Assumes Charge as Kerala Chief Secretary",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/july/monthly-current-affairs/",
+                "date": "2026-06-30"
+              }
+            },
+            {
+              "id": "ca-july-009",
+              "text": "______ and PwC released a comprehensive roadmap on July 2, 2026 to globalise Ayurveda by 2047, with the traditional system formally recognised in nearly 30 countries — Which organisation fills the blank?",
+              "options": [
+                "IIT Bombay",
+                "ISRO",
+                "Ministry of Corporate",
+                "NITI Aayog"
+              ],
+              "correctIndex": 3,
+              "explanation": "NITI Aayog Releases 2047 Roadmap to Globalize Ayurveda. NITI Aayog and PwC released a comprehensive roadmap on July 2, 2026 to globalise Ayurveda by 2047, with the traditional system formally recognised in nearly 30 countries",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, July 2026",
+                "detail": "NITI Aayog Releases 2047 Roadmap to Globalize Ayurveda",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/july/monthly-current-affairs/",
+                "date": "2026-07-02"
+              }
+            },
+            {
+              "id": "ca-july-010",
+              "text": "Supported by MeitY, ______ Government, and IIT Gandhinagar in partnership with L&T Semiconductor Technologies, the hub focuses on semiconductor manufacturing skills and practical fab training — Which place fills the blank?",
+              "options": [
+                "Assam",
+                "Gujarat",
+                "Haryana",
+                "Himachal Pradesh"
+              ],
+              "correctIndex": 1,
+              "explanation": "Gujarat Launches SAMARTH Semiconductor Training Hub with ₹190 Crore Investment. Project SAMARTH launched at IIT Gandhinagar on March 2, 2026 with ₹190 crore budget allocation to train 10,000 semiconductor professionals over five years",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "States",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, July 2026",
+                "detail": "Gujarat Launches SAMARTH Semiconductor Training Hub with ₹190 Crore Investment",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/july/monthly-current-affairs/",
+                "date": "2026-03-02"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ca-2026-august",
+          "title": "August 2026",
+          "type": "PRACTICE",
+          "description": "Current affairs compiled from August 2026 government releases.",
+          "durationMinutes": 0,
+          "negativeMarkingPercent": 0,
+          "sectionName": "August",
+          "questions": [
+            {
+              "id": "ca-august-001",
+              "text": "______ issued new guidelines on July 23, 2026 (made public July 29) regulating planned spacecraft re-entry by private entities under Indian Space Policy 2023 — Which organisation fills the blank?",
+              "options": [
+                "Department of Posts",
+                "IIT Gandhinagar",
+                "IN-SPACe",
+                "NSDC"
+              ],
+              "correctIndex": 2,
+              "explanation": "IN-SPACe Releases Guidelines for Space Object Re-entry. Indian National Space Promotion and Authorisation Centre issued new guidelines on July 23, 2026 (made public July 29) regulating planned spacecraft re-entry by private entities under Indian Space Policy 2023.",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, August 2026",
+                "detail": "IN-SPACe Releases Guidelines for Space Object Re-entry",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/august/monthly-current-affairs/",
+                "date": "2026-07-23"
+              }
+            },
+            {
+              "id": "ca-august-002",
+              "text": "Researchers discovered a new catfish species named Pseudolaguvia khairii in the Budhabalanga River, ______, published in Zootaxa on July 26, 2026 — Which place fills the blank?",
+              "options": [
+                "Gujarat",
+                "Himachal Pradesh",
+                "Karnataka",
+                "Odisha"
+              ],
+              "correctIndex": 3,
+              "explanation": "New Odisha Catfish Species Honors Legendary Tigress Khairi’s Legacy. Researchers discovered a new catfish species named Pseudolaguvia khairii in the Budhabalanga River, Odisha, published in Zootaxa on July 26, 2026",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "States",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, August 2026",
+                "detail": "New Odisha Catfish Species Honors Legendary Tigress Khairi’s Legacy",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/august/monthly-current-affairs/",
+                "date": "2026-07-26"
+              }
+            },
+            {
+              "id": "ca-august-003",
+              "text": "In ______, PM Modi inaugurated the Swami Vivekananda Cultural Youth Centre in Mysuru, commemorating the spiritual leader’s historic 1892 visit to the city — Which place fills the blank?",
+              "options": [
+                "Gujarat",
+                "Himachal Pradesh",
+                "Karnataka",
+                "Kerala"
+              ],
+              "correctIndex": 2,
+              "explanation": "PM Modi Inaugurates Major Infrastructure Projects in AP and Karnataka. Prime Minister Narendra Modi completed a day-long visit on August 1, 2026, inaugurating and laying foundation stones for development projects worth over Rs 17,900 crore across both states",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "States",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, August 2026",
+                "detail": "PM Modi Inaugurates Major Infrastructure Projects in AP and Karnataka",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/august/monthly-current-affairs/",
+                "date": "2026-08-01"
+              }
+            },
+            {
+              "id": "ca-august-004",
+              "text": "______ simultaneously launched the GARUDA framework designed to streamline and accelerate the approval process for Alternative Investment Fund (AIF) scheme launches through simplified filing procedures — Which organisation fills the blank?",
+              "options": [
+                "Department of Posts",
+                "IIT Gandhinagar",
+                "IN-SPACe",
+                "SEBI"
+              ],
+              "correctIndex": 3,
+              "explanation": "SEBI Extends Digital Accessibility Deadline and Launches GARUDA Framework. Securities Exchange Board of India extended the deadline for regulated entities to complete digital platform accessibility audits until October 31, 2026, promoting inclusive financial services for persons with disabilities",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, August 2026",
+                "detail": "SEBI Extends Digital Accessibility Deadline and Launches GARUDA Framework",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/august/monthly-current-affairs/",
+                "date": "2026-10-31"
+              }
+            },
+            {
+              "id": "ca-august-005",
+              "text": "______ released commemorative stamp on 3 August 2026 at Bikaner House, New Delhi, honoring the 100th birth anniversary of renowned artist Satish Gujral — Which organisation fills the blank?",
+              "options": [
+                "Department of Posts",
+                "IIT Gandhinagar",
+                "IN-SPACe",
+                "NSDC"
+              ],
+              "correctIndex": 0,
+              "explanation": "Department of Posts Releases Satish Gujral Birth Centenary Commemorative Stamp. Department of Posts released commemorative stamp on 3 August 2026 at Bikaner House, New Delhi, honoring the 100th birth anniversary of renowned artist Satish Gujral.",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, August 2026",
+                "detail": "Department of Posts Releases Satish Gujral Birth Centenary Commemorative Stamp",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/august/monthly-current-affairs/",
+                "date": "2026-08-03"
+              }
+            },
+            {
+              "id": "ca-august-006",
+              "text": "Governor Thaawarchand Gehlot administered oath to 19 new Cabinet Ministers on 3 August 2026, expanding ______’s Council of Ministers to 33 posts with one vacancy remaining from permitted 34 — Which place fills the blank?",
+              "options": [
+                "Gujarat",
+                "Himachal Pradesh",
+                "Karnataka",
+                "Kerala"
+              ],
+              "correctIndex": 2,
+              "explanation": "Karnataka Expands Cabinet as 19 Ministers Join Government. Governor Thaawarchand Gehlot administered oath to 19 new Cabinet Ministers on 3 August 2026, expanding Karnataka’s Council of Ministers to 33 posts with one vacancy remaining from permitted 34.",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "States",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, August 2026",
+                "detail": "Karnataka Expands Cabinet as 19 Ministers Join Government",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/august/monthly-current-affairs/",
+                "date": "2026-08-03"
+              }
+            },
+            {
+              "id": "ca-august-007",
+              "text": "______ appointed Monisha Chakraborty as Executive Director effective 3 August 2026, overseeing Foreign Exchange Department and Financial Markets Regulation Department — Which organisation fills the blank?",
+              "options": [
+                "Department of Posts",
+                "IIT Gandhinagar",
+                "IN-SPACe",
+                "RBI"
+              ],
+              "correctIndex": 3,
+              "explanation": "RBI Appoints Monisha Chakraborty as Executive Director. Reserve Bank of India appointed Monisha Chakraborty as Executive Director effective 3 August 2026, overseeing Foreign Exchange Department and Financial Markets Regulation Department.",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, August 2026",
+                "detail": "RBI Appoints Monisha Chakraborty as Executive Director",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/august/monthly-current-affairs/",
+                "date": "2026-08-03"
+              }
+            },
+            {
+              "id": "ca-august-008",
+              "text": "The ______ appointed Monisha Chakraborty as Executive Director effective August 3, 2026, overseeing the Foreign Exchange Department (FED) and Financial Markets Regulation Department (FMRD) — Which organisation fills the blank?",
+              "options": [
+                "Department of Posts",
+                "IIT Gandhinagar",
+                "IN-SPACe",
+                "RBI"
+              ],
+              "correctIndex": 3,
+              "explanation": "RBI Appoints Monisha Chakraborty as Executive Director for Forex and Markets Regulation. The Reserve Bank of India appointed Monisha Chakraborty as Executive Director effective August 3, 2026, overseeing the Foreign Exchange Department (FED) and Financial Markets Regulation Department (FMRD).",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, August 2026",
+                "detail": "RBI Appoints Monisha Chakraborty as Executive Director for Forex and Markets Regulation",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/august/monthly-current-affairs/",
+                "date": "2026-08-03"
+              }
+            },
+            {
+              "id": "ca-august-009",
+              "text": "______ Government imposed one-year statewide ban on analogue paneer effective 30 July 2026, prohibiting manufacture, storage, transportation, distribution, and sale across hotels, restaurants, caterers, cloud kitchens, and food businesses — Which place fills the blank?",
+              "options": [
+                "Gujarat",
+                "Himachal Pradesh",
+                "Karnataka",
+                "Maharashtra"
+              ],
+              "correctIndex": 3,
+              "explanation": "Maharashtra Bans Analogue Paneer for One Year to Strengthen Food Safety. Maharashtra Government imposed one-year statewide ban on analogue paneer effective 30 July 2026, prohibiting manufacture, storage, transportation, distribution, and sale across hotels, restaurants, caterers, cloud kitchens, and food businesses",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "States",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, August 2026",
+                "detail": "Maharashtra Bans Analogue Paneer for One Year to Strengthen Food Safety",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/august/monthly-current-affairs/",
+                "date": "2026-07-30"
+              }
+            },
+            {
+              "id": "ca-august-010",
+              "text": "______ kept Repo Rate unchanged at 5.25% in August 2026 Monetary Policy with Monetary Policy Committee unanimously retaining Neutral stance; Standing Deposit Facility at 5.00% and Bank Rate at 5.50% — Which organisation fills the blank?",
+              "options": [
+                "Department of Posts",
+                "IIT Gandhinagar",
+                "IN-SPACe",
+                "RBI"
+              ],
+              "correctIndex": 3,
+              "explanation": "RBI Keeps Repo Rate Unchanged at 5.25%; Maintains Neutral Stance in August 2026 Monetary Policy. Reserve Bank of India kept Repo Rate unchanged at 5.25% in August 2026 Monetary Policy with Monetary Policy Committee unanimously retaining Neutral stance; Standing Deposit Facility at 5.00% and Bank Rate at 5.50%",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "Organisations",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, August 2026",
+                "detail": "RBI Keeps Repo Rate Unchanged at 5.25%; Maintains Neutral Stance in August 2026 Monetary Policy",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/august/monthly-current-affairs/",
+                "date": "2026-10-07"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ca-2026-september",
+          "title": "September 2026",
+          "type": "PRACTICE",
+          "description": "Current affairs compiled from September 2026 government releases.",
+          "durationMinutes": 0,
+          "negativeMarkingPercent": 0,
+          "sectionName": "September",
+          "questions": [
+            {
+              "id": "ca-september-001",
+              "text": "The 4th Indo-German Environment Forum opened in New ______ on September 1, 2026, co-chaired by Union Environment Minister Bhupender Yadav and German Environment Minister Carsten Schneider under the theme “Together For More Resilience.” — Which place fills the blank?",
+              "options": [
+                "Assam",
+                "Bihar",
+                "Delhi",
+                "Gujarat"
+              ],
+              "correctIndex": 2,
+              "explanation": "4th Indo-German Environment Forum Convenes in New Delhi. The 4th Indo-German Environment Forum opened in New Delhi on September 1, 2026, co-chaired by Union Environment Minister Bhupender Yadav and German Environment Minister Carsten Schneider under the theme “Together For More Resilience.”",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "States",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, September 2026",
+                "detail": "4th Indo-German Environment Forum Convenes in New Delhi",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/september/monthly-current-affairs/",
+                "date": "2026-09-01"
+              }
+            },
+            {
+              "id": "ca-september-002",
+              "text": "The 4th Tri-Services Future Warfare Course concluded in New ______ on August 30, 2026, following a four-week programme that began August 3 at the Manekshaw Centre — Which place fills the blank?",
+              "options": [
+                "Assam",
+                "Bihar",
+                "Delhi",
+                "Gujarat"
+              ],
+              "correctIndex": 2,
+              "explanation": "Tri-Services Future Warfare Course Concludes in New Delhi. The 4th Tri-Services Future Warfare Course concluded in New Delhi on August 30, 2026, following a four-week programme that began August 3 at the Manekshaw Centre.",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "States",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, September 2026",
+                "detail": "Tri-Services Future Warfare Course Concludes in New Delhi",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/september/monthly-current-affairs/",
+                "date": "2026-08-30"
+              }
+            },
+            {
+              "id": "ca-september-003",
+              "text": "Supreme Court September 2, 2026 order directs ______ to frame rules designating specific channels for fishing vessels accessing Exclusive Economic Zone using purse seine nets — Which place fills the blank?",
+              "options": [
+                "Assam",
+                "Bihar",
+                "Delhi",
+                "Tamil Nadu"
+              ],
+              "correctIndex": 3,
+              "explanation": "Supreme Court Directs Tamil Nadu to Regulate Fishing Vessel Transit. Supreme Court September 2, 2026 order directs Tamil Nadu to frame rules designating specific channels for fishing vessels accessing Exclusive Economic Zone using purse seine nets",
+              "points": 1,
+              "difficulty": "MEDIUM",
+              "topic": "States",
+              "reference": {
+                "sourceType": "WEB",
+                "source": "SATHEE IIT Kanpur - Monthly Current Affairs, September 2026",
+                "detail": "Supreme Court Directs Tamil Nadu to Regulate Fishing Vessel Transit",
+                "url": "https://sathee.iitk.ac.in/sathee-ssc/student-corner/current-affairs/current-affair-notes/2026/september/monthly-current-affairs/",
+                "date": "2026-09-02"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

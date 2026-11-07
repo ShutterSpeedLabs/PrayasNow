@@ -1,6 +1,7 @@
 {
   "projects": {
-    "staging": "prayasnow-app"
+    "staging": "prayasnow-app",
+    "default": "prayasnow-app-c8a0b"
   },
   "targets": {},
   "etags": {}

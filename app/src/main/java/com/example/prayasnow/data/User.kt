@@ -17,6 +17,7 @@ data class User(
     val displayName: String?,
     val photoUrl: String?,
     val isAdmin: Boolean = false,
+    val alias: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     val lastSyncTime: Long = System.currentTimeMillis()
 )

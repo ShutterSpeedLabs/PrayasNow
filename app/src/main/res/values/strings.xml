@@ -5,100 +5,242 @@
     <!-- Shared actions and labels -->
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
-    <string name="action_save">Save</string>
-    <string name="action_try_again">Try again</string>
-    <string name="action_reload">Reload</string>
     <string name="action_close">Close</string>
-    <string name="action_sign_out">Sign out</string>
+    <string name="action_next">Next</string>
+    <string name="action_previous">Previous</string>
+    <string name="action_save">Save</string>
     <string name="action_send_link">Send link</string>
-    <string name="cd_dismiss_message">Dismiss message</string>
-    <string name="cd_show_password">Show password</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="badge_best">Best %1$d%%</string>
+    <string name="badge_new">New</string>
     <string name="cd_hide_password">Hide password</string>
+    <string name="cd_profile">Profile</string>
+    <string name="cd_show_password">Show password</string>
+    <string name="q_correct">Correct answer</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_exams">Exams</string>
+    <string name="nav_history">History</string>
+    <string name="nav_profile">Profile</string>
 
     <!-- Home -->
     <string name="home_greeting">Welcome back</string>
     <string name="home_greeting_named">Welcome back, %1$s</string>
-    <string name="home_tagline">Practise NCERT quizzes one question at a time.</string>
-    <string name="home_stat_completed">Completed</string>
-    <string name="home_stat_available">Available</string>
-    <string name="home_stat_average">Average</string>
-    <string name="home_section_subjects">Subjects</string>
-    <string name="home_section_recent">Recent activity</string>
-    <string name="home_no_subjects">No subjects have been published yet. An admin needs to add them from the Admin panel.</string>
-    <string name="home_no_attempts">You have not finished a quiz yet. Pick a subject above to start.</string>
-    <string name="home_subject_fallback_description">Quizzes</string>
-    <string name="home_quiz_fallback_title">Quiz</string>
-    <string name="home_attempt_score">%1$d/%2$d • %3$d%%</string>
-    <string name="cd_open_profile">Profile</string>
-    <string name="cd_sign_out">Sign out</string>
+    <string name="home_tagline">Practice one question at a time, from Class 6 to civil services.</string>
+    <string name="home_stat_streak">Day streak</string>
+    <string name="home_stat_accuracy">Accuracy</string>
+    <string name="home_stat_tests">Tests</string>
+    <string name="home_continue_title">Pick up where you left off</string>
+    <string name="home_continue_meta">%1$d of %2$d answered</string>
+    <string name="home_resume">Resume</string>
+    <string name="home_daily_label">Daily quiz</string>
+    <string name="home_daily_meta">%1$d questions • %2$d min</string>
+    <string name="home_saved_title">Saved questions</string>
+    <string name="home_saved_meta">%1$d saved for revision</string>
+    <string name="home_exams_title">Exams</string>
+    <string name="home_see_all">See all</string>
+    <string name="home_recommended">Recommended for you</string>
+    <string name="home_recent">Recent activity</string>
+    <string name="home_no_recent">Finish your first test and it will appear here.</string>
 
-    <!-- Subject quiz list -->
-    <string name="subject_title">%1$s</string>
-    <string name="subject_empty">No published quizzes in this subject yet.</string>
-    <string name="quiz_meta_questions">%1$d questions • %2$s</string>
-    <string name="quiz_meta_best"> • best %1$d%%</string>
-    <string name="quiz_meta_last"> • last %1$d/%2$d</string>
-    <string name="quiz_meta_not_attempted"> • not attempted yet</string>
-    <string name="quiz_action_start">Start</string>
-    <string name="quiz_action_retry">Retry</string>
+    <!-- Exams -->
+    <plurals name="exam_test_count">
+        <item quantity="one">%1$d test</item>
+        <item quantity="other">%1$d tests</item>
+    </plurals>
+    <string name="exams_title">Exams</string>
+    <string name="exams_search_hint">Search exams</string>
+    <string name="exams_filter_all">All</string>
+    <string name="exams_filter_school">School</string>
+    <string name="exams_filter_competitive">Competitive</string>
+    <string name="exams_group_school">School (Class 6–12)</string>
+    <string name="exams_group_competitive">Competitive exams</string>
+    <string name="exams_empty">No exams match your search yet.</string>
+    <string name="exam_tests_title">Tests (%1$d)</string>
+    <string name="exam_missing_title">Exam not found</string>
+    <string name="exam_missing_message">This exam may have been removed or unpublished.</string>
+    <string name="exam_no_tests_title">No tests yet</string>
+    <string name="exam_no_tests_message">This exam has no published tests. Check back soon.</string>
 
-    <!-- Taking a quiz -->
-    <string name="quiz_leave_title">Leave this quiz?</string>
-    <string name="quiz_leave_message">Your answers so far are saved, and you can continue from the same question later.</string>
-    <string name="quiz_leave_confirm">Leave</string>
-    <string name="quiz_leave_stay">Keep going</string>
-    <string name="quiz_question_counter">Question %1$d of %2$d</string>
-    <string name="quiz_title_fallback">Quiz</string>
-    <string name="quiz_nothing_to_show">Nothing to show here yet.</string>
-    <string name="quiz_answer_correct">Correct</string>
-    <string name="quiz_answer_incorrect">Not quite</string>
-    <string name="quiz_no_explanation">No explanation was written for this question.</string>
-    <string name="quiz_finish">Finish and see result</string>
-    <string name="quiz_next">Next question</string>
-    <string name="cd_correct_answer">Correct answer</string>
-    <string name="quiz_time_remaining">Time remaining %1$s</string>
-    <string name="quiz_option_correct_state">Correct answer</string>
-    <string name="quiz_option_your_wrong_state">Your answer, incorrect</string>
-    <string name="quiz_option_incorrect_state">Incorrect option</string>
-    <string name="quiz_option_selected_state">Selected</string>
+    <!-- Test details -->
+    <string name="test_detail_title">Test details</string>
+    <plurals name="test_questions">
+        <item quantity="one">%1$d question</item>
+        <item quantity="other">%1$d questions</item>
+    </plurals>
+    <string name="test_minutes">%1$d min</string>
+    <string name="test_untimed">Untimed</string>
+    <string name="test_negative">−%1$d%% negative</string>
+    <string name="test_negative_short">−%1$d%%</string>
+    <string name="test_no_negative">No negative marking</string>
+    <string name="test_no_negative_short">No negative</string>
+    <string name="test_questions_short">%1$d Q</string>
+    <string name="test_max_marks">Maximum marks %1$s</string>
+    <string name="test_last_attempt">Last attempt</string>
+    <string name="test_last_attempt_score">%1$d%% • %2$s</string>
+    <string name="test_view_result">View result</string>
+    <string name="test_resume_title">Test in progress</string>
+    <string name="test_resume_meta">%1$d answered • %2$s mode</string>
+    <string name="test_resume">Resume</string>
+    <string name="test_start_over">Start over</string>
+    <string name="test_start_over_title">Start over?</string>
+    <string name="test_start_over_message">Your saved progress for this test will be cleared and a fresh attempt will begin.</string>
+    <string name="test_mode_exam">Exam mode</string>
+    <string name="test_mode_exam_desc">Simulates the real test experience.</string>
+    <string name="test_mode_exam_time">%1$d minutes on the clock</string>
+    <string name="test_mode_exam_untimed">No time limit</string>
+    <string name="test_mode_exam_negative">−%1$d%% for wrong answers</string>
+    <string name="test_mode_exam_no_negative">No negative marking</string>
+    <string name="test_mode_exam_palette">Question palette with mark for review</string>
+    <string name="test_start_exam">Start exam</string>
+    <string name="test_mode_practice">Practice mode</string>
+    <string name="test_mode_practice_desc">Learn as you go, with instant answers.</string>
+    <string name="test_mode_practice_instant">Instant feedback and explanations</string>
+    <string name="test_mode_practice_retry">Retry any question</string>
+    <string name="test_mode_practice_negative">No penalty for wrong answers</string>
+    <string name="test_start_practice">Start practice</string>
+    <string name="test_missing_title">Test not found</string>
+    <string name="test_missing_message">This test may have been removed or unpublished.</string>
 
-    <!-- Quiz result -->
+    <!-- Taking a test -->
+    <string name="player_title">Test</string>
+    <string name="player_mode_practice">Practice mode</string>
+    <string name="player_mode_exam">Exam mode</string>
+    <string name="player_unavailable_title">Test unavailable</string>
+    <string name="player_question_counter">Question %1$d of %2$d</string>
+    <plurals name="player_marks">
+        <item quantity="one">%1$d mark</item>
+        <item quantity="other">%1$d marks</item>
+    </plurals>
+    <string name="player_clear">Clear response</string>
+    <string name="player_practice_correct">Correct</string>
+    <string name="player_practice_incorrect">Not quite</string>
+    <string name="player_correct_answer">Correct answer: %1$s</string>
+    <string name="player_no_explanation">No explanation was written for this question.</string>
+    <string name="player_practice_hint">Choose an option to see the answer and explanation.</string>
+    <string name="player_finish">Finish and see result</string>
+    <string name="player_next">Next question</string>
+    <string name="player_leave_title">Leave this test?</string>
+    <string name="player_leave_message">Your answers so far are saved. You can resume from the test page later.</string>
+    <string name="player_leave_confirm">Leave</string>
+    <string name="player_submit_title">Submit test?</string>
+    <string name="player_submit_message">%1$d questions are still unanswered. You cannot change answers after submitting.</string>
+    <string name="player_submit_confirm">Submit</string>
+    <string name="player_submit">Submit</string>
+    <string name="player_submit_failed">Could not submit</string>
+    <string name="player_palette">Question palette</string>
+    <string name="player_legend_answered">Answered</string>
+    <string name="player_legend_marked">Marked</string>
+    <string name="player_legend_visited">Seen</string>
+    <string name="player_legend_unseen">Not seen</string>
+    <string name="player_answered_short">%1$d/%2$d answered</string>
+    <string name="player_palette_counts">%1$d answered • %2$d marked • %3$d left</string>
+    <string name="player_mark">Mark for review</string>
+    <string name="player_unmark">Remove review mark</string>
+
+    <!-- Result -->
     <string name="result_title">Your result</string>
     <string name="result_none">No result available.</string>
     <string name="result_back_home">Back to home</string>
     <string name="result_score_label">Your score</string>
-    <string name="result_score">%1$d / %2$d</string>
-    <string name="result_summary">%1$d%% • %2$d of %3$d correct</string>
-    <string name="result_time">Took %1$dm %2$ds</string>
-    <string name="result_review">Review</string>
+    <string name="result_score_short">score</string>
+    <string name="result_score">%1$s / %2$s</string>
+    <string name="result_time">Took %1$s</string>
     <string name="result_correct">Correct</string>
     <string name="result_incorrect">Incorrect</string>
+    <string name="result_unattempted">Unattempted</string>
+    <string name="result_accuracy">Accuracy</string>
+    <string name="result_mode_practice">Practice attempt</string>
+    <string name="result_mode_exam">Exam attempt</string>
+    <string name="result_section_title">Section performance</string>
+    <string name="result_no_sections">No section data for this test.</string>
+    <string name="result_section_score">%1$s / %2$s</string>
+    <string name="result_section_counts">%1$d correct • %2$d incorrect • %3$d unattempted</string>
+    <string name="result_analysis_title">Topic analysis</string>
+    <string name="result_analysis_hint">Topics are ordered from weakest to strongest.</string>
+    <string name="result_no_topics">No topic data for this test.</string>
+    <string name="result_topic_accuracy">%1$d%%</string>
+    <string name="result_topic_counts">%1$d correct • %2$d incorrect • %3$d unattempted</string>
+    <string name="result_tab_summary">Summary</string>
+    <string name="result_tab_analysis">Analysis</string>
+    <string name="result_tab_solutions">Solutions</string>
     <string name="result_question">Q%1$d. %2$s</string>
+    <string name="result_bookmark_add">Save question</string>
+    <string name="result_bookmark_remove">Remove saved question</string>
     <string name="result_your_answer">Your answer: %1$s</string>
-    <string name="result_left_blank">left blank</string>
-    <string name="result_correct_answer">Correct answer: %1$s</string>
+    <string name="result_your_pick">Your answer</string>
+    <string name="result_not_answered">Not answered</string>
+    <string name="result_explanation_label">Explanation</string>
+    <string name="result_no_explanation">No explanation was written for this question.</string>
+    <string name="result_retake">Retake test</string>
+
+    <!-- History -->
+    <string name="history_title">History</string>
+    <string name="history_empty_title">No tests yet</string>
+    <string name="history_empty_message">Finish a test and your scores will show up here.</string>
+    <string name="history_explore">Explore tests</string>
+    <string name="history_attempt_meta">%1$d of %2$d correct • %3$d%% accuracy</string>
+    <string name="history_study_time">Study time</string>
+
+    <!-- Bookmarks -->
+    <string name="bookmarks_title">Saved questions</string>
+    <string name="bookmarks_empty_title">Nothing saved yet</string>
+    <string name="bookmarks_empty_message">Bookmark a question from any solution to revise it later.</string>
+    <string name="bookmarks_remove">Remove from saved</string>
 
     <!-- Profile -->
     <string name="profile_title">Profile</string>
     <string name="profile_edit_name">Edit name</string>
     <string name="profile_display_name">Display name</string>
-    <string name="profile_name_required">Enter a name to see it on your home screen.</string>
-    <string name="cd_profile_photo">Profile photo</string>
-    <string name="cd_edit_name">Edit name</string>
     <string name="profile_user_fallback">User</string>
-    <string name="profile_progress">Your progress</string>
-    <string name="profile_attempted">Quizzes attempted</string>
-    <string name="profile_completed">Completed</string>
-    <string name="profile_available">Available</string>
-    <string name="profile_average">Average score</string>
-    <string name="profile_take_quizzes">Take NCERT quizzes</string>
-    <string name="profile_admin_panel">Admin panel</string>
+    <string name="profile_tests_label">Tests</string>
+    <string name="profile_average_label">Average</string>
+    <string name="profile_streak_label">Day streak</string>
+    <string name="profile_member_since">Member since %1$s</string>
+    <string name="profile_menu_title">Your account</string>
+    <string name="profile_bookmarks_count">%1$d saved</string>
+    <string name="profile_privacy">Privacy policy</string>
+    <string name="profile_privacy_subtitle">How your data is stored and deleted</string>
+    <string name="profile_admin_subtitle">Manage exams, tests, and questions</string>
+    <string name="profile_sign_out_title">Sign out?</string>
+    <string name="profile_sign_out_message">Your saved progress stays on this device until you sign in again.</string>
+    <string name="profile_delete_account">Delete account</string>
+    <string name="profile_delete_subtitle">Permanently remove your account and data</string>
+    <string name="profile_delete_title">Delete account?</string>
+    <string name="profile_delete_message">This permanently deletes your account, test history, saved questions, and profile.</string>
+    <string name="profile_delete_warning">This cannot be undone.</string>
+    <string name="profile_delete_confirm">Delete</string>
+    <string name="profile_version">PrayasNow 1.0.0</string>
+
+    <!-- Privacy policy -->
+    <string name="privacy_policy_body">PrayasNow is a practice app for objective examinations. This policy explains what data the app collects and how it is handled.
+
+Data we collect
+• Account details: your name, email address, and profile photo URL if you sign in with Google.
+• Practice data: tests you attempt, answers, scores, saved questions, and time spent.
+• Device data: Firebase services may record basic diagnostics and an app instance identifier.
+
+How we use data
+Your data is used only to sign you in, sync your progress, show your history and statistics, and operate the app. We do not sell personal data and we do not show advertising.
+
+Where data is stored
+Account and practice data are stored in Google Firebase (Authentication and Cloud Firestore). A copy of your practice data is kept on your device so the app works offline.
+
+Deleting your data
+You can delete your account from Profile, Delete account. This removes your profile, test history, saved questions, and pending offline writes, both on the server and on the device.
+
+Children
+Students under 13 should use the app with the consent of a parent, guardian, or teacher.
+
+Contact
+For privacy questions, contact shutterspeedlabs@gmail.com.</string>
 
     <!-- Sign in and sign up -->
     <string name="login_welcome_title">Welcome back</string>
     <string name="login_create_title">Create account</string>
     <string name="login_welcome_subtitle">Sign in to continue your practice.</string>
-    <string name="login_create_subtitle">Practice NCERT quizzes and keep your streak going.</string>
+    <string name="login_create_subtitle">Practice objective questions from Class 6 to civil services.</string>
     <string name="login_full_name">Full name</string>
     <string name="login_email">Email</string>
     <string name="login_password">Password</string>
@@ -111,6 +253,7 @@
     <string name="login_create_account">Create account</string>
     <string name="login_have_account">Already have an account?</string>
     <string name="login_new_user">New to PrayasNow?</string>
+    <string name="login_account_deleted">Your account and all of its data have been deleted.</string>
     <string name="login_reset_title">Reset password</string>
     <string name="login_reset_message">We will email you a link to choose a new password.</string>
     <string name="login_name_required">Please enter your name</string>
@@ -125,77 +268,70 @@
     <string name="admin_access_required">Admin access required</string>
     <string name="admin_access_explanation">This account is not an admin. Access is granted by an admins/{uid} document, not by a setting in the app.</string>
     <string name="admin_go_back">Go back</string>
-    <string name="admin_tab_subjects">Subjects</string>
-    <string name="admin_tab_quizzes">Quizzes</string>
-    <string name="admin_tab_questions">Questions</string>
-    <string name="admin_deactivate_title">Deactivate?</string>
-    <string name="admin_deactivate_message">\"%1$s\" will be hidden from students. Nothing is deleted permanently; it can be restored in the Firebase console.</string>
-    <string name="admin_deactivate">Deactivate</string>
 
-    <string name="admin_add_subject">Add subject</string>
-    <string name="admin_subjects_count">Subjects (%1$d)</string>
-    <string name="admin_no_subjects">No subjects yet</string>
-    <string name="admin_no_subjects_detail">Add a subject before creating quizzes.</string>
-    <string name="admin_quiz_count_one">%1$d quiz</string>
-    <string name="admin_quiz_count_many">%1$d quizzes</string>
-    <string name="admin_edit_named">Edit %1$s</string>
-    <string name="admin_deactivate_named">Deactivate %1$s</string>
+    <!-- Question references -->
+    <string name="question_reference_label">Reference</string>
+    <string name="admin_ref_source_type">Reference source</string>
+    <string name="admin_ref_source">Book, board or exam</string>
+    <string name="admin_ref_detail">Chapter, section or paper</string>
+    <string name="admin_ref_locator">Page or question number</string>
+    <string name="admin_ref_year">Year</string>
+    <string name="admin_ref_url">Link</string>
+    <string name="ref_source_ncert">NCERT</string>
+    <string name="ref_source_previous_year">Previous year</string>
+    <string name="ref_source_book">Book</string>
+    <string name="ref_source_web">Web</string>
+    <string name="ref_source_authored">Authored</string>
 
-    <string name="admin_subject_label">Subject</string>
-    <string name="admin_add_quiz">Add quiz</string>
-    <string name="admin_select_subject">Select a subject</string>
-    <string name="admin_no_quizzes_in">No quizzes in %1$s</string>
-    <string name="admin_quizzes_for">Quizzes for %1$s (%2$d)</string>
-    <string name="admin_no_subject_selected">No subject selected</string>
-    <string name="admin_pick_subject">Pick a subject above to see its quizzes.</string>
-    <string name="admin_no_quizzes">No quizzes yet</string>
-    <string name="admin_no_quizzes_detail">Add the first quiz, then add questions to it.</string>
-    <string name="admin_minutes">%1$d min</string>
-    <string name="admin_question_count_one">%1$d question</string>
-    <string name="admin_question_count_many">%1$d questions</string>
-    <string name="admin_inactive">Inactive</string>
-    <string name="admin_add_question_to_quiz">Add question to this quiz</string>
+    <!-- Reporting a question -->
+    <string name="player_report">Report this question</string>
+    <string name="report_title">Report this question?</string>
+    <string name="report_subtitle">Tell us what is wrong. A report goes to the admin queue and nothing changes until someone reviews it.</string>
+    <string name="report_reason_wrong_answer">Wrong or disputed answer</string>
+    <string name="report_reason_bad_reference">Bad or missing reference</string>
+    <string name="report_reason_language">Language or translation issue</string>
+    <string name="report_reason_scope">Out of scope, duplicate, or unsafe</string>
+    <string name="report_reason_required">Choose what is wrong first.</string>
+    <string name="report_comment_label">Details</string>
+    <string name="report_comment_placeholder">What is wrong, and what should it be?</string>
+    <string name="report_submit">Send report</string>
+    <string name="report_sending">Sending…</string>
+    <string name="report_sent">Report sent. Thank you.</string>
+    <string name="report_failed">The report could not be sent. Check your connection and try again.</string>
+    <string name="cd_report_question">Report this question</string>
 
-    <string name="admin_add_question">Add question</string>
-    <string name="admin_create_quiz_first">Create a quiz first — every question belongs to one.</string>
-    <string name="admin_all_questions">All (%1$d)</string>
-    <string name="admin_questions_count">Questions (%1$d)</string>
-    <string name="admin_no_questions">No questions yet</string>
-    <string name="admin_no_questions_in_quiz">No questions in this quiz</string>
-    <string name="admin_no_questions_detail">Add a question and mark its correct answer.</string>
-    <string name="admin_quiz_id_fallback">Quiz %1$s</string>
-    <string name="admin_explanation">Explanation: %1$s</string>
-    <string name="admin_edit_question">Edit question</string>
-    <string name="admin_deactivate_question">Deactivate question</string>
-    <string name="cd_correct_answer_option">Correct answer</string>
+    <!-- Admin reports queue -->
+    <string name="admin_reports_title">Reported questions</string>
+    <string name="admin_reports_empty">Nothing is waiting for review.</string>
+    <string name="admin_reports_status_open">Pending</string>
+    <string name="admin_reports_status_resolved">Resolved</string>
+    <string name="admin_reports_status_dismissed">Dismissed</string>
+    <string name="admin_report_question_label">Question</string>
+    <string name="admin_report_answer_label">Marked answer</string>
+    <string name="admin_report_comment_label">What the user said</string>
+    <string name="admin_report_no_comment">No details given.</string>
+    <string name="admin_report_resolve">Mark resolved</string>
+    <string name="admin_report_dismiss">Dismiss</string>
 
-    <string name="form_edit_subject">Edit subject</string>
-    <string name="form_add_subject">Add subject</string>
-    <string name="form_subject_name">Subject name</string>
-    <string name="form_description">Description</string>
-    <string name="form_icon_name">Icon name</string>
-    <string name="form_icon_placeholder">quiz, book, science…</string>
-    <string name="form_visible_to_students">Visible to students</string>
-    <string name="form_update">Update</string>
-    <string name="form_create">Create</string>
-    <string name="form_edit_quiz">Edit quiz</string>
-    <string name="form_add_quiz">Add quiz</string>
-    <string name="form_quiz_title">Quiz title</string>
-    <string name="form_time_limit">Time limit (minutes)</string>
-    <string name="form_difficulty">Difficulty</string>
-    <string name="form_quiz_questions_note">Questions are managed from the Questions tab. Editing a quiz never changes its question list.</string>
-    <string name="form_edit_question">Edit question</string>
-    <string name="form_add_question">Add question</string>
-    <string name="form_quiz">Quiz</string>
-    <string name="form_select_quiz">Select quiz</string>
-    <string name="form_create_quiz_first">Create a quiz first</string>
-    <string name="form_question">Question</string>
-    <string name="form_options">Options</string>
-    <string name="form_options_hint">Select the radio button beside the correct answer.</string>
-    <string name="form_option_number">Option %1$d</string>
-    <string name="form_add_option">Add option</string>
-    <string name="form_explanation">Explanation (shown after answering)</string>
-    <string name="form_points">Points</string>
-    <string name="form_points_hint">Awarded when answered correctly</string>
-    <string name="form_remove_option">Remove option %1$d</string>
+    <!-- Leaderboard -->
+    <string name="exams_filter_current_affairs">Current affairs</string>
+    <string name="exams_group_current_affairs">Current affairs</string>
+    <string name="admin_ref_date">Date of the event (yyyy-MM-dd)</string>
+    <string name="leaderboard_title">Leaderboard</string>
+    <string name="leaderboard_tab_all_time">All-time</string>
+    <string name="leaderboard_tab_weekly">This week</string>
+    <string name="leaderboard_you">you</string>
+    <string name="leaderboard_best_percent">%1$.1f%%</string>
+    <plurals name="leaderboard_row_attempts">
+        <item quantity="one">%1$d attempt</item>
+        <item quantity="other">%1$d attempts</item>
+    </plurals>
+    <string name="leaderboard_row_detail">%1$s · %2$.1f%% accuracy</string>
+    <string name="leaderboard_empty">Nobody has scored on this exam yet. Finish an exam attempt to appear here.</string>
+    <string name="leaderboard_scoring_note">Only exam-mode attempts are ranked. Practice has no penalty and can be retaken, so ranking it would reward repetition.</string>
+    <string name="leaderboard_action">Leaderboard</string>
+    <string name="profile_alias_label">Leaderboard alias</string>
+    <string name="profile_alias_hint">Shown on the leaderboard instead of your name or email.</string>
+    <string name="profile_alias_saved">Alias updated.</string>
+    <string name="profile_alias_on_board">On the leaderboard as %1$s</string>
 </resources>

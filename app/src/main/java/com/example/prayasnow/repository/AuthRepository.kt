@@ -1,11 +1,17 @@
 package com.example.prayasnow.repository
 
+import androidx.room.withTransaction
 import com.example.prayasnow.data.AppDatabase
 import com.example.prayasnow.data.User
+import com.google.firebase.FirebaseException
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
@@ -30,12 +36,19 @@ import kotlinx.coroutines.withContext
 class AuthRepository @Inject constructor(
     private val auth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
-    private val database: AppDatabase
+    private val database: AppDatabase,
+    private val network: NetworkState
 ) {
     private val users get() = firestore.collection("users")
     private val admins get() = firestore.collection("admins")
 
     val currentUserId: String? get() = auth.currentUser?.uid
+
+    /** True when the signed-in account can be re-authenticated with a password. */
+    val isPasswordAccount: Boolean
+        get() = auth.currentUser?.providerData?.any {
+            it.providerId == EmailAuthProvider.PROVIDER_ID
+        } == true
 
     suspend fun signIn(email: String, password: String): Result<User> = runAuth {
         auth.signInWithEmailAndPassword(email, password).await()
@@ -67,10 +80,67 @@ class AuthRepository @Inject constructor(
     }
 
     /**
+     * Deletes the account and everything it owns: sessions, attempts, bookmarks, whatever
+     * the pre-remediation client wrote under the same profile, and finally the profile
+     * document. Password accounts re-authenticate first so the data is not
+     * removed if the credential is wrong. Play requires this path to exist in-app.
+     */
+    suspend fun deleteAccount(password: String?): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val user = auth.currentUser ?: throw AuthFailure("You are not signed in.")
+            val uid = user.uid
+
+            if (isPasswordAccount) {
+                val email = user.email ?: throw AuthFailure("This account has no email address.")
+                if (password.isNullOrBlank()) {
+                    throw AuthFailure("Enter your password to delete your account.")
+                }
+                user.reauthenticate(EmailAuthProvider.getCredential(email, password)).await()
+            } else {
+                val lastSignIn = user.metadata?.lastSignInTimestamp ?: 0L
+                if (System.currentTimeMillis() - lastSignIn > REAUTH_WINDOW_MS) {
+                    throw AuthFailure(
+                        "Please sign out and sign in again, then delete your account."
+                    )
+                }
+            }
+
+            (OWNED_SUBCOLLECTIONS + LEGACY_SUBCOLLECTIONS).forEach {
+                deleteCollection(it, uid)
+            }
+            remoteCall { users.document(uid).delete().await() }
+            user.delete().await()
+
+            database.withTransaction {
+                database.userDataDao().clearSessions(uid)
+                database.userDataDao().clearAttempts(uid)
+                database.userDataDao().clearBookmarks(uid)
+                database.outboxDao().clear(uid)
+                database.userDao().deleteAllUsers()
+            }
+            auth.signOut()
+            Unit
+        }.recoverCatching { throw it.toAuthFailure() }
+    }
+
+    private suspend fun deleteCollection(name: String, uid: String) {
+        val collection = users.document(uid).collection(name)
+        repeat(MAX_DELETE_ROUNDS) {
+            val documents = remoteCall { collection.get().await().documents }
+            if (documents.isEmpty()) return
+            documents.chunked(DELETE_BATCH_SIZE).forEach { chunk ->
+                val batch = firestore.batch()
+                chunk.forEach { batch.delete(it.reference) }
+                remoteCall { batch.commit().await() }
+            }
+        }
+    }
+
+    /**
      * Admin status comes from the existence of `admins/{uid}`, never from the profile.
      */
     suspend fun isAdmin(uid: String): Boolean = withContext(Dispatchers.IO) {
-        runCatching { admins.document(uid).get().await().exists() }.getOrDefault(false)
+        network.remoteIfOnline { admins.document(uid).get().await() }?.exists() == true
     }
 
     /**
@@ -85,20 +155,31 @@ class AuthRepository @Inject constructor(
         }
     }
 
-    suspend fun updateProfile(uid: String, displayName: String?, photoUrl: String?): Result<Unit> =
+    suspend fun updateProfile(
+        uid: String,
+        displayName: String?,
+        photoUrl: String?,
+        alias: String? = null
+    ): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
+                // `uid` travels with every profile write. A merge on a document that was
+                // never created (an account that only ever synced offline) is a *create*,
+                // and the rules accept a create only if it carries the uid it is keyed by.
                 val patch = buildMap<String, Any?> {
+                    put("uid", uid)
                     displayName?.let { put("displayName", it) }
                     photoUrl?.let { put("photoUrl", it) }
+                    alias?.trim()?.takeIf { it.isNotEmpty() }?.let { put("alias", it) }
                     put("updatedAt", System.currentTimeMillis())
                 }
-                users.document(uid).set(patch, SetOptions.merge()).await()
+                remoteCall { users.document(uid).set(patch, SetOptions.merge()).await() }
                 database.userDao().getUserById(uid)?.let { cached ->
                     database.userDao().updateUser(
                         cached.copy(
                             displayName = displayName ?: cached.displayName,
                             photoUrl = photoUrl ?: cached.photoUrl,
+                            alias = alias?.trim()?.takeIf { it.isNotEmpty() } ?: cached.alias,
                             lastSyncTime = System.currentTimeMillis()
                         )
                     )
@@ -137,14 +218,17 @@ class AuthRepository @Inject constructor(
     private suspend fun sync(firebaseUser: FirebaseUser): User =
         withContext(Dispatchers.IO) {
             val uid = firebaseUser.uid
-            val snapshot = users.document(uid).get().await()
+            val snapshot = network.remoteIfOnline { users.document(uid).get().await() }
             val admin = isAdmin(uid)
             val now = System.currentTimeMillis()
 
-            val stored = if (snapshot.exists()) snapshot.data.orEmpty() else emptyMap()
+            val stored = if (snapshot?.exists() == true) snapshot.data.orEmpty() else emptyMap()
             val resolvedUsername = stored["username"] as? String
                 ?: firebaseUser.displayName
                 ?: firebaseUser.email?.substringBefore('@').orEmpty()
+
+            val resolvedAlias = (stored["alias"] as? String)?.trim().orEmpty()
+                .ifEmpty { DEFAULT_ALIAS_PREFIX + uid.take(6) }
 
             val profile = User(
                 uid = uid,
@@ -153,24 +237,27 @@ class AuthRepository @Inject constructor(
                 displayName = firebaseUser.displayName ?: stored["displayName"] as? String,
                 photoUrl = firebaseUser.photoUrl?.toString() ?: stored["photoUrl"] as? String,
                 isAdmin = admin,
+                alias = resolvedAlias,
                 createdAt = (stored["createdAt"] as? Number)?.toLong() ?: now,
                 lastSyncTime = now
             )
 
             // Write only the fields this client is allowed to own. `isAdmin` is
             // deliberately absent; it is not part of the profile document at all.
-            users.document(uid).set(
-                mapOf(
-                    "uid" to profile.uid,
-                    "email" to profile.email,
-                    "username" to profile.username,
-                    "displayName" to profile.displayName,
-                    "photoUrl" to profile.photoUrl,
-                    "createdAt" to profile.createdAt,
-                    "updatedAt" to now
-                ),
-                SetOptions.merge()
-            ).await()
+            // Nulls are stripped because Firestore rejects map values that are null.
+            network.remoteIfOnline {
+                val patch = buildMap<String, Any> {
+                    put("uid", profile.uid)
+                    put("email", profile.email)
+                    put("username", profile.username)
+                    put("alias", profile.alias)
+                    put("createdAt", profile.createdAt)
+                    put("updatedAt", now)
+                    profile.displayName?.let { put("displayName", it) }
+                    profile.photoUrl?.let { put("photoUrl", it) }
+                }
+                users.document(uid).set(patch, SetOptions.merge()).await()
+            }
 
             database.userDao().insertUser(profile)
             profile
@@ -183,9 +270,38 @@ class AuthRepository @Inject constructor(
     private fun Throwable.toAuthFailure(): Throwable = when (this) {
         is AuthFailure -> this
         is FirebaseAuthInvalidUserException -> AuthFailure("We couldn't find that account.")
-        is FirebaseAuthInvalidCredentialsException -> AuthFailure("That email or password is incorrect.")
-        is FirebaseAuthUserCollisionException -> AuthFailure("An account already uses that email.")
+        is FirebaseAuthInvalidCredentialsException ->
+            AuthFailure("That email or password is incorrect.")
+        is FirebaseAuthUserCollisionException ->
+            AuthFailure("An account already uses that email.")
+        is FirebaseAuthWeakPasswordException ->
+            AuthFailure("Choose a password with at least 6 characters.")
+        is FirebaseAuthRecentLoginRequiredException ->
+            AuthFailure("Please sign in again before deleting your account.")
+        is FirebaseNetworkException -> AuthFailure(
+            "No internet connection. Check your network and try again."
+        )
+        is FirebaseException -> AuthFailure("Something went wrong. Please try again.")
         else -> AuthFailure("Something went wrong. Please try again.")
+    }
+
+    private companion object {
+        const val REAUTH_WINDOW_MS = 5 * 60 * 1000L
+        const val DELETE_BATCH_SIZE = 400
+        const val MAX_DELETE_ROUNDS = 10
+
+        /**
+         * Prefix for the handle a new account gets before it picks one. The leaderboard
+         * server falls back to the same string, so a user never appears as two different
+         * names depending on which code path ran first.
+         */
+        const val DEFAULT_ALIAS_PREFIX = "Prayas-"
+
+        val OWNED_SUBCOLLECTIONS = listOf("sessions", "attempts", "bookmarks")
+
+        // Written by the pre-remediation client; an account that has one may still hold
+        // documents here, and Play's deletion promise covers them too.
+        val LEGACY_SUBCOLLECTIONS = listOf("progress", "quiz_progress", "quiz_attempts")
     }
 }
 

@@ -2,6 +2,7 @@ package com.example.prayasnow.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -32,6 +34,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,7 +48,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -53,7 +58,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.res.stringResource
 import com.example.prayasnow.R
 import com.example.prayasnow.viewmodel.AuthViewModel
@@ -64,9 +68,9 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
+    authViewModel: AuthViewModel,
     onNavigateToHome: () -> Unit
 ) {
-    val authViewModel: AuthViewModel = hiltViewModel()
     val context = LocalContext.current
     val authState by authViewModel.authState.collectAsState()
     val coroutineScope = rememberCoroutineScope()
@@ -168,9 +172,16 @@ fun LoginScreen(
     val emailIsInvalid = email.isNotBlank() && !email.contains("@")
     val passwordIsTooShort = isSignUp && password.isNotEmpty() && password.length < 6
 
+    // Closing the dialog also clears the auth notice/error it produced; otherwise the
+    // reset-sent notice stays on the login form and hides the next error behind it.
+    fun dismissForgotDialog() {
+        showForgotPasswordDialog = false
+        authViewModel.clearMessages()
+    }
+
     if (showForgotPasswordDialog) {
         AlertDialog(
-            onDismissRequest = { showForgotPasswordDialog = false },
+            onDismissRequest = { dismissForgotDialog() },
             title = { Text(stringResource(R.string.login_reset_title)) },
             text = {
                 Column {
@@ -220,7 +231,7 @@ fun LoginScreen(
             },
             dismissButton = {
                 TextButton(
-                    onClick = { showForgotPasswordDialog = false },
+                    onClick = { dismissForgotDialog() },
                     enabled = !isLoading
                 ) {
                     Text(stringResource(R.string.action_cancel))
@@ -243,6 +254,15 @@ fun LoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
+            // The only place the app is named before you have an account, so unlike the
+            // decorative copy in the top bar this one is labelled.
+            Image(
+                painter = painterResource(R.drawable.ic_prayasnow_logo),
+                contentDescription = stringResource(R.string.app_name),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(72.dp)
+            )
+            Spacer(modifier = Modifier.height(20.dp))
             Text(
                 text = if (isSignUp) {
                     stringResource(R.string.login_create_title)
@@ -263,6 +283,23 @@ fun LoginScreen(
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(24.dp))
+
+            if (authState.accountDeleted) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 16.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.login_account_deleted),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                    )
+                }
+            }
 
             if (isSignUp) {
                 OutlinedTextField(

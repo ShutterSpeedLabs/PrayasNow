@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Firebase Auth emulator answers over plain HTTP, which Android refuses by default,
+  so a debug build would fail every sign-in with "Cleartext HTTP traffic to 127.0.0.1 not
+  permitted" even with the emulator bridged through `adb reverse`. Scoped to loopback and
+  to this source set only; release builds keep the platform default of TLS everywhere.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

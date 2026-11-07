@@ -13,6 +13,7 @@ class PrayasNowApp : Application() {
     override fun onCreate() {
         super.onCreate()
         FirebaseApp.initializeApp(this)
+        configureEmulators()
         // Delivers writes left over from a previous offline session.
         outboxSync.schedule()
     }

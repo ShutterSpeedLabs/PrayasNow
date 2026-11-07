@@ -1,238 +1,225 @@
 # Quiz system
 
-How content is authored, how a quiz is taken and scored, and how each user's progress is
-stored. The companion document for setup steps is [README.md](README.md).
+How content is modelled and authored, how a test is taken and scored, and how each user's
+data is stored. Setup and release steps live in [README.md](README.md).
 
 ## Content model
 
-### `subjects/{subjectId}`
+Three levels, in that order: **exam → test → question**.
+
+- An *exam* is what a student signs up for: `CBSE Class 6`, `UPSC Civil Services`,
+  `SSC CGL`.
+- A *test* is one paper inside an exam: a practice set, a sectional, a full mock, a daily
+  quiz.
+- A *question* belongs to exactly one test and one section inside it.
+
+### `exams/{examId}`
 
 | Field | Type | Notes |
 | --- | --- | --- |
 | `id` | string | Same as the document id |
-| `name`, `description` | string | Shown on Home and the subject header |
-| `iconName`, `color` | string | Presentation metadata |
-| `sortOrder` | number | Home list order |
-| `isActive` | boolean | Inactive subjects are hidden from students |
-| `quizCount` | number | Informational only |
+| `name`, `shortName` | string | Header and compact list label |
+| `description` | string | Exam detail screen |
+| `category` | string | `SCHOOL` or `COMPETITIVE`; drives the Exams screen grouping and filters |
+| `groupName` | string | Sub-label under the name, e.g. `CBSE` |
+| `iconName`, `color` | string | Presentation metadata; unknown icons fall back to `quiz` |
+| `sortOrder` | number | List order |
+| `isActive` | boolean | Soft delete |
 
-### `quizzes/{quizId}`
+### `tests/{testId}`
 
 | Field | Type | Notes |
 | --- | --- | --- |
+| `id`, `examId` | string | Parent exam |
 | `title`, `description` | string | |
-| `subjectId` | string | Parent subject |
-| `difficulty` | string | `EASY`, `MEDIUM`, `HARD`; display only |
-| `timeLimit` | number | Minutes; `0` means untimed. The timer multiplies this by 60 |
-| `questionIds` | array | Authoritative membership, maintained by question saves |
-| `totalQuestions` | number | Legacy display field; listings count `questionIds` |
-| `isPublished` | boolean | Must be true for students to see the quiz |
-| `isActive` | boolean | Soft-delete flag |
-| `createdAt` | timestamp | Default ordering |
-
-A student sees a quiz only when `subjectId` matches, `isActive == true` **and**
-`isPublished == true`.
+| `type` | string | `PRACTICE`, `SECTIONAL`, `FULL_MOCK`, `DAILY_QUIZ`; shown as a badge |
+| `durationMinutes` | number | `0` means untimed |
+| `negativeMarkingPercent` | number | Percentage of the question's points deducted for a wrong answer; `0` for none |
+| `sections` | array | `{id, name, subjectName}`. Questions reference a section id |
+| `questionCount`, `maxMarks` | number | Aggregates refreshed by `ContentRepository.refreshTestAggregates` after every question save |
+| `difficulty` | string | Display only |
+| `isPublished`, `isActive` | both true | Required before a student sees the test |
+| `scheduledForMs` | timestamp | Optional future release time |
+| `sortOrder` | number | Order inside the exam |
+| `titleHi`, `descriptionHi` | string | Hindi copy, unused by the English UI but carried so a locale switch is a display change only |
 
 ### `questions/{questionId}`
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `quizId` | string | The quiz this question belongs to |
-| `subjectId`, `quizTitle` | string | Denormalised for display |
-| `question` | string | Prompt |
-| `options` | array of strings | At least one is required; empty options are dropped |
-| `correctAnswer` | string | Compared with `trim()`; `answer` is accepted as a legacy alias |
-| `explanation` | string | Shown after answering and in the result review |
-| `points` | number | Defaults to 1; a correct answer adds this to the score |
-| `difficulty`, `tags`, `imageUrl` | | Metadata; images are not rendered yet |
-| `isActive` | boolean | Inactive questions are removed from the served set |
-| `createdAt` | timestamp | Student query orders questions by this ascending |
+| `id`, `testId`, `examId` | string | `examId` is denormalised so admin queries can filter by exam |
+| `sectionId`, `sectionName` | string | Section membership and its display label |
+| `text` | string | Prompt |
+| `options` | array | Two or more entries |
+| `correctOptionIndex` | number | Index into `options`. Exactly the thing practice-first grading needs on the device |
+| `explanation` | string | Shown after answering in practice mode and in the result solutions |
+| `points` | number | Marks awarded for a correct answer; defaults to 1 |
+| `topic` | string | Key for the topic analysis on the result screen |
+| `difficulty` | string | `EASY`, `MEDIUM`, `HARD` |
+| `orderIndex` | number | Position inside the test |
+| `isActive` | boolean | Soft delete |
+| `textHi`, `optionsHi`, `explanationHi` | | Hindi copy |
 
-The student query is `questions.whereEqualTo("quizId", quizId).orderBy("createdAt", ASC)`.
-Deactivated rows are filtered client-side so documents written before `isActive` existed
-still load.
+A student-facing read is always `isActive` (and, for tests, `isPublished`) filtered in
+Room, not in the query, so documents written before those fields existed still load.
 
-### Authoring invariants
+## Authoring and content pipeline
 
-All writes go through `FirebaseQuizDataRepository`:
+1. **Bundled starter bank.** `app/src/main/assets/sample_content_school.json` and
+   `sample_content_competitive.json` ship with the APK. On a cold start with an empty
+   catalogue, `ContentRepository.seedIfEmpty()` parses and inserts them into Room, so a
+   brand-new install has something to practise with no connection.
+2. **Firestore replaces the catalogue.** `syncCatalogue()` reads `exams` and `tests` and,
+   when Firestore has any exams, swaps the local catalogue for the remote one. Questions
+   are *not* bulk-downloaded; `questions(testId)` fetches a test's questions when it is
+   opened and caches them.
+3. **Bulk import.** The admin panel's importer takes the same JSON shape as the bundled
+   packs (`{"exams": [{…, "tests": [{…, "questions": […]}]}]}`), validates it, and writes
+   it in batches of 400 with `set()` on stable ids — importing the same file twice updates
+   in place instead of duplicating.
+4. **Single-object authoring.** `saveExam`, `saveTest`, `saveQuestion` write one document
+   and mirror it into Room. Deleting is always a soft `isActive = false`.
 
-- Creating a question writes the question document and appends its id to the parent
-  quiz's `questionIds` in one batch.
-- Moving a question to another quiz removes it from the old parent and adds it to the new
-  parent in the same batch.
-- Deactivating a question sets `isActive = false` and removes it from `questionIds`.
-- Updating a quiz merges only the form-owned fields, so it cannot detach questions or
-  reset `createdAt`.
-- Deleting a subject, quiz or question is a soft delete (`isActive = false`). Nothing is
-  permanently removed from the client.
-
-`questionIds` is what the browse screen counts. `totalQuestions` and `totalPoints` are
-informational and can drift; do not use them for grading.
+`parseContentPack` never throws: it returns the pack plus a list of human-readable errors,
+and the importer refuses to write anything unless that list is empty.
 
 ### Required indexes
 
-`firestore.indexes.json` defines:
+`firestore.indexes.json` defines one composite index:
 
-| Collection | Fields | Used by |
+| Collection group | Fields | Used by |
 | --- | --- | --- |
-| `questions` | `quizId` asc, `createdAt` asc | Taking a quiz |
-| `questions` | `isActive` asc, `createdAt` desc | Admin question feed |
-| `subjects` | `isActive` asc, `sortOrder` asc | Home subjects |
-| `attempts` | `quizId` asc, `submittedAtMs` desc | Latest result fallback |
+| `attempts` | `testId` asc, `submittedAtMs` desc | `latestAttempt` fallback when the mirror has no copy |
 
-## Taking a quiz
+Everything else is served by automatic single-field indexes.
 
-1. `QuizTakingScreen` asks `QuizViewModel.loadQuiz(quizId)`.
-2. `QuizRepository.getQuizQuestions` serves the Room copy when it is younger than five
-   minutes, otherwise queries Firestore, replaces the cache, and returns the rows. On a
-   network failure it serves a stale copy if one exists; with no questions at all it
-   reports that the quiz is empty instead of inventing content.
-3. `QuizRepository.getQuizMeta` supplies the title and `timeLimitMinutes`.
-4. If a saved run exists and is not `SUBMITTED`, its answers, current index and original
-   `startedAtMs` are restored; otherwise the run starts at question 0.
-5. Selecting an option locks that question (answers cannot be changed), shows
-   correct/incorrect immediately, and writes the whole resume snapshot locally plus to
-   the outbox.
-6. "Next" moves forward, restoring any previously saved answer for that question.
-7. "Finish", or the timer reaching zero, grades all answers once and writes the attempt.
-   Navigation happens only after the local write succeeds, so the result screen always
-   has data.
+## Taking a test
 
-A run whose saved state is `SUBMITTED` is never resumed: `loadQuiz` deletes that resume
-document before starting the retry, so a previous run's answers cannot leak into the new
-one.
+`TestDetailScreen` offers two modes and the player is the same screen for both:
+
+- **Exam mode** — a countdown when the test is timed, a question palette, mark for review,
+  no feedback while answering, and negative marking applied on submit.
+- **Practice mode** — instant correct/incorrect feedback with the explanation, answers can
+  be changed, and negative marking is switched off regardless of the test's setting.
+
+The flow:
+
+1. `PlayerViewModel` loads the test's questions and either resumes the saved session or
+   starts a new one.
+2. Every answer, review mark and navigation change rewrites the whole session snapshot into
+   Room and the outbox in one transaction. Leaving mid-test is never a question.
+3. Submit grades once, writes the immutable attempt, deletes the session, and only then
+   navigates to the result — so a result screen always has data.
+4. If the clock runs out the same submit path runs automatically.
 
 ## Grading
 
-`data/AttemptGrading.kt` is the single source of truth:
+`data/AttemptGrading.kt` is the single source of truth, and it works in **hundredths of a
+mark** so a −0.33 penalty is exact rather than a rounded float.
 
-- `maxScore = sum(points)` over the questions that were served.
-- An answered question is correct when `selectedText.trim() == answer.trim()`.
-- `score = sum(points)` of the correct questions.
-- `correctCount` counts correct questions; unanswered questions are not correct.
-- `selections` records the selected option index for every answered question, keyed by
-  stable question id.
+- `maxScoreHundredths = Σ max(points, 1) × 100` over the served questions.
+- A response is correct when `selectedIndex == correctIndex`; anything else is unattempted.
+- A wrong answer in exam mode subtracts `points × 100 × negativeMarkingPercent / 100`.
+- Practice mode forces the penalty to zero.
+- `scoreHundredths` can therefore be negative, and the rules allow it.
+- Section and topic results are accumulated in the same pass, so the result screen never
+  recomputes anything.
+- Answers are keyed by question id, not position, so reordering a test cannot move an
+  answer onto another question.
 
-Answers are keyed by `firebaseId`, falling back to `q_<rowId>` for a row that has no
-Firestore id, so a question list reordered by an edit cannot move an answer onto another
-question. The score is computed once on submit, never incremented per tap.
+Grading happens on the device. Anyone who can read `questions/{id}` can read
+`correctOptionIndex`; hiding answers would require server-side grading.
 
-Grading is practice-first and happens on the device. Anyone who can read
-`questions/{id}` can read `correctAnswer`; hiding it requires server-side grading.
+## Per-user data
 
-## Per-user persistence
+| Path | Purpose | Mutability |
+| --- | --- | --- |
+| `users/{uid}` | Identity only: `uid`, `email`, `username`, `displayName`, `photoUrl`, `createdAt`, `updatedAt` | Owner-writable within an allowlist |
+| `admins/{uid}` | Presence grants admin rights | No client write, from any account |
+| `users/{uid}/sessions/{testId}` | The one resumable run per test | Rewritten as a whole snapshot |
+| `users/{uid}/attempts/{attemptId}` | A submitted, scored run, with frozen question copies | Create-only; never updated |
+| `users/{uid}/bookmarks/{questionId}` | A saved question for revision | Owner read/write |
 
-### Resumable progress: `users/{uid}/progress/{quizId}`
+Admin rights are the *existence* of `admins/{uid}`. `users/{uid}.isAdmin` is never trusted,
+which is what stops a signed-in account from promoting itself by editing its own profile.
 
-```json
-{
-  "quizId": "math_basics",
-  "quizVersion": 1,
-  "totalQuestions": 10,
-  "maxScore": 100,
-  "answers": {
-    "<questionId>": {
-      "questionId": "<questionId>",
-      "selectedIndex": 2,
-      "selectedText": "30",
-      "answeredAtMs": 1729400000000,
-      "timeSpentMs": 0
-    }
-  },
-  "nextQuestionIndex": 3,
-  "state": "IN_PROGRESS",
-  "startedAtMs": 1729399000000,
-  "updatedAtMs": 1729400000000
-}
-```
-
-The snapshot is rewritten on every answer, so one write can never clobber an earlier
-answer. `state` is `IN_PROGRESS` or `SUBMITTED`. Keeping the submitted snapshot lets a
-second device (or a reinstall) learn that the run was finished.
-
-### Attempt: `users/{uid}/attempts/{attemptId}`
-
-```json
-{
-  "attemptId": "<uid>-<quizId>-<submittedAtMs>",
-  "quizId": "math_basics",
-  "quizTitle": "Basic Mathematics",
-  "subjectId": "mathematics",
-  "quizVersion": 1,
-  "totalQuestions": 10,
-  "correctCount": 7,
-  "score": 70,
-  "maxScore": 100,
-  "selections": { "<questionId>": 2 },
-  "timeSpentSeconds": 184,
-  "startedAtMs": 1729399000000,
-  "submittedAtMs": 1729399184000
-}
-```
-
-Attempts are immutable. Best score, average score, recent activity and the result screen
-are all derived from these documents; the score is not stored on the resume document.
+Attempts embed the questions as they were when the run happened, so editing a test never
+rewrites a historical result.
 
 ## Offline mirror and outbox
 
-Room tables mirror subjects, quiz listings, resumable state, attempts and an `outbox`
-queue (schema version 3, exported under `app/schemas/`).
+Room (schema v4, exported to `app/schemas/`) mirrors the profile, the catalogue, sessions,
+attempts, bookmarks and an `outbox` queue.
 
-- Every `recordAnswer`, `submitAttempt` and `resetResume` writes Room and the outbox in one
-  transaction.
-- An outbox row is keyed `kind|uid|docId`, so enqueueing progress for the same quiz again
-  replaces the earlier payload instead of growing the queue.
-- `createdAtMs` is forced to increase per user: `max(now, newest + 1)`. Without this, a
-  submit and the reset that follows it can share a millisecond and be delivered out of
-  order, resurrecting a submitted run remotely.
-- `OutboxSync.flush` delivers in timestamp order, 20 at a time, up to 10 batches, with a
-  connected-network constraint and exponential WorkManager backoff.
-- Delivery semantics: progress is a merge write; a reset is a delete; an attempt is
-  create-only, and an already existing attempt document is treated as delivered.
-- Firestore `UNAVAILABLE`, `DEADLINE_EXCEEDED`, `INTERNAL`, `UNKNOWN`, `ABORTED`,
-  `CANCELLED`, `RESOURCE_EXHAUSTED` and `UNAUTHENTICATED` are retried. Other failures are
-  treated as permanent: the entry is dropped after logging, because retrying a rejected
-  payload forever would only hide the error. The Room mirror keeps the user's data.
+- Every per-user write puts the row and its outbox entry in the same transaction, then
+  schedules a connected WorkManager job.
+- An outbox row is keyed `KIND|uid|docId`, so re-saving the same session replaces the
+  earlier payload instead of growing the queue.
+- `createdAtMs` is forced strictly increasing per user (`max(now, newest + 1)`): a submit
+  and the session reset that follows can land in the same millisecond, and delivering them
+  out of order would resurrect a finished run remotely.
+- `OutboxSync.flush()` delivers oldest-first, 20 at a time, up to 10 batches, with
+  exponential backoff.
+- `UNAVAILABLE`, `DEADLINE_EXCEEDED`, `INTERNAL`, `UNKNOWN`, `ABORTED`, `CANCELLED`,
+  `RESOURCE_EXHAUSTED`, `UNAUTHENTICATED` and a client-side timeout are retried. A
+  permission or payload rejection is permanent: the entry is dropped and logged, because
+  retrying a rejected write forever only hides the reason it was rejected. The Room mirror
+  keeps the user's data either way.
 
-The Firestore wire format is built from the same functions on both the direct and outbox
-paths, keeping integer fields (`score`, `maxScore`, indices) as integers.
+Reads are Room-first and reactive. Firestore is consulted for the newest copy and for
+documents the mirror does not have. **Every remote read is bounded by a 10-second
+deadline** (`repository/Remote.kt`) — a wedged Firestore call returns null and the caller
+serves the mirror, instead of parking a screen on a spinner forever.
 
 ## Security rules
 
-`firestore.rules` enforces:
+`firestore.rules` (see `FirestoreRulesTest`, which checks the *deployed* copy):
 
-- `admins/{uid}`: only admins can read; nobody can write from a client.
-- Subjects, quizzes, questions: read for any signed-in user; write only for admins.
-- `users/{uid}`: owner-only profile with a create/update field allowlist. `isAdmin` and
-  `role` cannot be written; profile edits cannot change `uid` or `createdAt`.
-- `users/{uid}/progress/{quizId}`: owner-only read/write/delete.
-- `users/{uid}/attempts/{attemptId}`: owner-only read and create; update and delete are
-  denied. Creation requires an integer `score` with `0 <= score <= maxScore` and
-  `maxScore > 0`.
-- Legacy paths are unused by the current client. User-owned legacy paths
-  (`quiz_progress`, `quiz_attempts`) are readable by their owner and write-denied; legacy
-  content paths (`quizzes/{id}/questions`, `shared_quizzes`) remain readable and
-  admin-writable so old installs keep working.
+- `admins/{uid}`: readable by its subject or an admin; never client-writable.
+- `exams`, `tests`, `questions`: read for any signed-in user, write for admins only.
+- `users/{uid}`: owner read/write with a create field allowlist; updates cannot touch `uid`,
+  `createdAt`, `role` or `isAdmin`. Owner delete is allowed because Play requires in-app
+  account deletion.
+- `users/{uid}/sessions/{testId}`: owner-only, with the timestamp fields required.
+- `users/{uid}/attempts/{attemptId}`: owner read and create, no update; creation is
+  range-checked (`-maxScore ≤ score ≤ maxScore`, integers). Owner delete so account
+  deletion can clear history.
+- `users/{uid}/bookmarks/{questionId}`: owner-only.
+- Legacy `subjects`, `quizzes`, `shared_quizzes` and the old per-user progress paths stay
+  readable so an un-updated install does not hard-fail; none of them accept client writes
+  from a student.
 
 ## Tests
 
-`app/src/test` runs on the JVM:
+JVM (`app/src/test`, `./gradlew :app:testDebugUnitTest`):
 
-- `AttemptGradingTest` — all-correct, partial, unanswered, id-based matching, whitespace,
-  unrelated answers, empty quiz.
-- `ProgressModelTest` — percentage clamping, resume index clamping, unknown state,
-  numeric wire format.
+- `AttemptGradingTest` — all-correct, partial, unanswered, negative marking, practice
+  override, id-keyed answers, empty test.
+- `ContentPackTest` — bundled packs parse and validate, and malformed input reports errors
+  instead of throwing.
 - `OutboxOrderingTest` — first write, same-millisecond ordering, backwards clock,
-  submit-then-reset sequence.
+  submit-then-reset.
 
-Instrumented tests are Hilt-instrumented but currently only assert the package name. Run
-them with `./gradlew :app:connectedDebugAndroidTest` on a device.
+Instrumented (`app/src/androidTest`, run on a device with
+`./gradlew :app:connectedDebugAndroidTest`):
+
+- `LoginFlowTest` — sign-up reaches Home; asserts the form really exposes its text fields
+  to accessibility.
+- `PracticeFlowTest` — browse → test → 10 practice answers with feedback → submit →
+  result summary/analysis/solutions → bookmark → history → profile → saved questions.
+- `ExamModeFlowTest` — timed test with negative marking: clock, mark for review, palette
+  counts, submit confirmation, and a −0.33 result.
+- `AccountLifecycleTest` — sign up, sign out, sign back in, delete account, and confirm the
+  deleted account can no longer sign in.
+- `FirestoreRulesTest` — exercises every path the client needs against the deployed rules
+  and asserts the negative cases stay denied.
+
+The instrumented flows save a screenshot per step to
+`/sdcard/Android/data/<applicationId>/files/e2e/` for review.
 
 ## Limitations and next steps
 
 - Server-side grading (Cloud Functions or App Check + callable) if answers must be hidden.
-- More question types, image rendering and question reordering (which should then specify
-  an explicit order field rather than relying on `createdAt`).
-- Leaderboards and analytics derived from the immutable attempts collection.
-- Conflict policy for a run taken on two devices at the same time; the last mirror write
-  currently wins.
+- Image and negative-marking question types; `imageUrl` is not rendered.
+- A two-device conflict policy for the same resumable session; the last mirror write wins.
+- Hindi copy is stored but not surfaced; the UI has no language switch yet.

@@ -1,33 +1,41 @@
 {
   "project_info": {
-    "project_number": "117987622399",
-    "project_id": "prayasnow-app",
-    "storage_bucket": "prayasnow-app.firebasestorage.app"
+    "project_number": "231452817563",
+    "project_id": "prayasnow-app-c8a0b",
+    "storage_bucket": "prayasnow-app-c8a0b.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:117987622399:android:d144dccd08ee0833b33bca",
+        "mobilesdk_app_id": "1:231452817563:android:f3c9473d7a13ac862aee3e",
         "android_client_info": {
           "package_name": "com.example.prayasnow"
         }
       },
       "oauth_client": [
         {
-          "client_id": "117987622399-3n1k9kamrtan737h2ch8sdg1o9dfugi9.apps.googleusercontent.com",
+          "client_id": "231452817563-dvq0vcg7f16llk9visj09p367s43vlg2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.prayasnow",
+            "certificate_hash": "0788360e4e9568e0c3b9e9169a6dd074a6c1ba7a"
+          }
+        },
+        {
+          "client_id": "231452817563-gjijpgh72h9qki3m6ci3isj57jk9vdph.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyABVP902qaaHMcYFsh3E1cyXPUX4LXKQy4"
+          "current_key": "AIzaSyBjak5vflElJ0JZvnYlrIT6xi8ZUeDfsME"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "117987622399-3n1k9kamrtan737h2ch8sdg1o9dfugi9.apps.googleusercontent.com",
+              "client_id": "231452817563-gjijpgh72h9qki3m6ci3isj57jk9vdph.apps.googleusercontent.com",
               "client_type": 3
             }
           ]

@@ -17,7 +17,11 @@ data class AuthState(
     val isLoading: Boolean = true,
     val user: User? = null,
     val error: String? = null,
-    val notice: String? = null
+    val notice: String? = null,
+    val isPasswordAccount: Boolean = false,
+    val isDeleting: Boolean = false,
+    val deleteError: String? = null,
+    val accountDeleted: Boolean = false
 ) {
     val isLoggedIn: Boolean get() = user != null
     val isAdmin: Boolean get() = user?.isAdmin == true
@@ -33,11 +37,16 @@ class AuthViewModel @Inject constructor(
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
 
     init {
-        // FirebaseAuth already persists the session across process death; restoring the
-        // profile is all that is needed here. The old stored-password auto-login is gone.
         viewModelScope.launch {
             val profile = authRepository.refreshProfile()
-            _authState.update { it.copy(isLoading = false, user = profile) }
+            _authState.update {
+                it.copy(
+                    isLoading = false,
+                    user = profile,
+                    isPasswordAccount = authRepository.isPasswordAccount
+                )
+            }
+            if (profile != null) outboxSync.schedule()
         }
     }
 
@@ -68,11 +77,36 @@ class AuthViewModel @Inject constructor(
         }
     }
 
-    fun updateUserProfile(displayName: String?, photoUrl: String? = null) {
+    /** Deletes the account and its data; the app returns to the login screen when done. */
+    fun deleteAccount(password: String?) {
+        if (_authState.value.isDeleting) return
+        _authState.update { it.copy(isDeleting = true, deleteError = null) }
+        viewModelScope.launch {
+            authRepository.deleteAccount(password)
+                .onSuccess {
+                    _authState.value = AuthState(
+                        isLoading = false,
+                        accountDeleted = true,
+                        isPasswordAccount = true
+                    )
+                }
+                .onFailure { e ->
+                    _authState.update { it.copy(isDeleting = false, deleteError = e.message) }
+                }
+        }
+    }
+
+    fun clearDeleteError() = _authState.update { it.copy(deleteError = null) }
+
+    fun updateUserProfile(
+        displayName: String?,
+        photoUrl: String? = null,
+        alias: String? = null
+    ) {
         val uid = _authState.value.user?.uid ?: return
         _authState.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
-            authRepository.updateProfile(uid, displayName, photoUrl)
+            authRepository.updateProfile(uid, displayName, photoUrl, alias)
                 .onSuccess {
                     val profile = authRepository.refreshProfile()
                     _authState.update { it.copy(isLoading = false, user = profile) }
@@ -86,11 +120,19 @@ class AuthViewModel @Inject constructor(
     fun clearMessages() = _authState.update { it.copy(error = null, notice = null) }
 
     private fun handle(call: suspend () -> Result<User>) {
-        _authState.update { it.copy(isLoading = true, error = null, notice = null) }
+        // accountDeleted cleared here too: it is a one-shot message for the login
+        // screen and would otherwise keep showing after the next sign-in.
+        _authState.update { it.copy(isLoading = true, error = null, notice = null, accountDeleted = false) }
         viewModelScope.launch {
             call()
                 .onSuccess { user ->
-                    _authState.update { it.copy(isLoading = false, user = user) }
+                    _authState.update {
+                        it.copy(
+                            isLoading = false,
+                            user = user,
+                            isPasswordAccount = authRepository.isPasswordAccount
+                        )
+                    }
                     // Writes queued before this session belong to this user now.
                     outboxSync.schedule()
                 }

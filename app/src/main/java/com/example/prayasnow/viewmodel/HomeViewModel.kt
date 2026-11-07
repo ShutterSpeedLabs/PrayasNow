@@ -2,68 +2,99 @@ package com.example.prayasnow.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.prayasnow.data.FirebaseSubject
-import com.example.prayasnow.data.QuizAttempt
-import com.example.prayasnow.data.UserQuizStats
-import com.example.prayasnow.repository.QuizRepository
-import com.example.prayasnow.repository.UserProgressRepository
+import com.example.prayasnow.data.Attempt
+import com.example.prayasnow.data.Exam
+import com.example.prayasnow.data.Test
+import com.example.prayasnow.data.TestMode
+import com.example.prayasnow.data.TestType
+import com.example.prayasnow.data.UserStats
+import com.example.prayasnow.repository.AttemptRepository
+import com.example.prayasnow.repository.AuthRepository
+import com.example.prayasnow.repository.ContentRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class HomeUiState(
-    val isLoading: Boolean = true,
-    val subjects: List<FirebaseSubject> = emptyList(),
-    val stats: UserQuizStats = UserQuizStats(),
-    val recentActivity: List<QuizAttempt> = emptyList(),
-    val error: String? = null
+data class ContinueTest(
+    val testId: String,
+    val testTitle: String,
+    val mode: TestMode,
+    val answered: Int,
+    val total: Int
 )
 
-/**
- * Home is fed entirely by real content and attempt data now. It previously showed
- * hardcoded subject counts (20/8, 10/3) and a fabricated "Recent Activity" list.
- */
+data class HomeUiState(
+    val loading: Boolean = true,
+    val exams: List<Exam> = emptyList(),
+    val tests: List<Test> = emptyList(),
+    val dailyTest: Test? = null,
+    val recommended: List<Test> = emptyList(),
+    val recentAttempts: List<Attempt> = emptyList(),
+    val stats: UserStats = UserStats(),
+    val continueTest: ContinueTest? = null
+)
+
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val quizRepository: QuizRepository,
-    private val progressRepository: UserProgressRepository
+    authRepository: AuthRepository,
+    contentRepository: ContentRepository,
+    attemptRepository: AttemptRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(HomeUiState())
-    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+    private val uid = authRepository.currentUserId
 
-    fun load(userId: String?) {
-        if (userId == null) {
-            _uiState.update { it.copy(isLoading = false, error = "You are not signed in.") }
-            return
-        }
-        _uiState.update { HomeUiState(isLoading = true) }
-        viewModelScope.launch {
-            val subjectsResult = runCatching { quizRepository.getActiveSubjects() }
-            val availableResult = runCatching { quizRepository.countPublishedQuizzes() }
-
-            val subjects = subjectsResult.getOrElse { emptyList() }
-            val stats = progressRepository.stats(userId, availableResult.getOrDefault(0))
-            val recent = progressRepository.recentAttempts(userId, limit = RECENT_LIMIT)
-
-            _uiState.update {
-                it.copy(
-                    isLoading = false,
-                    subjects = subjects,
-                    stats = stats,
-                    recentActivity = recent,
-                    error = subjectsResult.exceptionOrNull()?.message
-                        ?: availableResult.exceptionOrNull()?.message
+    val uiState: StateFlow<HomeUiState> = if (uid == null) {
+        MutableStateFlow(HomeUiState(loading = false))
+    } else {
+        combine(
+            contentRepository.exams,
+            contentRepository.publishedTests,
+            attemptRepository.stats(uid),
+            attemptRepository.attempts(uid),
+            attemptRepository.latestActiveSession(uid)
+        ) { exams, tests, stats, attempts, session ->
+            val daily = tests.firstOrNull { it.type == TestType.DAILY_QUIZ }
+                ?: tests.firstOrNull { it.type == TestType.PRACTICE }
+                ?: tests.firstOrNull()
+            val continueTest = session?.let { active ->
+                val test = tests.firstOrNull { it.id == active.testId }
+                ContinueTest(
+                    testId = active.testId,
+                    testTitle = test?.title.orEmpty(),
+                    mode = active.mode,
+                    answered = active.answeredCount,
+                    total = test?.questionCount ?: 0
                 )
             }
-        }
+            HomeUiState(
+                loading = false,
+                exams = exams,
+                tests = tests,
+                dailyTest = daily,
+                recommended = tests.filter { it.id != daily?.id }.take(4),
+                recentAttempts = attempts.take(3),
+                stats = stats,
+                continueTest = continueTest
+            )
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            HomeUiState()
+        )
     }
 
-    private companion object {
-        const val RECENT_LIMIT = 5
+    init {
+        if (uid != null) {
+            viewModelScope.launch {
+                contentRepository.seedIfEmpty()
+                contentRepository.syncCatalogue()
+                attemptRepository.refresh(uid)
+            }
+        }
     }
 }

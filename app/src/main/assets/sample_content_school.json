@@ -1,0 +1,674 @@
+{
+  "exams": [
+    {
+      "id": "cbse-class-6",
+      "name": "CBSE Class 6",
+      "shortName": "Class 6",
+      "description": "Foundation science and everyday concepts for Class 6.",
+      "category": "SCHOOL",
+      "groupName": "CBSE",
+      "iconName": "school",
+      "color": "#2E7D32",
+      "sortOrder": 1,
+      "tests": [
+        {
+          "id": "cbse6-science-practice",
+          "title": "Science Essentials",
+          "description": "Ten quick questions on food, plants, the human body, light and magnets.",
+          "type": "PRACTICE",
+          "durationMinutes": 0,
+          "negativeMarkingPercent": 0,
+          "difficulty": "EASY",
+          "sectionName": "Science",
+          "sortOrder": 1,
+          "questions": [
+            {
+              "id": "cbse6-q01",
+              "text": "Which component of food is the main source of energy for the body?",
+              "options": ["Proteins", "Carbohydrates", "Vitamins", "Minerals"],
+              "correctIndex": 1,
+              "explanation": "Carbohydrates are digested into glucose, which cells use as their main fuel. Proteins mainly build and repair the body.",
+              "topic": "Food and nutrition",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse6-q02",
+              "text": "Which green pigment in leaves captures sunlight for photosynthesis?",
+              "options": ["Haemoglobin", "Chlorophyll", "Carotene", "Melanin"],
+              "correctIndex": 1,
+              "explanation": "Chlorophyll is the green pigment in chloroplasts that absorbs light energy used to make food.",
+              "topic": "Plants",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse6-q03",
+              "text": "Which part of a plant mainly absorbs water and minerals from the soil?",
+              "options": ["Leaves", "Stem", "Roots", "Flowers"],
+              "correctIndex": 2,
+              "explanation": "Roots have root hairs that increase surface area for absorbing water and dissolved minerals.",
+              "topic": "Plants",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse6-q04",
+              "text": "The loss of water vapour from the leaves of a plant is called:",
+              "options": ["Respiration", "Transpiration", "Photosynthesis", "Germination"],
+              "correctIndex": 1,
+              "explanation": "Transpiration is the evaporation of water from tiny leaf openings called stomata.",
+              "topic": "Plants",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse6-q05",
+              "text": "Which of these animals is a herbivore?",
+              "options": ["Tiger", "Cow", "Eagle", "Snake"],
+              "correctIndex": 1,
+              "explanation": "A herbivore eats only plants. The cow grazes on grass, while the other animals eat other animals.",
+              "topic": "Living organisms",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse6-q06",
+              "text": "Which type of joint allows movement in all directions?",
+              "options": ["Hinge joint", "Pivot joint", "Ball-and-socket joint", "Fixed joint"],
+              "correctIndex": 2,
+              "explanation": "The ball-and-socket joint, such as the shoulder or hip, allows movement in many directions.",
+              "topic": "Human body",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse6-q07",
+              "text": "How many bones are there in the adult human body?",
+              "options": ["106", "206", "306", "406"],
+              "correctIndex": 1,
+              "explanation": "An adult human skeleton has 206 bones. Babies are born with more, some of which fuse as they grow.",
+              "topic": "Human body",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse6-q08",
+              "text": "What is the colour of a shadow?",
+              "options": ["The same as the object", "Always white", "Dark, irrespective of the object's colour", "Always blue"],
+              "correctIndex": 2,
+              "explanation": "A shadow is a dark region where light is blocked. It does not take the colour of the object.",
+              "topic": "Light and shadows",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse6-q09",
+              "text": "Which of these materials is not attracted to a magnet?",
+              "options": ["Iron", "Nickel", "Cobalt", "Aluminium"],
+              "correctIndex": 3,
+              "explanation": "Iron, nickel and cobalt are magnetic. Aluminium is not attracted to an ordinary magnet.",
+              "topic": "Magnetism",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse6-q10",
+              "text": "Which gas from the air do humans use for breathing?",
+              "options": ["Nitrogen", "Oxygen", "Carbon dioxide", "Hydrogen"],
+              "correctIndex": 1,
+              "explanation": "Oxygen makes up about 21 percent of air and is used by cells to release energy.",
+              "topic": "Air",
+              "difficulty": "EASY"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cbse-class-7",
+      "name": "CBSE Class 7",
+      "shortName": "Class 7",
+      "description": "Science around us: nutrition, transport, light and microbes.",
+      "category": "SCHOOL",
+      "groupName": "CBSE",
+      "iconName": "auto_stories",
+      "color": "#00796B",
+      "sortOrder": 2,
+      "tests": [
+        {
+          "id": "cbse7-science-practice",
+          "title": "Science and Everyday Life",
+          "description": "Practice questions connecting Class 7 science to daily life.",
+          "type": "PRACTICE",
+          "durationMinutes": 0,
+          "negativeMarkingPercent": 0,
+          "difficulty": "EASY",
+          "sectionName": "Science",
+          "sortOrder": 1,
+          "questions": [
+            {
+              "id": "cbse7-q01",
+              "text": "Which gas is released by green plants during photosynthesis?",
+              "options": ["Carbon dioxide", "Oxygen", "Nitrogen", "Hydrogen"],
+              "correctIndex": 1,
+              "explanation": "Plants use carbon dioxide and water for photosynthesis and release oxygen as a by-product.",
+              "topic": "Nutrition in plants",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse7-q02",
+              "text": "An animal that eats both plants and animals is called:",
+              "options": ["Herbivore", "Carnivore", "Omnivore", "Producer"],
+              "correctIndex": 2,
+              "explanation": "Omnivores eat both plant and animal matter. Humans and crows are common examples.",
+              "topic": "Nutrition in animals",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse7-q03",
+              "text": "In humans, the digestion of starch begins in the:",
+              "options": ["Stomach", "Mouth", "Small intestine", "Large intestine"],
+              "correctIndex": 1,
+              "explanation": "Saliva contains an enzyme that starts breaking starch into simpler sugars while food is chewed.",
+              "topic": "Digestion",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse7-q04",
+              "text": "Which organ pumps blood around the human body?",
+              "options": ["Heart", "Lungs", "Liver", "Kidney"],
+              "correctIndex": 0,
+              "explanation": "The heart is a muscular pump that pushes blood through arteries, veins and capillaries.",
+              "topic": "Transport in animals",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse7-q05",
+              "text": "Xylem tissue in plants transports:",
+              "options": ["Food", "Water and minerals", "Oxygen", "Hormones"],
+              "correctIndex": 1,
+              "explanation": "Xylem carries water and dissolved minerals upward from the roots. Phloem carries food.",
+              "topic": "Transport in plants",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse7-q06",
+              "text": "What does a convex lens do to parallel rays of light?",
+              "options": ["Diverges them", "Converges them", "Reflects them", "Absorbs them"],
+              "correctIndex": 1,
+              "explanation": "A convex lens is thicker in the middle and brings parallel rays together at a focus.",
+              "topic": "Light",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse7-q07",
+              "text": "Which of these is a good conductor of electricity?",
+              "options": ["Rubber", "Plastic", "Copper", "Glass"],
+              "correctIndex": 2,
+              "explanation": "Copper has free electrons that carry current. Rubber, plastic and glass are insulators.",
+              "topic": "Electricity",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse7-q08",
+              "text": "The image formed by a plane mirror is:",
+              "options": ["Real and inverted", "Virtual and laterally inverted", "Real and the same size", "Virtual and upside down"],
+              "correctIndex": 1,
+              "explanation": "A plane mirror forms a virtual image behind the mirror, with left and right interchanged.",
+              "topic": "Light",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse7-q09",
+              "text": "How does planting trees help the soil?",
+              "options": ["It increases soil erosion", "It reduces soil erosion", "It has no effect on soil", "It makes the soil salty"],
+              "correctIndex": 1,
+              "explanation": "Roots hold soil particles together and reduce the washing away of topsoil by wind and water.",
+              "topic": "Soil",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse7-q10",
+              "text": "Why does yeast make bread dough rise?",
+              "options": ["It releases oxygen", "It releases carbon dioxide", "It releases nitrogen", "It releases hydrogen"],
+              "correctIndex": 1,
+              "explanation": "Yeast ferments sugar and releases carbon dioxide, whose bubbles make the dough rise.",
+              "topic": "Microorganisms",
+              "difficulty": "MEDIUM"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cbse-class-8",
+      "name": "CBSE Class 8",
+      "shortName": "Class 8",
+      "description": "Forces, matter, crops and the basics of sound and light.",
+      "category": "SCHOOL",
+      "groupName": "CBSE",
+      "iconName": "science",
+      "color": "#1565C0",
+      "sortOrder": 3,
+      "tests": [
+        {
+          "id": "cbse8-science-practice",
+          "title": "Science Foundations",
+          "description": "Ten questions covering force, pressure, sound, acids and crops.",
+          "type": "PRACTICE",
+          "durationMinutes": 0,
+          "negativeMarkingPercent": 0,
+          "difficulty": "MEDIUM",
+          "sectionName": "Science",
+          "sortOrder": 1,
+          "questions": [
+            {
+              "id": "cbse8-q01",
+              "text": "What is the SI unit of force?",
+              "options": ["Joule", "Newton", "Watt", "Pascal"],
+              "correctIndex": 1,
+              "explanation": "Force is measured in newtons (N). One newton accelerates a 1 kg mass at 1 m/s^2.",
+              "topic": "Force",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse8-q02",
+              "text": "Pressure is calculated as:",
+              "options": ["Force x area", "Force / area", "Area / force", "Force + area"],
+              "correctIndex": 1,
+              "explanation": "Pressure is force per unit area, P = F / A. The same force over a smaller area gives more pressure.",
+              "topic": "Pressure",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse8-q03",
+              "text": "Friction acts:",
+              "options": ["In the direction of motion", "Opposite to relative motion", "Always upward", "Only in liquids"],
+              "correctIndex": 1,
+              "explanation": "Friction opposes the relative motion between surfaces in contact.",
+              "topic": "Friction",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse8-q04",
+              "text": "Sound cannot travel through:",
+              "options": ["Air", "Water", "Steel", "Vacuum"],
+              "correctIndex": 3,
+              "explanation": "Sound needs a medium to carry vibrations. A vacuum has no particles, so sound cannot travel through it.",
+              "topic": "Sound",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse8-q05",
+              "text": "What is the chemical symbol for sodium?",
+              "options": ["S", "Na", "So", "N"],
+              "correctIndex": 1,
+              "explanation": "Sodium has the symbol Na, from its Latin name natrium.",
+              "topic": "Materials",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse8-q06",
+              "text": "An acid turns blue litmus paper:",
+              "options": ["Blue", "Red", "Green", "Colourless"],
+              "correctIndex": 1,
+              "explanation": "Acids turn blue litmus red, while bases turn red litmus blue.",
+              "topic": "Acids and bases",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse8-q07",
+              "text": "Which of these is a kharif crop?",
+              "options": ["Wheat", "Rice", "Mustard", "Gram"],
+              "correctIndex": 1,
+              "explanation": "Kharif crops are sown with the monsoon. Rice is a kharif crop, while wheat, mustard and gram are rabi crops.",
+              "topic": "Crop production",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse8-q08",
+              "text": "Which bacterium is used to make curd from milk?",
+              "options": ["Rhizobium", "Lactobacillus", "Yeast", "Plasmodium"],
+              "correctIndex": 1,
+              "explanation": "Lactobacillus converts lactose in milk into lactic acid, thickening the milk into curd.",
+              "topic": "Microorganisms",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse8-q09",
+              "text": "Metals that make a ringing sound when struck are called:",
+              "options": ["Sonorous", "Malleable", "Ductile", "Brittle"],
+              "correctIndex": 0,
+              "explanation": "Sonorous metals produce a sound when struck. Malleable means they can be hammered into sheets.",
+              "topic": "Metals",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse8-q10",
+              "text": "Light normally travels in:",
+              "options": ["Curved paths", "Straight lines", "Circles", "Only through vacuum"],
+              "correctIndex": 1,
+              "explanation": "In a uniform medium, light travels in straight lines. This is called rectilinear propagation.",
+              "topic": "Light",
+              "difficulty": "EASY"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cbse-class-9",
+      "name": "CBSE Class 9",
+      "shortName": "Class 9",
+      "description": "Matter, motion, sound, cells and the foundations of chemistry.",
+      "category": "SCHOOL",
+      "groupName": "CBSE",
+      "iconName": "experiment",
+      "color": "#6A1B9A",
+      "sortOrder": 4,
+      "tests": [
+        {
+          "id": "cbse9-science-practice",
+          "title": "Science Practice",
+          "description": "Ten questions across physics, chemistry and biology for Class 9.",
+          "type": "PRACTICE",
+          "durationMinutes": 0,
+          "negativeMarkingPercent": 0,
+          "difficulty": "MEDIUM",
+          "sectionName": "Science",
+          "sortOrder": 1,
+          "questions": [
+            {
+              "id": "cbse9-q01",
+              "text": "The spreading of perfume in a room shows that particles of matter are:",
+              "options": ["At rest", "In continuous motion", "Only present in gases", "Stationary in liquids"],
+              "correctIndex": 1,
+              "explanation": "Diffusion happens because particles are in constant random motion and move from high to low concentration.",
+              "topic": "Matter",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse9-q02",
+              "text": "The approximate acceleration due to gravity on Earth is:",
+              "options": ["8.9 m/s^2", "9.8 m/s^2", "10.8 m/s^2", "6.7 m/s^2"],
+              "correctIndex": 1,
+              "explanation": "Gravity accelerates a freely falling object at about 9.8 metres per second squared near Earth's surface.",
+              "topic": "Gravitation",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse9-q03",
+              "text": "Newton's first law of motion is also called the law of:",
+              "options": ["Motion", "Inertia", "Action and reaction", "Gravitation"],
+              "correctIndex": 1,
+              "explanation": "The first law says an object keeps its state of rest or uniform motion unless a net force acts on it, which is inertia.",
+              "topic": "Motion",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse9-q04",
+              "text": "The SI unit of work is:",
+              "options": ["Newton", "Joule", "Watt", "Pascal"],
+              "correctIndex": 1,
+              "explanation": "Work is force times displacement, so its unit is the newton-metre, called the joule.",
+              "topic": "Work and energy",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse9-q05",
+              "text": "Sound travels fastest through:",
+              "options": ["Air", "Water", "Steel", "Vacuum"],
+              "correctIndex": 2,
+              "explanation": "Sound travels fastest in solids because their particles are packed closely and transmit vibrations quickly.",
+              "topic": "Sound",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse9-q06",
+              "text": "Which cell organelle is called the powerhouse of the cell?",
+              "options": ["Nucleus", "Mitochondria", "Ribosome", "Vacuole"],
+              "correctIndex": 1,
+              "explanation": "Mitochondria release energy from food through respiration, so they are called the powerhouse.",
+              "topic": "The cell",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse9-q07",
+              "text": "Which plant tissue transports prepared food?",
+              "options": ["Xylem", "Phloem", "Cambium", "Epidermis"],
+              "correctIndex": 1,
+              "explanation": "Phloem carries sugars made in the leaves to other parts of the plant. Xylem carries water.",
+              "topic": "Tissues",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse9-q08",
+              "text": "The atomic number of an element equals the number of:",
+              "options": ["Neutrons", "Protons", "Electrons and neutrons", "Protons and neutrons"],
+              "correctIndex": 1,
+              "explanation": "Atomic number is the number of protons in the nucleus, which identifies the element.",
+              "topic": "Atoms",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse9-q09",
+              "text": "Miscible liquids with different boiling points are separated by:",
+              "options": ["Filtration", "Fractional distillation", "Sedimentation", "Decantation"],
+              "correctIndex": 1,
+              "explanation": "Fractional distillation separates liquids that mix, using their different boiling points.",
+              "topic": "Separation techniques",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse9-q10",
+              "text": "Malaria is caused by which organism?",
+              "options": ["A virus", "A bacterium", "Plasmodium", "A fungus"],
+              "correctIndex": 2,
+              "explanation": "Malaria is caused by Plasmodium, a protozoan spread by the bite of an infected female Anopheles mosquito.",
+              "topic": "Health and disease",
+              "difficulty": "MEDIUM"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cbse-class-10",
+      "name": "CBSE Class 10",
+      "shortName": "Class 10",
+      "description": "Board-style science mock covering physics, chemistry and biology.",
+      "category": "SCHOOL",
+      "groupName": "CBSE",
+      "iconName": "workspace_premium",
+      "color": "#C62828",
+      "sortOrder": 5,
+      "tests": [
+        {
+          "id": "cbse10-science-mock",
+          "title": "Science Full Mock",
+          "description": "Twenty board-style questions spanning the Class 10 science syllabus.",
+          "type": "FULL_MOCK",
+          "durationMinutes": 30,
+          "negativeMarkingPercent": 0,
+          "difficulty": "MEDIUM",
+          "sectionName": "Science",
+          "sortOrder": 1,
+          "questions": [
+            {
+              "id": "cbse10-q01",
+              "text": "According to Ohm's law:",
+              "options": ["V = I / R", "V = I x R", "I = V x R", "R = V x I"],
+              "correctIndex": 1,
+              "explanation": "Ohm's law states that current is directly proportional to voltage and inversely proportional to resistance, so V = IR.",
+              "topic": "Electricity",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse10-q02",
+              "text": "The SI unit of electrical resistance is:",
+              "options": ["Ampere", "Volt", "Ohm", "Watt"],
+              "correctIndex": 2,
+              "explanation": "Resistance is measured in ohms. One ohm lets one ampere flow under a potential difference of one volt.",
+              "topic": "Electricity",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse10-q03",
+              "text": "The bending of light when it passes from one medium to another is called:",
+              "options": ["Reflection", "Refraction", "Dispersion", "Diffraction"],
+              "correctIndex": 1,
+              "explanation": "Refraction is the change in the direction of light due to a change in its speed between media.",
+              "topic": "Light",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse10-q04",
+              "text": "The power of a lens is measured in:",
+              "options": ["Metre", "Dioptre", "Watt", "Candela"],
+              "correctIndex": 1,
+              "explanation": "Lens power is the reciprocal of focal length in metres and is measured in dioptres.",
+              "topic": "Light",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse10-q05",
+              "text": "A concave mirror is commonly used as a:",
+              "options": ["Rear-view mirror", "Shaving mirror", "Magnifying glass", "Periscope mirror"],
+              "correctIndex": 1,
+              "explanation": "A concave mirror forms an enlarged virtual image when the face is close to it, which is useful for shaving.",
+              "topic": "Light",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse10-q06",
+              "text": "Which formula gives electrical power?",
+              "options": ["P = V / I", "P = V x I", "P = I / V", "P = V + I"],
+              "correctIndex": 1,
+              "explanation": "Power is the rate of energy transfer, calculated as voltage times current, P = VI.",
+              "topic": "Electricity",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse10-q07",
+              "text": "Who discovered that a compass needle deflects near a current-carrying wire?",
+              "options": ["Michael Faraday", "Hans Christian Oersted", "Georg Ohm", "Isaac Newton"],
+              "correctIndex": 1,
+              "explanation": "Oersted observed in 1820 that a current produces a magnetic field around a conductor.",
+              "topic": "Magnetic effects of current",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse10-q08",
+              "text": "A solution with a pH below 7 is:",
+              "options": ["Acidic", "Basic", "Neutral", "Always a salt"],
+              "correctIndex": 0,
+              "explanation": "pH below 7 means more hydrogen ions, so the solution is acidic. A pH of 7 is neutral.",
+              "topic": "Acids and bases",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse10-q09",
+              "text": "Rusting of iron requires:",
+              "options": ["Only oxygen", "Only water", "Oxygen and moisture", "Nitrogen and sunlight"],
+              "correctIndex": 2,
+              "explanation": "Iron rusts when both oxygen and moisture are present. The rust is hydrated iron oxide.",
+              "topic": "Metals",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse10-q10",
+              "text": "A covalent bond is formed by:",
+              "options": ["Transfer of electrons", "Sharing of electrons", "Loss of protons", "Gain of neutrons"],
+              "correctIndex": 1,
+              "explanation": "Covalent bonds form when atoms share electron pairs, as in water and methane.",
+              "topic": "Chemical bonding",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse10-q11",
+              "text": "Which metal is more reactive than copper?",
+              "options": ["Gold", "Silver", "Sodium", "Platinum"],
+              "correctIndex": 2,
+              "explanation": "Sodium is a highly reactive alkali metal well above copper in the reactivity series.",
+              "topic": "Metals",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse10-q12",
+              "text": "Graphite and diamond are allotropes of:",
+              "options": ["Silicon", "Carbon", "Sulphur", "Phosphorus"],
+              "correctIndex": 1,
+              "explanation": "Both graphite and diamond are made of carbon atoms arranged differently, which gives them different properties.",
+              "topic": "Carbon compounds",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse10-q13",
+              "text": "Which functional group is present in ethanol?",
+              "options": ["-COOH", "-CHO", "-OH", "-NH2"],
+              "correctIndex": 2,
+              "explanation": "Ethanol has the formula C2H5OH. The -OH group makes it an alcohol.",
+              "topic": "Carbon compounds",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse10-q14",
+              "text": "What is the pH of a neutral solution at room temperature?",
+              "options": ["0", "5", "7", "14"],
+              "correctIndex": 2,
+              "explanation": "A neutral solution has equal concentrations of hydrogen and hydroxide ions and a pH of 7.",
+              "topic": "Acids and bases",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse10-q15",
+              "text": "In which cell organelle does photosynthesis take place?",
+              "options": ["Mitochondrion", "Chloroplast", "Nucleus", "Ribosome"],
+              "correctIndex": 1,
+              "explanation": "Chloroplasts contain chlorophyll and are the site of photosynthesis in plant cells.",
+              "topic": "Life processes",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse10-q16",
+              "text": "Which blood group is called the universal donor?",
+              "options": ["AB positive", "O negative", "A positive", "B negative"],
+              "correctIndex": 1,
+              "explanation": "O negative red cells lack A, B and RhD antigens, so they can generally be given to any recipient in an emergency.",
+              "topic": "Life processes",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse10-q17",
+              "text": "Genetic information in cells is carried by:",
+              "options": ["RNA only", "DNA", "Proteins", "Lipids"],
+              "correctIndex": 1,
+              "explanation": "DNA stores genetic instructions. RNA helps carry out and transmit those instructions.",
+              "topic": "Heredity",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse10-q18",
+              "text": "Reflex actions are controlled mainly by the:",
+              "options": ["Cerebrum", "Spinal cord", "Cerebellum", "Medulla"],
+              "correctIndex": 1,
+              "explanation": "A reflex arc passes through the spinal cord, allowing a quick response before the brain processes the signal.",
+              "topic": "Control and coordination",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "cbse10-q19",
+              "text": "Which tissue carries water upward in a plant?",
+              "options": ["Phloem", "Xylem", "Cambium", "Cortex"],
+              "correctIndex": 1,
+              "explanation": "Xylem vessels transport water and minerals from the roots to the leaves.",
+              "topic": "Life processes",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "cbse10-q20",
+              "text": "Insulin is secreted by the:",
+              "options": ["Liver", "Pancreas", "Kidney", "Thyroid"],
+              "correctIndex": 1,
+              "explanation": "Beta cells of the pancreas secrete insulin, which helps cells take up glucose from the blood.",
+              "topic": "Control and coordination",
+              "difficulty": "MEDIUM"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

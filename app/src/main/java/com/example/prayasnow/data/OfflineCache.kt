@@ -8,57 +8,106 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import kotlinx.coroutines.flow.Flow
 
 /**
- * Room-side copy of everything the app needs without a network: the content catalogue,
- * the user's resumable state and attempt history, and the queue of writes still to reach
- * Firestore.
- *
- * Firestore stays authoritative. Rows here are refreshed from it whenever a read
- * succeeds, and the outbox replays local writes in order when it does not.
+ * Room mirror. Firestore remains authoritative for content and for a user's history;
+ * these tables make every screen open instantly and work without a connection. Writes
+ * go to the mirror and the outbox first, then [com.example.prayasnow.sync.OutboxSync]
+ * delivers them.
  */
 
-@Entity(tableName = "cached_subjects")
-data class CachedSubject(
+@Entity(tableName = "cached_exams")
+data class CachedExam(
     @PrimaryKey val id: String,
     val name: String,
+    val shortName: String,
     val description: String,
+    val category: String,
+    val groupName: String,
     val iconName: String,
     val color: String,
-    val sortOrder: Int
+    val sortOrder: Int,
+    val isActive: Boolean
 )
 
-@Entity(tableName = "cached_quizzes")
-data class CachedQuiz(
-    @PrimaryKey val quizId: String,
-    val subjectId: String,
+@Entity(tableName = "cached_tests", indices = [Index("examId")])
+data class CachedTest(
+    @PrimaryKey val id: String,
+    val examId: String,
     val title: String,
+    val description: String,
+    val type: String,
+    val durationMinutes: Int,
+    val negativeMarkingPercent: Int,
+    val sectionsJson: String,
+    val questionCount: Int,
+    val maxMarks: Int,
     val difficulty: String,
-    val totalQuestions: Int,
-    val timeLimitMinutes: Int
+    val isPublished: Boolean,
+    val isActive: Boolean,
+    val scheduledForMs: Long?,
+    val sortOrder: Int,
+    val titleHi: String,
+    val descriptionHi: String
 )
 
-@Entity(tableName = "cached_resumes", primaryKeys = ["uid", "quizId"])
-data class CachedResume(
+@Entity(tableName = "cached_questions", indices = [Index("testId"), Index("examId")])
+data class CachedQuestion(
+    @PrimaryKey val id: String,
+    val testId: String,
+    val examId: String,
+    val sectionId: String,
+    val sectionName: String,
+    val text: String,
+    val optionsJson: String,
+    val correctIndex: Int,
+    val explanation: String,
+    val points: Int,
+    val topic: String,
+    val difficulty: String,
+    val orderIndex: Int,
+    val isActive: Boolean,
+    val textHi: String,
+    val optionsHiJson: String,
+    val explanationHi: String,
+    val referenceJson: String = ""
+)
+
+@Entity(tableName = "sessions", primaryKeys = ["uid", "testId"], indices = [Index("uid")])
+data class CachedSession(
     val uid: String,
-    val quizId: String,
-    val payloadJson: String,
-    val updatedAtMs: Long
+    val testId: String,
+    val examId: String,
+    val mode: String,
+    val state: String,
+    val updatedAtMs: Long,
+    val payloadJson: String
 )
 
-@Entity(tableName = "cached_attempts", indices = [Index("uid")])
+@Entity(tableName = "attempts", indices = [Index("uid"), Index("uid", "testId")])
 data class CachedAttempt(
     @PrimaryKey val attemptId: String,
     val uid: String,
-    val quizId: String,
+    val testId: String,
+    val examId: String,
     val submittedAtMs: Long,
     val payloadJson: String
 )
 
+@Entity(tableName = "bookmarks", primaryKeys = ["uid", "questionId"], indices = [Index("uid")])
+data class CachedBookmark(
+    val uid: String,
+    val questionId: String,
+    val testId: String,
+    val createdAtMs: Long,
+    val payloadJson: String
+)
+
 /**
- * One pending Firestore write. The primary key is `kind|uid|docId`, so enqueueing the
- * same logical write twice replaces the earlier payload and the queue cannot grow while
- * a user answers question after question offline.
+ * One pending write. The key is `kind|uid|docId`, so queueing the same logical write
+ * again replaces the payload instead of growing the queue while a user works offline.
  */
 @Entity(tableName = "outbox", indices = [Index("uid")])
 data class OutboxEntry(
@@ -71,66 +120,194 @@ data class OutboxEntry(
     val attempts: Int = 0
 )
 
-enum class OutboxKind { PROGRESS, RESET, ATTEMPT }
+enum class OutboxKind { SESSION, SESSION_RESET, ATTEMPT, BOOKMARK_ADD, BOOKMARK_REMOVE }
 
 @Dao
-interface ContentCacheDao {
-    @Query("SELECT * FROM cached_subjects ORDER BY sortOrder ASC, name ASC")
-    suspend fun subjects(): List<CachedSubject>
+interface ContentDao {
+    @Query("SELECT * FROM cached_exams WHERE isActive = 1 ORDER BY sortOrder ASC, name ASC")
+    fun examsFlow(): Flow<List<CachedExam>>
+
+    @Query("SELECT * FROM cached_exams ORDER BY sortOrder ASC, name ASC")
+    fun examsAdminFlow(): Flow<List<CachedExam>>
+
+    @Query("SELECT * FROM cached_exams WHERE id = :id")
+    suspend fun exam(id: String): CachedExam?
+
+    @Query("SELECT COUNT(*) FROM cached_exams")
+    suspend fun examCount(): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsertSubjects(subjects: List<CachedSubject>)
+    suspend fun upsertExams(exams: List<CachedExam>)
 
-    @Query("DELETE FROM cached_subjects")
-    suspend fun clearSubjects()
+    @Query("DELETE FROM cached_exams")
+    suspend fun clearExams()
 
-    @Query("SELECT * FROM cached_quizzes WHERE subjectId = :subjectId ORDER BY title ASC")
-    suspend fun quizzesForSubject(subjectId: String): List<CachedQuiz>
+    @Query(
+        "SELECT * FROM cached_tests WHERE isActive = 1 AND isPublished = 1 " +
+            "ORDER BY sortOrder ASC, title ASC"
+    )
+    fun publishedTestsFlow(): Flow<List<CachedTest>>
 
-    @Query("SELECT * FROM cached_quizzes WHERE quizId = :quizId")
-    suspend fun quiz(quizId: String): CachedQuiz?
+    @Query(
+        "SELECT * FROM cached_tests WHERE examId = :examId AND isActive = 1 " +
+            "AND isPublished = 1 ORDER BY sortOrder ASC, title ASC"
+    )
+    fun testsForExamFlow(examId: String): Flow<List<CachedTest>>
+
+    @Query(
+        "SELECT * FROM cached_tests WHERE examId = :examId " +
+            "ORDER BY sortOrder ASC, title ASC"
+    )
+    fun testsForExamAdminFlow(examId: String): Flow<List<CachedTest>>
+
+    @Query(
+        "SELECT * FROM cached_tests WHERE type IN ('PRACTICE', 'DAILY_QUIZ') " +
+            "AND isActive = 1 AND isPublished = 1 ORDER BY sortOrder ASC, title ASC"
+    )
+    fun practiceTestsFlow(): Flow<List<CachedTest>>
+
+    @Query("SELECT * FROM cached_tests WHERE id = :id")
+    suspend fun test(id: String): CachedTest?
+
+    @Query("SELECT * FROM cached_tests WHERE examId = :examId")
+    suspend fun testsForExamOnce(examId: String): List<CachedTest>
+
+    @Query("SELECT * FROM cached_tests")
+    suspend fun allTests(): List<CachedTest>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsertQuizzes(quizzes: List<CachedQuiz>)
+    suspend fun upsertTests(tests: List<CachedTest>)
 
-    @Query("DELETE FROM cached_quizzes WHERE subjectId = :subjectId")
-    suspend fun clearQuizzesForSubject(subjectId: String)
+    @Query("DELETE FROM cached_tests")
+    suspend fun clearTests()
 
-    @Query("SELECT COUNT(*) FROM cached_quizzes")
-    suspend fun quizCount(): Int
+    @Query("UPDATE cached_tests SET questionCount = :count, maxMarks = :maxMarks WHERE id = :testId")
+    suspend fun updateTestAggregates(testId: String, count: Int, maxMarks: Int)
 
-    @Query("UPDATE cached_quizzes SET title = :title, timeLimitMinutes = :minutes WHERE quizId = :quizId")
-    suspend fun updateQuizMeta(quizId: String, title: String, minutes: Int)
+    @Query(
+        "SELECT * FROM cached_questions WHERE testId = :testId AND isActive = 1 " +
+            "ORDER BY orderIndex ASC"
+    )
+    suspend fun questionsForTest(testId: String): List<CachedQuestion>
+
+    @Query(
+        "SELECT * FROM cached_questions WHERE testId = :testId " +
+            "ORDER BY orderIndex ASC"
+    )
+    suspend fun questionsForTestAdmin(testId: String): List<CachedQuestion>
+
+    @Query("SELECT * FROM cached_questions WHERE id = :id")
+    suspend fun question(id: String): CachedQuestion?
+
+    @Query("SELECT COUNT(*) FROM cached_questions WHERE testId = :testId AND isActive = 1")
+    suspend fun activeQuestionCount(testId: String): Int
+
+    @Query(
+        "SELECT COALESCE(SUM(points), 0) FROM cached_questions " +
+            "WHERE testId = :testId AND isActive = 1"
+    )
+    suspend fun activePointsTotal(testId: String): Int
+
+    @Query(
+        "SELECT COALESCE(MAX(orderIndex), -1) FROM cached_questions WHERE testId = :testId"
+    )
+    suspend fun maxQuestionOrder(testId: String): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertQuestions(questions: List<CachedQuestion>)
+
+    @Query("DELETE FROM cached_questions WHERE testId = :testId")
+    suspend fun deleteQuestionsForTest(testId: String)
+
+    @Query("DELETE FROM cached_questions")
+    suspend fun clearQuestions()
 }
 
 @Dao
-interface UserCacheDao {
-    @Query("SELECT * FROM cached_resumes WHERE uid = :uid AND quizId = :quizId")
-    suspend fun resume(uid: String, quizId: String): CachedResume?
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsertResume(resume: CachedResume)
-
-    @Query("DELETE FROM cached_resumes WHERE uid = :uid AND quizId = :quizId")
-    suspend fun deleteResume(uid: String, quizId: String)
-
-    @Query("SELECT * FROM cached_attempts WHERE uid = :uid ORDER BY submittedAtMs DESC")
-    suspend fun attempts(uid: String): List<CachedAttempt>
-
-    @Query("SELECT * FROM cached_attempts WHERE uid = :uid ORDER BY submittedAtMs DESC LIMIT :limit")
-    suspend fun recentAttempts(uid: String, limit: Int): List<CachedAttempt>
+interface UserDataDao {
+    @Query("SELECT * FROM sessions WHERE uid = :uid ORDER BY updatedAtMs DESC")
+    fun sessionsFlow(uid: String): Flow<List<CachedSession>>
 
     @Query(
-        "SELECT * FROM cached_attempts WHERE uid = :uid AND quizId = :quizId " +
+        "SELECT * FROM sessions WHERE uid = :uid AND state = 'IN_PROGRESS' " +
+            "ORDER BY updatedAtMs DESC LIMIT 1"
+    )
+    fun latestActiveSessionFlow(uid: String): Flow<CachedSession?>
+
+    @Query("SELECT * FROM sessions WHERE uid = :uid AND testId = :testId")
+    suspend fun session(uid: String, testId: String): CachedSession?
+
+    @Query(
+        "SELECT * FROM sessions WHERE uid = :uid AND testId = :testId AND state = 'IN_PROGRESS' " +
+            "ORDER BY updatedAtMs DESC LIMIT 1"
+    )
+    fun sessionForTestFlow(uid: String, testId: String): Flow<CachedSession?>
+
+    @Query("SELECT * FROM sessions WHERE uid = :uid")
+    suspend fun sessions(uid: String): List<CachedSession>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSession(session: CachedSession)
+
+    @Query("DELETE FROM sessions WHERE uid = :uid AND testId = :testId")
+    suspend fun deleteSession(uid: String, testId: String)
+
+    @Query("DELETE FROM sessions WHERE uid = :uid AND testId = :testId AND state = :state")
+    suspend fun deleteSessionIfState(uid: String, testId: String, state: String)
+
+    @Query("DELETE FROM sessions WHERE uid = :uid")
+    suspend fun clearSessions(uid: String)
+
+    @Query("SELECT * FROM attempts WHERE uid = :uid ORDER BY submittedAtMs DESC")
+    fun attemptsFlow(uid: String): Flow<List<CachedAttempt>>
+
+    @Query("SELECT * FROM attempts WHERE uid = :uid ORDER BY submittedAtMs DESC")
+    suspend fun attempts(uid: String): List<CachedAttempt>
+
+    @Query("SELECT * FROM attempts WHERE uid = :uid AND testId = :testId ORDER BY submittedAtMs DESC")
+    fun attemptsForTestFlow(uid: String, testId: String): Flow<List<CachedAttempt>>
+
+    @Query("SELECT * FROM attempts WHERE uid = :uid AND examId = :examId ORDER BY submittedAtMs DESC")
+    fun attemptsForExamFlow(uid: String, examId: String): Flow<List<CachedAttempt>>
+
+    @Query("SELECT * FROM attempts WHERE attemptId = :attemptId")
+    suspend fun attempt(attemptId: String): CachedAttempt?
+
+    @Query(
+        "SELECT * FROM attempts WHERE uid = :uid AND testId = :testId " +
             "ORDER BY submittedAtMs DESC LIMIT 1"
     )
-    suspend fun latestAttempt(uid: String, quizId: String): CachedAttempt?
+    suspend fun latestAttempt(uid: String, testId: String): CachedAttempt?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAttempt(attempt: CachedAttempt)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAttempts(attempts: List<CachedAttempt>)
 
+    @Query("DELETE FROM attempts WHERE uid = :uid")
+    suspend fun clearAttempts(uid: String)
+
+    @Query("SELECT * FROM bookmarks WHERE uid = :uid ORDER BY createdAtMs DESC")
+    fun bookmarksFlow(uid: String): Flow<List<CachedBookmark>>
+
+    @Query("SELECT * FROM bookmarks WHERE uid = :uid AND questionId = :questionId")
+    suspend fun bookmark(uid: String, questionId: String): CachedBookmark?
+
+    @Query("SELECT COUNT(*) FROM bookmarks WHERE uid = :uid")
+    fun bookmarkCountFlow(uid: String): Flow<Int>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsertAttempt(attempt: CachedAttempt)
+    suspend fun upsertBookmark(bookmark: CachedBookmark)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertBookmarks(bookmarks: List<CachedBookmark>)
+
+    @Query("DELETE FROM bookmarks WHERE uid = :uid AND questionId = :questionId")
+    suspend fun deleteBookmark(uid: String, questionId: String)
+
+    @Query("DELETE FROM bookmarks WHERE uid = :uid")
+    suspend fun clearBookmarks(uid: String)
 }
 
 @Dao
@@ -155,15 +332,50 @@ interface OutboxDao {
 
     @Query("SELECT attempts FROM outbox WHERE id = :id")
     suspend fun attempts(id: String): Int?
+
+    @Query(
+        "SELECT COUNT(*) FROM outbox WHERE uid = :uid AND kind = :kind AND docId = :docId"
+    )
+    suspend fun pendingCount(uid: String, kind: String, docId: String): Int
+
+    @Query("DELETE FROM outbox WHERE uid = :uid")
+    suspend fun clear(uid: String)
 }
 
-/** JSON encoding for the mirror and outbox payloads; models keep their declared types. */
+/** JSON encoding for mirror rows and outbox payloads. */
 internal object OfflineJson {
     private val gson = Gson()
+    private val sectionListType = object : TypeToken<List<TestSection>>() {}.type
+    private val stringListType = object : TypeToken<List<String>>() {}.type
 
-    fun encodeResume(resume: QuizResume): String = gson.toJson(resume)
-    fun decodeResume(json: String): QuizResume = gson.fromJson(json, QuizResume::class.java)
+    fun encodeSession(session: TestSession): String = gson.toJson(session)
+    fun decodeSession(json: String): TestSession = gson.fromJson(json, TestSession::class.java)
 
-    fun encodeAttempt(attempt: QuizAttempt): String = gson.toJson(attempt)
-    fun decodeAttempt(json: String): QuizAttempt = gson.fromJson(json, QuizAttempt::class.java)
+    fun encodeAttempt(attempt: Attempt): String = gson.toJson(attempt)
+    fun decodeAttempt(json: String): Attempt = gson.fromJson(json, Attempt::class.java)
+
+    fun encodeBookmark(bookmark: Bookmark): String = gson.toJson(bookmark)
+    fun decodeBookmark(json: String): Bookmark = gson.fromJson(json, Bookmark::class.java)
+
+    fun encodeSections(sections: List<TestSection>): String = gson.toJson(sections)
+    fun decodeSections(json: String): List<TestSection> =
+        gson.fromJson(json, sectionListType) ?: emptyList()
+
+    fun encodeStrings(values: List<String>): String = gson.toJson(values)
+    fun decodeStrings(json: String): List<String> =
+        gson.fromJson(json, stringListType) ?: emptyList()
+
+    fun encodeReference(reference: QuestionReference): String = gson.toJson(reference)
+
+    /**
+     * Rows written before the reference column existed hold an empty string, which means
+     * "no citation" rather than a citation nobody checked. A payload that will not decode is
+     * treated the same way instead of failing the whole read.
+     */
+    fun decodeReference(json: String): QuestionReference? =
+        if (json.isBlank()) {
+            null
+        } else {
+            runCatching { gson.fromJson(json, QuestionReference::class.java) }.getOrNull()
+        }
 }

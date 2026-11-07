@@ -1,0 +1,1028 @@
+{
+  "exams": [
+    {
+      "id": "upsc-cse",
+      "name": "UPSC Civil Services",
+      "shortName": "UPSC CSE",
+      "description": "Prelims-oriented polity and geography practice with 1/3 negative marking.",
+      "category": "COMPETITIVE",
+      "groupName": "Civil Services",
+      "iconName": "account_balance",
+      "color": "#1A237E",
+      "sortOrder": 6,
+      "tests": [
+        {
+          "id": "upsc-polity-sectional",
+          "title": "Polity and Governance Sectional",
+          "description": "Twenty static polity questions modelled on the Prelims pattern.",
+          "type": "SECTIONAL",
+          "durationMinutes": 20,
+          "negativeMarkingPercent": 33,
+          "difficulty": "HARD",
+          "sectionName": "Polity and Governance",
+          "sortOrder": 1,
+          "questions": [
+            {
+              "id": "upsc-pol-q01",
+              "text": "Fundamental Rights are contained in which Part of the Constitution?",
+              "options": ["Part IV", "Part II", "Part III", "Part V"],
+              "correctIndex": 2,
+              "explanation": "Part III of the Constitution contains Fundamental Rights, enforceable through the courts.",
+              "topic": "Fundamental Rights",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "upsc-pol-q02",
+              "text": "Article 21 of the Constitution deals with:",
+              "options": ["Right to equality", "Freedom of speech", "Protection of life and personal liberty", "Right to constitutional remedies"],
+              "correctIndex": 2,
+              "explanation": "Article 21 guarantees that no person shall be deprived of life or personal liberty except according to procedure established by law.",
+              "topic": "Fundamental Rights",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "upsc-pol-q03",
+              "text": "Directive Principles of State Policy are:",
+              "options": ["Enforceable in courts", "Non-justiciable guidelines", "Applicable only during an emergency", "A part of Fundamental Rights"],
+              "correctIndex": 1,
+              "explanation": "Directive Principles in Part IV guide state policy but cannot be enforced through the courts.",
+              "topic": "Directive Principles",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "upsc-pol-q04",
+              "text": "Fundamental Duties were added to the Constitution by which amendment?",
+              "options": ["44th Amendment", "42nd Amendment", "73rd Amendment", "101st Amendment"],
+              "correctIndex": 1,
+              "explanation": "The 42nd Amendment Act, 1976 inserted Part IVA and Article 51A listing Fundamental Duties.",
+              "topic": "Fundamental Duties",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "upsc-pol-q05",
+              "text": "A Money Bill can be introduced only in:",
+              "options": ["Rajya Sabha", "Lok Sabha", "Either House", "A joint sitting"],
+              "correctIndex": 1,
+              "explanation": "Article 110 permits a Money Bill only in the Lok Sabha, and the Rajya Sabha can only make recommendations.",
+              "topic": "Parliament",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "upsc-pol-q06",
+              "text": "What is the maximum strength of the Rajya Sabha envisaged by the Constitution?",
+              "options": ["250", "238", "245", "252"],
+              "correctIndex": 0,
+              "explanation": "Article 80 provides for a maximum of 250 members in the Rajya Sabha, including nominated members.",
+              "topic": "Parliament",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "upsc-pol-q07",
+              "text": "Which Article provides the right to move the Supreme Court for enforcement of Fundamental Rights?",
+              "options": ["Article 14", "Article 19", "Article 32", "Article 21"],
+              "correctIndex": 2,
+              "explanation": "Article 32 is the right to constitutional remedies and was called the heart and soul of the Constitution by Dr B. R. Ambedkar.",
+              "topic": "Fundamental Rights",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "upsc-pol-q08",
+              "text": "The 73rd Amendment is associated with:",
+              "options": ["Municipalities", "Panchayati Raj institutions", "GST", "Anti-defection"],
+              "correctIndex": 1,
+              "explanation": "The 73rd Amendment gave constitutional status to Panchayati Raj institutions. Municipalities were covered by the 74th Amendment.",
+              "topic": "Local government",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "upsc-pol-q09",
+              "text": "The Election Commission of India is established under:",
+              "options": ["Article 315", "Article 356", "Article 324", "Article 370"],
+              "correctIndex": 2,
+              "explanation": "Article 324 provides for the Election Commission and vests superintendence of elections in it.",
+              "topic": "Constitutional bodies",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "upsc-pol-q10",
+              "text": "The Comptroller and Auditor General of India is mentioned in:",
+              "options": ["Article 280", "Article 148", "Article 149", "Article 324"],
+              "correctIndex": 1,
+              "explanation": "Article 148 establishes the CAG. Article 149 describes the duties and powers of the office.",
+              "topic": "Constitutional bodies",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "upsc-pol-q11",
+              "text": "The Finance Commission is constituted under:",
+              "options": ["Article 324", "Article 280", "Article 282", "Article 356"],
+              "correctIndex": 1,
+              "explanation": "Article 280 requires the President to constitute a Finance Commission every five years to recommend devolution of taxes.",
+              "topic": "Constitutional bodies",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "upsc-pol-q12",
+              "text": "The anti-defection law is contained in which Schedule?",
+              "options": ["Eighth Schedule", "Tenth Schedule", "Ninth Schedule", "Eleventh Schedule"],
+              "correctIndex": 1,
+              "explanation": "The Tenth Schedule, added by the 52nd Amendment, sets out grounds for disqualification on defection.",
+              "topic": "Parliament",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "upsc-pol-q13",
+              "text": "The official language of the Union is dealt with in:",
+              "options": ["Article 343", "Article 344", "Article 345", "Article 351"],
+              "correctIndex": 0,
+              "explanation": "Article 343 declares Hindi in Devanagari script as the official language of the Union.",
+              "topic": "Constitutional provisions",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "upsc-pol-q14",
+              "text": "A proclamation of national emergency is issued under:",
+              "options": ["Article 356", "Article 352", "Article 360", "Article 365"],
+              "correctIndex": 1,
+              "explanation": "Article 352 allows the President to proclaim a national emergency in case of war, external aggression or armed rebellion.",
+              "topic": "Emergency provisions",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "upsc-pol-q15",
+              "text": "The President's power to promulgate ordinances is found in:",
+              "options": ["Article 111", "Article 143", "Article 123", "Article 213"],
+              "correctIndex": 2,
+              "explanation": "Article 123 allows the President to issue ordinances when Parliament is not in session. Article 213 gives the same power to Governors.",
+              "topic": "Union executive",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "upsc-pol-q16",
+              "text": "The Governor of a state is appointed by:",
+              "options": ["The Prime Minister", "The President", "The Chief Justice of India", "The State Legislature"],
+              "correctIndex": 1,
+              "explanation": "Article 155 provides that the Governor is appointed by the President, normally on the advice of the Union Council of Ministers.",
+              "topic": "State executive",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "upsc-pol-q17",
+              "text": "What is the maximum strength of the Lok Sabha provided by the Constitution?",
+              "options": ["543", "550", "552", "545"],
+              "correctIndex": 2,
+              "explanation": "Article 81 provides for a maximum of 552 members: 530 from states, 20 from union territories and up to 2 nominated Anglo-Indians.",
+              "topic": "Parliament",
+              "difficulty": "HARD"
+            },
+            {
+              "id": "upsc-pol-q18",
+              "text": "The power of courts to declare a law unconstitutional is called:",
+              "options": ["Appellate jurisdiction", "Advisory jurisdiction", "Judicial review", "Original jurisdiction"],
+              "correctIndex": 2,
+              "explanation": "Judicial review lets courts examine laws and executive actions for conformity with the Constitution.",
+              "topic": "Judiciary",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "upsc-pol-q19",
+              "text": "The Constitution of India was adopted by the Constituent Assembly on:",
+              "options": ["15 August 1947", "26 January 1950", "26 November 1949", "9 December 1946"],
+              "correctIndex": 2,
+              "explanation": "The Constitution was adopted on 26 November 1949 and came into force on 26 January 1950.",
+              "topic": "Constitutional history",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "upsc-pol-q20",
+              "text": "The Preamble describes India as a:",
+              "options": ["Sovereign, socialist, secular, democratic republic", "Sovereign, capitalist, secular, monarchy", "Federal, socialist, theocratic republic", "Unitary, democratic, secular monarchy"],
+              "correctIndex": 0,
+              "explanation": "The words socialist and secular were added by the 42nd Amendment. India is described as a sovereign, socialist, secular, democratic republic.",
+              "topic": "Constitution",
+              "difficulty": "EASY"
+            }
+          ]
+        },
+        {
+          "id": "upsc-geography-sectional",
+          "title": "Geography Sectional",
+          "description": "Ten physical and Indian geography questions with negative marking.",
+          "type": "SECTIONAL",
+          "durationMinutes": 10,
+          "negativeMarkingPercent": 33,
+          "difficulty": "MEDIUM",
+          "sectionName": "Geography",
+          "sortOrder": 2,
+          "questions": [
+            {
+              "id": "upsc-geo-q01",
+              "text": "The Tropic of Cancer passes through how many Indian states?",
+              "options": ["Six", "Seven", "Nine", "Eight"],
+              "correctIndex": 3,
+              "explanation": "It crosses Gujarat, Rajasthan, Madhya Pradesh, Chhattisgarh, Jharkhand, West Bengal, Tripura and Mizoram.",
+              "topic": "India: location",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "upsc-geo-q02",
+              "text": "Which is the highest mountain peak located within India?",
+              "options": ["K2", "Nanda Devi", "Kangchenjunga", "Anamudi"],
+              "correctIndex": 2,
+              "explanation": "Kangchenjunga (8,586 m) is the highest peak in India. K2 is higher but lies in Pakistan-administered territory.",
+              "topic": "Physical features",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "upsc-geo-q03",
+              "text": "The southwest monsoon normally reaches the Kerala coast around:",
+              "options": ["1 May", "1 July", "1 June", "1 August"],
+              "correctIndex": 2,
+              "explanation": "The southwest monsoon usually sets in over Kerala around 1 June and then advances northwards.",
+              "topic": "Monsoon",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "upsc-geo-q04",
+              "text": "Which is the largest freshwater lake in India?",
+              "options": ["Chilika Lake", "Sambhar Lake", "Wular Lake", "Loktak Lake"],
+              "correctIndex": 2,
+              "explanation": "Wular Lake in Jammu and Kashmir is India's largest freshwater lake. Chilika is a brackish lagoon and Sambhar is saline.",
+              "topic": "Lakes",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "upsc-geo-q05",
+              "text": "The Brahmaputra is known in Tibet as:",
+              "options": ["Indus", "Sutlej", "Tsangpo", "Salween"],
+              "correctIndex": 2,
+              "explanation": "The river is called Yarlung Tsangpo in Tibet, Brahmaputra in Assam and Jamuna in Bangladesh.",
+              "topic": "Rivers",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "upsc-geo-q06",
+              "text": "Black soil in India is especially suitable for:",
+              "options": ["Tea", "Rice", "Cotton", "Coffee"],
+              "correctIndex": 2,
+              "explanation": "Black soil, also called regur, retains moisture well and is ideal for cotton.",
+              "topic": "Soils",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "upsc-geo-q07",
+              "text": "The Western Ghats are recognised as a:",
+              "options": ["Desert region", "Coral reef", "Mangrove belt", "Biodiversity hotspot"],
+              "correctIndex": 3,
+              "explanation": "The Western Ghats are one of the world's biodiversity hotspots, with many endemic plant and animal species.",
+              "topic": "Ecology",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "upsc-geo-q08",
+              "text": "The standard meridian of India is:",
+              "options": ["80.5 degrees east", "82.5 degrees east", "85 degrees east", "88.5 degrees east"],
+              "correctIndex": 1,
+              "explanation": "India follows 82 degrees 30 minutes east as its standard meridian, giving Indian Standard Time.",
+              "topic": "India: location",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "upsc-geo-q09",
+              "text": "The Palk Strait separates India from:",
+              "options": ["Maldives", "Bangladesh", "Sri Lanka", "Myanmar"],
+              "correctIndex": 2,
+              "explanation": "The Palk Strait lies between Tamil Nadu and Sri Lanka.",
+              "topic": "India and neighbours",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "upsc-geo-q10",
+              "text": "Chilika Lake is located in which state?",
+              "options": ["Andhra Pradesh", "Tamil Nadu", "Odisha", "Kerala"],
+              "correctIndex": 2,
+              "explanation": "Chilika Lake, a brackish water lagoon and important bird habitat, is on the Odisha coast.",
+              "topic": "Lakes",
+              "difficulty": "EASY"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ssc-cgl",
+      "name": "SSC CGL",
+      "shortName": "SSC CGL",
+      "description": "Staff Selection Commission Combined Graduate Level practice.",
+      "category": "COMPETITIVE",
+      "groupName": "SSC",
+      "iconName": "calculate",
+      "color": "#E65100",
+      "sortOrder": 7,
+      "tests": [
+        {
+          "id": "ssc-quant-sectional",
+          "title": "Quantitative Aptitude Sectional",
+          "description": "Fifteen arithmetic questions with 1/4 negative marking.",
+          "type": "SECTIONAL",
+          "durationMinutes": 15,
+          "negativeMarkingPercent": 25,
+          "difficulty": "MEDIUM",
+          "sectionName": "Quantitative Aptitude",
+          "sortOrder": 1,
+          "questions": [
+            {
+              "id": "ssc-quant-q01",
+              "text": "What is 15 percent of 240?",
+              "options": ["24", "36", "32", "48"],
+              "correctIndex": 1,
+              "explanation": "15 percent of 240 is 0.15 x 240 = 36.",
+              "topic": "Percentage",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ssc-quant-q02",
+              "text": "What is the average of 5, 10, 15, 20 and 25?",
+              "options": ["12", "10", "15", "20"],
+              "correctIndex": 2,
+              "explanation": "The sum is 75 and there are 5 numbers, so the average is 75 / 5 = 15.",
+              "topic": "Average",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ssc-quant-q03",
+              "text": "A train 120 metres long runs at 54 km/h. How long does it take to cross a pole?",
+              "options": ["6 seconds", "10 seconds", "8 seconds", "12 seconds"],
+              "correctIndex": 2,
+              "explanation": "54 km/h is 54 x 5/18 = 15 m/s. Time = 120 / 15 = 8 seconds.",
+              "topic": "Time and distance",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "ssc-quant-q04",
+              "text": "What is the simple interest on Rs. 5,000 at 8 percent per annum for 2 years?",
+              "options": ["Rs. 800", "Rs. 400", "Rs. 1,000", "Rs. 1,200"],
+              "correctIndex": 0,
+              "explanation": "Simple interest = P x R x T / 100 = 5000 x 8 x 2 / 100 = Rs. 800.",
+              "topic": "Simple interest",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ssc-quant-q05",
+              "text": "Two numbers are in the ratio 3:4 and their sum is 70. What is the smaller number?",
+              "options": ["28", "30", "40", "21"],
+              "correctIndex": 1,
+              "explanation": "The total is 7 parts, so one part is 10. The smaller number is 3 x 10 = 30.",
+              "topic": "Ratio",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ssc-quant-q06",
+              "text": "An item marked at Rs. 500 is sold at a 20 percent discount. What is the selling price?",
+              "options": ["Rs. 420", "Rs. 380", "Rs. 400", "Rs. 450"],
+              "correctIndex": 2,
+              "explanation": "A 20 percent discount on Rs. 500 is Rs. 100, leaving Rs. 400.",
+              "topic": "Discount",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ssc-quant-q07",
+              "text": "What is the LCM of 12 and 18?",
+              "options": ["72", "24", "36", "54"],
+              "correctIndex": 2,
+              "explanation": "12 = 2^2 x 3 and 18 = 2 x 3^2, so LCM = 2^2 x 3^2 = 36.",
+              "topic": "LCM and HCF",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ssc-quant-q08",
+              "text": "What is the HCF of 24 and 36?",
+              "options": ["6", "18", "12", "24"],
+              "correctIndex": 2,
+              "explanation": "24 = 2^3 x 3 and 36 = 2^2 x 3^2, so HCF = 2^2 x 3 = 12.",
+              "topic": "LCM and HCF",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ssc-quant-q09",
+              "text": "An article bought for Rs. 80 is sold for Rs. 100. What is the profit percentage?",
+              "options": ["20 percent", "30 percent", "25 percent", "40 percent"],
+              "correctIndex": 2,
+              "explanation": "Profit is Rs. 20 on a cost of Rs. 80, so profit percent = 20/80 x 100 = 25 percent.",
+              "topic": "Profit and loss",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ssc-quant-q10",
+              "text": "How far does a car travel in 2.5 hours at 60 km/h?",
+              "options": ["120 km", "150 km", "180 km", "200 km"],
+              "correctIndex": 1,
+              "explanation": "Distance = speed x time = 60 x 2.5 = 150 km.",
+              "topic": "Time and distance",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ssc-quant-q11",
+              "text": "What is the area of a circle of radius 7 cm? Use pi = 22/7.",
+              "options": ["44 sq cm", "154 sq cm", "49 sq cm", "308 sq cm"],
+              "correctIndex": 1,
+              "explanation": "Area = pi x r^2 = 22/7 x 7 x 7 = 154 square centimetres.",
+              "topic": "Mensuration",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "ssc-quant-q12",
+              "text": "What is the compound interest on Rs. 1,000 at 10 percent per annum for 2 years?",
+              "options": ["Rs. 200", "Rs. 220", "Rs. 210", "Rs. 100"],
+              "correctIndex": 2,
+              "explanation": "Amount = 1000 x 1.1 x 1.1 = Rs. 1,210, so compound interest = Rs. 210.",
+              "topic": "Compound interest",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "ssc-quant-q13",
+              "text": "What is the sum of the first 20 natural numbers?",
+              "options": ["190", "200", "210", "220"],
+              "correctIndex": 2,
+              "explanation": "Sum = n(n + 1)/2 = 20 x 21/2 = 210.",
+              "topic": "Number series",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ssc-quant-q14",
+              "text": "A can finish a job in 10 days and B in 15 days. How long will they take together?",
+              "options": ["5 days", "6 days", "7 days", "8 days"],
+              "correctIndex": 1,
+              "explanation": "Their one-day work is 1/10 + 1/15 = 1/6, so together they take 6 days.",
+              "topic": "Time and work",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "ssc-quant-q15",
+              "text": "The ages of two people are in the ratio 5:7 and differ by 8 years. What is the younger age?",
+              "options": ["24 years", "28 years", "20 years", "32 years"],
+              "correctIndex": 2,
+              "explanation": "The difference of 2 parts equals 8 years, so one part is 4. The younger age is 5 x 4 = 20 years.",
+              "topic": "Ratio",
+              "difficulty": "MEDIUM"
+            }
+          ]
+        },
+        {
+          "id": "ssc-reasoning-sectional",
+          "title": "Reasoning Sectional",
+          "description": "Ten general intelligence and reasoning questions.",
+          "type": "SECTIONAL",
+          "durationMinutes": 10,
+          "negativeMarkingPercent": 25,
+          "difficulty": "MEDIUM",
+          "sectionName": "General Intelligence and Reasoning",
+          "sortOrder": 2,
+          "questions": [
+            {
+              "id": "ssc-reason-q01",
+              "text": "Find the next number: 2, 6, 12, 20, 30, ?",
+              "options": ["40", "42", "44", "46"],
+              "correctIndex": 1,
+              "explanation": "The differences are 4, 6, 8, 10 and then 12, so 30 + 12 = 42. The terms are n(n + 1).",
+              "topic": "Number series",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ssc-reason-q02",
+              "text": "Which number is the odd one out?",
+              "options": ["3", "5", "9", "11"],
+              "correctIndex": 2,
+              "explanation": "3, 5 and 11 are prime numbers, while 9 is composite.",
+              "topic": "Odd one out",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ssc-reason-q03",
+              "text": "If CAT is coded as 24 by adding letter positions, how is DOG coded?",
+              "options": ["24", "28", "26", "30"],
+              "correctIndex": 2,
+              "explanation": "D = 4, O = 15 and G = 7, giving 4 + 15 + 7 = 26.",
+              "topic": "Coding-decoding",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "ssc-reason-q04",
+              "text": "A person walks 5 km south, turns left and walks 3 km, then turns left and walks 5 km. Where is the person now?",
+              "options": ["3 km east of the start", "3 km west of the start", "5 km east of the start", "8 km east of the start"],
+              "correctIndex": 0,
+              "explanation": "The south and north legs cancel out, leaving a net displacement of 3 km to the east.",
+              "topic": "Direction sense",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "ssc-reason-q05",
+              "text": "Your mother's brother is your:",
+              "options": ["Paternal uncle", "Maternal uncle", "Cousin", "Grandfather"],
+              "correctIndex": 1,
+              "explanation": "The brother of your mother is your maternal uncle.",
+              "topic": "Blood relations",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ssc-reason-q06",
+              "text": "Complete the series: A, C, E, G, I, ?",
+              "options": ["J", "K", "L", "M"],
+              "correctIndex": 1,
+              "explanation": "Each term skips one letter, so the next after I is K.",
+              "topic": "Letter series",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ssc-reason-q07",
+              "text": "Doctor is to hospital as teacher is to:",
+              "options": ["Library", "Court", "School", "Bank"],
+              "correctIndex": 2,
+              "explanation": "A doctor's typical workplace is a hospital, just as a teacher's typical workplace is a school.",
+              "topic": "Analogy",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ssc-reason-q08",
+              "text": "If 5 is coded as 25 and 7 as 49, how is 9 coded?",
+              "options": ["72", "90", "81", "99"],
+              "correctIndex": 2,
+              "explanation": "The code is the square of the number, so 9 is coded as 81.",
+              "topic": "Coding-decoding",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ssc-reason-q09",
+              "text": "If 1 January 2024 was a Monday, what day was 1 February 2024?",
+              "options": ["Tuesday", "Thursday", "Wednesday", "Friday"],
+              "correctIndex": 1,
+              "explanation": "January 2024 has 31 days, so 1 February is 31 days after 1 January. 31 mod 7 = 3, and Monday plus 3 days is Thursday.",
+              "topic": "Calendar",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "ssc-reason-q10",
+              "text": "Find the next number: 8, 27, 64, 125, ?",
+              "options": ["196", "236", "216", "256"],
+              "correctIndex": 2,
+              "explanation": "The terms are 2^3, 3^3, 4^3 and 5^3, so the next is 6^3 = 216.",
+              "topic": "Number series",
+              "difficulty": "MEDIUM"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ibps-po",
+      "name": "IBPS PO",
+      "shortName": "IBPS PO",
+      "description": "Bank PO prelims practice for reasoning and English.",
+      "category": "COMPETITIVE",
+      "groupName": "Banking",
+      "iconName": "account_balance_wallet",
+      "color": "#00695C",
+      "sortOrder": 8,
+      "tests": [
+        {
+          "id": "ibps-reasoning-sectional",
+          "title": "Reasoning Ability Sectional",
+          "description": "Ten reasoning questions with a 1/4 penalty for wrong answers.",
+          "type": "SECTIONAL",
+          "durationMinutes": 10,
+          "negativeMarkingPercent": 25,
+          "difficulty": "MEDIUM",
+          "sectionName": "Reasoning Ability",
+          "sortOrder": 1,
+          "questions": [
+            {
+              "id": "ibps-reason-q01",
+              "text": "Find the next number: 5, 11, 23, 47, ?",
+              "options": ["91", "95", "93", "97"],
+              "correctIndex": 1,
+              "explanation": "Each term is double the previous term plus one, so 47 x 2 + 1 = 95.",
+              "topic": "Number series",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "ibps-reason-q02",
+              "text": "If FRIEND is coded as GSJFOE, how is BOOK coded?",
+              "options": ["CPPL", "CQQL", "BNNK", "DQPM"],
+              "correctIndex": 0,
+              "explanation": "Each letter moves one step forward: B to C, O to P, O to P and K to L.",
+              "topic": "Coding-decoding",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "ibps-reason-q03",
+              "text": "A is taller than B and B is taller than C. Who is the shortest?",
+              "options": ["A", "B", "C", "Cannot be determined"],
+              "correctIndex": 2,
+              "explanation": "The order is A taller than B taller than C, so C is the shortest.",
+              "topic": "Ranking",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ibps-reason-q04",
+              "text": "Which number is the odd one out?",
+              "options": ["121", "144", "200", "169"],
+              "correctIndex": 2,
+              "explanation": "121, 144 and 169 are perfect squares, while 200 is not.",
+              "topic": "Odd one out",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ibps-reason-q05",
+              "text": "A person walks 4 km north and then 3 km east. How far is the person from the starting point?",
+              "options": ["6 km", "5 km", "7 km", "8 km"],
+              "correctIndex": 1,
+              "explanation": "The path forms a right triangle, so the distance is the square root of 4^2 + 3^2 = 5 km.",
+              "topic": "Direction sense",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "ibps-reason-q06",
+              "text": "In a row of 20 people, Ram is 7th from the left. What is his position from the right?",
+              "options": ["13th", "15th", "14th", "16th"],
+              "correctIndex": 2,
+              "explanation": "Position from the right = total - position from the left + 1 = 20 - 7 + 1 = 14.",
+              "topic": "Seating arrangement",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "ibps-reason-q07",
+              "text": "All roses are flowers. Some flowers fade quickly. Which conclusion follows?",
+              "options": ["Some roses fade quickly", "Some flowers are roses", "No flower is a rose", "All flowers are roses"],
+              "correctIndex": 1,
+              "explanation": "If all roses are flowers, at least some flowers must be roses. The other conclusions do not follow logically.",
+              "topic": "Syllogism",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "ibps-reason-q08",
+              "text": "Which is the 15th letter of the English alphabet?",
+              "options": ["N", "O", "P", "Q"],
+              "correctIndex": 1,
+              "explanation": "Counting from A, the 15th letter is O.",
+              "topic": "Alphabet",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ibps-reason-q09",
+              "text": "If PEN is coded as 35 by adding letter positions, what is INK coded as?",
+              "options": ["32", "34", "33", "35"],
+              "correctIndex": 1,
+              "explanation": "I = 9, N = 14 and K = 11, giving 9 + 14 + 11 = 34.",
+              "topic": "Coding-decoding",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "ibps-reason-q10",
+              "text": "Complete the series: B, D, G, K, P, ?",
+              "options": ["U", "V", "W", "X"],
+              "correctIndex": 1,
+              "explanation": "The gaps increase by one letter: +2, +3, +4, +5 and then +6, so P + 6 = V.",
+              "topic": "Letter series",
+              "difficulty": "HARD"
+            }
+          ]
+        },
+        {
+          "id": "ibps-english-sectional",
+          "title": "English Language Sectional",
+          "description": "Ten grammar, vocabulary and comprehension questions.",
+          "type": "SECTIONAL",
+          "durationMinutes": 10,
+          "negativeMarkingPercent": 25,
+          "difficulty": "MEDIUM",
+          "sectionName": "English Language",
+          "sortOrder": 2,
+          "questions": [
+            {
+              "id": "ibps-eng-q01",
+              "text": "Choose the synonym of abundant.",
+              "options": ["Scarce", "Plentiful", "Tiny", "Rare"],
+              "correctIndex": 1,
+              "explanation": "Abundant means existing in large quantities, which is closest to plentiful.",
+              "topic": "Vocabulary",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ibps-eng-q02",
+              "text": "Choose the antonym of victory.",
+              "options": ["Success", "Triumph", "Defeat", "Win"],
+              "correctIndex": 2,
+              "explanation": "Victory means a win, so its opposite is defeat.",
+              "topic": "Vocabulary",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ibps-eng-q03",
+              "text": "She has been working here ___ 2019.",
+              "options": ["For", "From", "Since", "At"],
+              "correctIndex": 2,
+              "explanation": "Since is used with a starting point in time, while for is used with a duration.",
+              "topic": "Prepositions",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ibps-eng-q04",
+              "text": "Choose the correctly spelt word.",
+              "options": ["Occurence", "Occurrance", "Occurrence", "Occurance"],
+              "correctIndex": 2,
+              "explanation": "The correct spelling is occurrence, with double c and double r.",
+              "topic": "Spelling",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "ibps-eng-q05",
+              "text": "The idiom at the drop of a hat means:",
+              "options": ["Reluctantly", "Rarely", "Immediately", "Angrily"],
+              "correctIndex": 2,
+              "explanation": "At the drop of a hat means without delay or hesitation.",
+              "topic": "Idioms",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "ibps-eng-q06",
+              "text": "A person who writes books is called an:",
+              "options": ["Editor", "Publisher", "Author", "Critic"],
+              "correctIndex": 2,
+              "explanation": "An author writes books. An editor prepares material for publication and a publisher produces and distributes it.",
+              "topic": "One-word substitution",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ibps-eng-q07",
+              "text": "Choose the grammatically correct sentence.",
+              "options": ["He don't like tea.", "He doesn't like tea.", "He not like tea.", "He didn't likes tea."],
+              "correctIndex": 1,
+              "explanation": "A third-person singular subject takes does not, so the correct form is he doesn't like tea.",
+              "topic": "Grammar",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ibps-eng-q08",
+              "text": "Choose the correct passive form of: The boy ate the apple.",
+              "options": ["The apple is eaten by the boy.", "The apple was eaten by the boy.", "The apple has eaten by the boy.", "The boy was eaten by the apple."],
+              "correctIndex": 1,
+              "explanation": "The simple past active sentence becomes was eaten in the passive voice.",
+              "topic": "Voice",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "ibps-eng-q09",
+              "text": "She is good ___ mathematics.",
+              "options": ["In", "On", "At", "For"],
+              "correctIndex": 2,
+              "explanation": "The correct preposition after good at a skill is at: good at mathematics.",
+              "topic": "Prepositions",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "ibps-eng-q10",
+              "text": "Choose the synonym of brave.",
+              "options": ["Timid", "Weak", "Courageous", "Afraid"],
+              "correctIndex": 2,
+              "explanation": "Brave means showing courage, so courageous is the closest synonym.",
+              "topic": "Vocabulary",
+              "difficulty": "EASY"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rrb-ntpc",
+      "name": "RRB NTPC",
+      "shortName": "RRB NTPC",
+      "description": "Railway NTPC general awareness practice.",
+      "category": "COMPETITIVE",
+      "groupName": "Railways",
+      "iconName": "train",
+      "color": "#4527A0",
+      "sortOrder": 9,
+      "tests": [
+        {
+          "id": "rrb-awareness-quiz",
+          "title": "General Awareness Daily Quiz",
+          "description": "Ten static general awareness questions in a short daily format.",
+          "type": "DAILY_QUIZ",
+          "durationMinutes": 8,
+          "negativeMarkingPercent": 33,
+          "difficulty": "EASY",
+          "sectionName": "General Awareness",
+          "sortOrder": 1,
+          "questions": [
+            {
+              "id": "rrb-q01",
+              "text": "What is the national bird of India?",
+              "options": ["Parrot", "Indian peacock", "Pigeon", "Eagle"],
+              "correctIndex": 1,
+              "explanation": "The Indian peacock was declared the national bird of India in 1963.",
+              "topic": "National symbols",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "rrb-q02",
+              "text": "What is the national animal of India?",
+              "options": ["Lion", "Elephant", "Tiger", "Leopard"],
+              "correctIndex": 2,
+              "explanation": "The Royal Bengal tiger is the national animal of India.",
+              "topic": "National symbols",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "rrb-q03",
+              "text": "Which is the largest planet in the solar system?",
+              "options": ["Earth", "Saturn", "Jupiter", "Neptune"],
+              "correctIndex": 2,
+              "explanation": "Jupiter is the largest planet, with a mass greater than all the other planets combined.",
+              "topic": "Science",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "rrb-q04",
+              "text": "What is the currency of Japan?",
+              "options": ["Yuan", "Yen", "Won", "Ringgit"],
+              "correctIndex": 1,
+              "explanation": "Japan uses the yen. Yuan is Chinese, won is Korean and ringgit is Malaysian.",
+              "topic": "World affairs",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "rrb-q05",
+              "text": "Where is the headquarters of the United Nations?",
+              "options": ["Geneva", "New York", "Paris", "Vienna"],
+              "correctIndex": 1,
+              "explanation": "The UN headquarters is in New York City. Geneva and Vienna host major UN offices.",
+              "topic": "International organisations",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "rrb-q06",
+              "text": "Who was the first Indian to travel to space?",
+              "options": ["Kalpana Chawla", "Rakesh Sharma", "Sunita Williams", "Vikram Sarabhai"],
+              "correctIndex": 1,
+              "explanation": "Rakesh Sharma flew aboard the Soviet Soyuz T-11 mission in 1984.",
+              "topic": "Space",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "rrb-q07",
+              "text": "Which is the longest river in India?",
+              "options": ["Godavari", "Yamuna", "Ganga", "Narmada"],
+              "correctIndex": 2,
+              "explanation": "The Ganga is the longest river flowing within India, covering about 2,525 km.",
+              "topic": "Geography",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "rrb-q08",
+              "text": "In which year was the Reserve Bank of India established?",
+              "options": ["1921", "1935", "1947", "1950"],
+              "correctIndex": 1,
+              "explanation": "The RBI began operations on 1 April 1935 under the Reserve Bank of India Act, 1934.",
+              "topic": "Indian economy",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "rrb-q09",
+              "text": "In which year did Indian Railways begin operations?",
+              "options": ["1853", "1885", "1901", "1947"],
+              "correctIndex": 0,
+              "explanation": "The first passenger train ran from Bombay to Thane in 1853.",
+              "topic": "Indian railways",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "rrb-q10",
+              "text": "Who chaired the Drafting Committee of the Constituent Assembly?",
+              "options": ["Jawaharlal Nehru", "B. R. Ambedkar", "Rajendra Prasad", "Sardar Patel"],
+              "correctIndex": 1,
+              "explanation": "Dr B. R. Ambedkar chaired the Drafting Committee, which prepared the draft Constitution.",
+              "topic": "Indian polity",
+              "difficulty": "MEDIUM"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "uppsc",
+      "name": "UPPSC",
+      "shortName": "UPPSC",
+      "description": "Uttar Pradesh Public Service Commission general studies practice.",
+      "category": "COMPETITIVE",
+      "groupName": "State PSC",
+      "iconName": "map",
+      "color": "#795548",
+      "sortOrder": 10,
+      "tests": [
+        {
+          "id": "uppsc-gs-sectional",
+          "title": "General Studies Sectional",
+          "description": "Ten questions on Uttar Pradesh and general studies.",
+          "type": "SECTIONAL",
+          "durationMinutes": 10,
+          "negativeMarkingPercent": 33,
+          "difficulty": "MEDIUM",
+          "sectionName": "General Studies",
+          "sortOrder": 1,
+          "questions": [
+            {
+              "id": "uppsc-q01",
+              "text": "What is the capital of Uttar Pradesh?",
+              "options": ["Kanpur", "Agra", "Lucknow", "Varanasi"],
+              "correctIndex": 2,
+              "explanation": "Lucknow is the capital of Uttar Pradesh.",
+              "topic": "Uttar Pradesh",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "uppsc-q02",
+              "text": "How many states share a border with Uttar Pradesh?",
+              "options": ["Six", "Seven", "Nine", "Eight"],
+              "correctIndex": 3,
+              "explanation": "UP borders Uttarakhand, Himachal Pradesh, Haryana, Rajasthan, Madhya Pradesh, Chhattisgarh, Jharkhand and Bihar. Delhi is a union territory.",
+              "topic": "Uttar Pradesh",
+              "difficulty": "HARD"
+            },
+            {
+              "id": "uppsc-q03",
+              "text": "Which is the highest peak in Uttar Pradesh?",
+              "options": ["Kalsubai", "Amsot Peak", "Dhupgarh", "Anamudi"],
+              "correctIndex": 1,
+              "explanation": "Amsot Peak in Sonbhadra district is the highest point in Uttar Pradesh.",
+              "topic": "Uttar Pradesh",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "uppsc-q04",
+              "text": "Which crop is grown on the largest area in Uttar Pradesh?",
+              "options": ["Wheat", "Rice", "Sugarcane", "Pulses"],
+              "correctIndex": 2,
+              "explanation": "Uttar Pradesh is India's largest sugarcane producer, and the crop covers a large share of its cultivated land.",
+              "topic": "Uttar Pradesh economy",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "uppsc-q05",
+              "text": "The Taj Mahal is located in:",
+              "options": ["Delhi", "Jaipur", "Agra", "Lucknow"],
+              "correctIndex": 2,
+              "explanation": "The Taj Mahal stands on the bank of the Yamuna in Agra.",
+              "topic": "Culture",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "uppsc-q06",
+              "text": "In which year was the United Provinces renamed Uttar Pradesh?",
+              "options": ["1947", "1956", "1950", "1960"],
+              "correctIndex": 2,
+              "explanation": "The United Provinces became Uttar Pradesh in 1950, when the Constitution came into force.",
+              "topic": "Uttar Pradesh history",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "uppsc-q07",
+              "text": "The Ganga enters Uttar Pradesh near which district?",
+              "options": ["Ballia", "Kanpur", "Bijnor", "Prayagraj"],
+              "correctIndex": 2,
+              "explanation": "The Ganga enters Uttar Pradesh from Uttarakhand near Bijnor district.",
+              "topic": "Uttar Pradesh geography",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "uppsc-q08",
+              "text": "Dudhwa National Park is located in which district?",
+              "options": ["Sonbhadra", "Lakhimpur Kheri", "Jhansi", "Gorakhpur"],
+              "correctIndex": 1,
+              "explanation": "Dudhwa National Park lies in Lakhimpur Kheri district and is part of the Dudhwa Tiger Reserve.",
+              "topic": "Uttar Pradesh geography",
+              "difficulty": "MEDIUM"
+            },
+            {
+              "id": "uppsc-q09",
+              "text": "The Kumbh Mela in Uttar Pradesh is held at:",
+              "options": ["Varanasi", "Ayodhya", "Mathura", "Prayagraj"],
+              "correctIndex": 3,
+              "explanation": "The Kumbh Mela at the confluence of the Ganga, Yamuna and the mythical Saraswati is held in Prayagraj.",
+              "topic": "Culture",
+              "difficulty": "EASY"
+            },
+            {
+              "id": "uppsc-q10",
+              "text": "What is the state animal of Uttar Pradesh?",
+              "options": ["Tiger", "Elephant", "Swamp deer", "Leopard"],
+              "correctIndex": 2,
+              "explanation": "The swamp deer, also called barasingha, is the state animal of Uttar Pradesh.",
+              "topic": "Uttar Pradesh",
+              "difficulty": "EASY"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

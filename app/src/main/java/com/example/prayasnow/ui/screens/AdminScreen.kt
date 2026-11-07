@@ -1,355 +1,1312 @@
 package com.example.prayasnow.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.compose.ui.res.stringResource
 import com.example.prayasnow.R
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.prayasnow.data.AdminScreen
-import com.example.prayasnow.data.FirebaseQuestion
-import com.example.prayasnow.data.FirebaseQuiz
-import com.example.prayasnow.data.FirebaseSubject
+import com.example.prayasnow.data.Exam
+import com.example.prayasnow.data.ExamCategory
+import com.example.prayasnow.data.Question
+import com.example.prayasnow.data.QuestionReport
+import com.example.prayasnow.data.QuestionReference
+import com.example.prayasnow.data.ReferenceSource
+import com.example.prayasnow.data.Test
+import com.example.prayasnow.data.TestSection
+import com.example.prayasnow.data.TestType
+import com.example.prayasnow.ui.components.AppTopBar
+import com.example.prayasnow.ui.components.ConfirmDialog
+import com.example.prayasnow.ui.components.EmptyState
+import com.example.prayasnow.ui.components.LoadingBox
+import com.example.prayasnow.ui.formatDate
+import com.example.prayasnow.ui.components.reportReasonLabel
+import com.example.prayasnow.ui.components.TypeBadge
+import com.example.prayasnow.viewmodel.AdminUiState
 import com.example.prayasnow.viewmodel.AdminViewModel
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminScreen(
-    adminViewModel: AdminViewModel = hiltViewModel(),
-    onNavigateBack: () -> Unit = {},
-    modifier: Modifier = Modifier
+    onBack: () -> Unit,
+    viewModel: AdminViewModel = hiltViewModel()
 ) {
-    val subjects by adminViewModel.subjects.collectAsStateWithLifecycle()
-    val selectedSubject by adminViewModel.selectedSubject.collectAsStateWithLifecycle()
-    val subjectQuizzes by adminViewModel.subjectQuizzes.collectAsStateWithLifecycle()
-    val allQuizzes by adminViewModel.allQuizzes.collectAsStateWithLifecycle()
-    val allQuestions by adminViewModel.allQuestions.collectAsStateWithLifecycle()
-    val isLoading by adminViewModel.isLoading.collectAsStateWithLifecycle()
-    val errorMessage by adminViewModel.errorMessage.collectAsStateWithLifecycle()
-    val successMessage by adminViewModel.successMessage.collectAsStateWithLifecycle()
-    val adminScreen by adminViewModel.adminScreen.collectAsStateWithLifecycle()
-    val hasAdminAccess by adminViewModel.hasAdminAccess.collectAsStateWithLifecycle()
-    val isCheckingAccess by adminViewModel.isCheckingAccess.collectAsStateWithLifecycle()
+    val state by viewModel.uiState.collectAsState()
+    var tab by rememberSaveable { mutableIntStateOf(0) }
 
-    var showSubjectDialog by remember { mutableStateOf(false) }
-    var showQuizDialog by remember { mutableStateOf(false) }
-    var showQuestionDialog by remember { mutableStateOf(false) }
-    var pendingDelete by remember { mutableStateOf<PendingDelete?>(null) }
+    // Ids, not objects, so an open dialog survives recreation (rotation) pointing at
+    // the same row; a fresh "add" keeps the id null and the dialog generates one.
+    var showExamForm by rememberSaveable { mutableStateOf(false) }
+    var editingExamId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showTestForm by rememberSaveable { mutableStateOf(false) }
+    var editingTestId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showQuestionForm by rememberSaveable { mutableStateOf(false) }
+    var editingQuestionId by rememberSaveable { mutableStateOf<String?>(null) }
 
-    if (isCheckingAccess) {
-        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
-        return
+    var deactivateExamId by rememberSaveable { mutableStateOf<String?>(null) }
+    var deactivateTestId by rememberSaveable { mutableStateOf<String?>(null) }
+    var deactivateQuestionId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val editingExam = state.exams.find { it.id == editingExamId }
+    // A still-set id whose row vanished (deleted elsewhere) must not reopen the dialog
+    // as an "add" that would recycle the old id.
+    if (showExamForm && (editingExamId == null || editingExam != null)) {
+        ExamFormDialog(
+            existing = editingExam,
+            suggestedSortOrder = state.exams.size,
+            onSave = {
+                showExamForm = false
+                viewModel.saveExam(it)
+            },
+            onDismiss = { showExamForm = false }
+        )
     }
 
-    if (!hasAdminAccess) {
-        Column(
-            modifier = modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                Icons.Default.Lock,
-                contentDescription = null,
-                modifier = Modifier.size(56.dp),
-                tint = MaterialTheme.colorScheme.error
+    val editingTest = state.tests.find { it.id == editingTestId }
+    if (showTestForm && (editingTestId == null || editingTest != null)) {
+        val examId = state.selectedExamId
+        if (examId == null) {
+            // Deferred: writing here during composition restarts AdminScreen every frame.
+            LaunchedEffect(Unit) { showTestForm = false }
+        } else {
+            TestFormDialog(
+                examId = examId,
+                existing = editingTest,
+                suggestedSortOrder = state.tests.size,
+                onSave = {
+                    showTestForm = false
+                    viewModel.saveTest(it)
+                },
+                onDismiss = { showTestForm = false }
             )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.admin_access_required),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.error
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-text = stringResource(R.string.admin_access_explanation),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-            Button(onClick = onNavigateBack) {
-                Text(stringResource(R.string.admin_go_back))
-            }
         }
-        return
+    }
+
+    val editingQuestion = state.questions.find { it.id == editingQuestionId }
+    if (showQuestionForm && (editingQuestionId == null || editingQuestion != null)) {
+        val test = state.selectedTest
+        if (test == null) {
+            LaunchedEffect(Unit) { showQuestionForm = false }
+        } else {
+            QuestionFormDialog(
+                test = test,
+                existing = editingQuestion,
+                onSave = {
+                    showQuestionForm = false
+                    viewModel.saveQuestion(it)
+                },
+                onDismiss = { showQuestionForm = false }
+            )
+        }
+    }
+
+    state.exams.find { it.id == deactivateExamId }?.let { exam ->
+        ConfirmDialog(
+            title = "Deactivate exam?",
+            message = "\"${exam.name}\" and its tests will be hidden from students. Nothing is deleted permanently.",
+            confirmLabel = "Deactivate",
+            destructive = true,
+            onConfirm = {
+                deactivateExamId = null
+                viewModel.deactivateExam(exam)
+            },
+            onDismiss = { deactivateExamId = null }
+        )
+    }
+    state.tests.find { it.id == deactivateTestId }?.let { test ->
+        ConfirmDialog(
+            title = "Deactivate test?",
+            message = "\"${test.title}\" will be hidden. Existing attempts are kept.",
+            confirmLabel = "Deactivate",
+            destructive = true,
+            onConfirm = {
+                deactivateTestId = null
+                viewModel.deactivateTest(test)
+            },
+            onDismiss = { deactivateTestId = null }
+        )
+    }
+    state.questions.find { it.id == deactivateQuestionId }?.let { question ->
+        ConfirmDialog(
+            title = "Remove question?",
+            message = "The question will be hidden from new attempts. Past attempts keep their snapshot.",
+            confirmLabel = "Remove",
+            destructive = true,
+            onConfirm = {
+                deactivateQuestionId = null
+                viewModel.deactivateQuestion(question)
+            },
+            onDismiss = { deactivateQuestionId = null }
+        )
     }
 
     Scaffold(
-        modifier = modifier,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.admin_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                actions = {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier
-                                .padding(end = 16.dp)
-                                .size(20.dp),
-                            strokeWidth = 2.dp
-                        )
-                    }
-                }
-            )
+            AppTopBar(title = stringResource(R.string.admin_title), onBack = onBack)
         }
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+        when {
+            state.checkingAccess -> LoadingBox(modifier = Modifier.padding(padding))
+            !state.isAdmin -> EmptyState(
+                icon = Icons.Default.Info,
+                title = stringResource(R.string.admin_access_required),
+                message = stringResource(R.string.admin_access_explanation),
+                modifier = Modifier.padding(padding),
+                actionLabel = stringResource(R.string.admin_go_back),
+                action = onBack
+            )
+            else -> Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
             ) {
-                AdminScreen.entries.forEach { screen ->
-                    FilterChip(
-                        onClick = { adminViewModel.setAdminScreen(screen) },
-                        label = {
-                            Text(
-                                when (screen) {
-                                    AdminScreen.SUBJECTS ->
-                                        stringResource(R.string.admin_tab_subjects)
-                                    AdminScreen.QUIZZES ->
-                                        stringResource(R.string.admin_tab_quizzes)
-                                    AdminScreen.QUESTIONS ->
-                                        stringResource(R.string.admin_tab_questions)
-                                }
-                            )
+                if (state.busy) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                TabRow(selectedTabIndex = tab) {
+                    Tab(
+                        selected = tab == 0,
+                        onClick = { tab = 0 },
+                        text = { Text("Content") }
+                    )
+                    Tab(
+                        selected = tab == 1,
+                        onClick = { tab = 1 },
+                        text = { Text("Import") }
+                    )
+                    Tab(
+                        selected = tab == 2,
+                        onClick = { tab = 2; viewModel.loadReports() },
+                        text = { Text(stringResource(R.string.admin_reports_title)) }
+                    )
+                }
+                state.message?.let { message ->
+                    AdminBanner(message = message, isError = false, onDismiss = viewModel::clearMessages)
+                }
+                state.error?.let { message ->
+                    AdminBanner(message = message, isError = true, onDismiss = viewModel::clearMessages)
+                }
+                if (tab == 0) {
+                    ContentTab(
+                        state = state,
+                        onAddExam = {
+                            editingExamId = null
+                            showExamForm = true
                         },
-                        selected = adminScreen == screen,
-                        modifier = Modifier.weight(1f)
+                        onEditExam = { exam ->
+                            editingExamId = exam.id
+                            showExamForm = true
+                        },
+                        onDeactivateExam = { deactivateExamId = it.id },
+                        onSelectExam = viewModel::selectExam,
+                        onAddTest = {
+                            editingTestId = null
+                            showTestForm = true
+                        },
+                        onEditTest = { test ->
+                            editingTestId = test.id
+                            showTestForm = true
+                        },
+                        onDeactivateTest = { deactivateTestId = it.id },
+                        onSelectTest = viewModel::selectTest,
+                        onAddQuestion = {
+                            editingQuestionId = null
+                            showQuestionForm = true
+                        },
+                        onEditQuestion = { question ->
+                            editingQuestionId = question.id
+                            showQuestionForm = true
+                        },
+                        onDeactivateQuestion = { deactivateQuestionId = it.id }
+                    )
+                } else if (tab == 1) {
+                    ImportTab(
+                        state = state,
+                        onImport = viewModel::importJson,
+                        onPublishStarter = viewModel::publishStarterContent
+                    )
+                } else {
+                    ReportsTab(
+                        reports = state.reports,
+                        loading = state.reportsLoading,
+                        onResolve = viewModel::resolveReport,
+                        onDismiss = viewModel::dismissReport
                     )
                 }
             }
-
-            if (errorMessage != null || successMessage != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                MessageCard(
-                    message = successMessage ?: errorMessage.orEmpty(),
-                    isError = errorMessage != null,
-                    onDismiss = adminViewModel::clearMessages
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            when (adminScreen) {
-                AdminScreen.SUBJECTS -> SubjectsContent(
-                    subjects = subjects,
-                    quizCounts = remember(allQuizzes) {
-                        allQuizzes.groupingBy { it.subjectId }.eachCount()
-                    },
-                    selectedSubject = selectedSubject,
-                    onSubjectSelect = adminViewModel::selectSubject,
-                    onAddSubject = {
-                        adminViewModel.startAddingSubject()
-                        showSubjectDialog = true
-                    },
-                    onEditSubject = { subject ->
-                        adminViewModel.startEditingSubject(subject)
-                        showSubjectDialog = true
-                    },
-                    onDeleteSubject = { pendingDelete = PendingDelete.Subject(it) },
-                    modifier = Modifier.weight(1f)
-                )
-
-                AdminScreen.QUIZZES -> QuizzesContent(
-                    subjects = subjects,
-                    selectedSubject = selectedSubject,
-                    quizzes = subjectQuizzes,
-                    onSubjectSelect = adminViewModel::selectSubject,
-                    onAddQuiz = { subjectId ->
-                        adminViewModel.startAddingQuiz(subjectId)
-                        showQuizDialog = true
-                    },
-                    onEditQuiz = { quiz ->
-                        adminViewModel.startEditingQuiz(quiz)
-                        showQuizDialog = true
-                    },
-                    onDeleteQuiz = { pendingDelete = PendingDelete.Quiz(it) },
-                    onAddQuestion = { quiz ->
-                        adminViewModel.startAddingQuestion(quiz.id)
-                        showQuestionDialog = true
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-
-                AdminScreen.QUESTIONS -> QuestionsContent(
-                    questions = allQuestions,
-                    quizzes = allQuizzes,
-                    onAddQuestion = {
-                        adminViewModel.startAddingQuestion()
-                        showQuestionDialog = true
-                    },
-                    onEditQuestion = { question ->
-                        adminViewModel.startEditingQuestion(question)
-                        showQuestionDialog = true
-                    },
-                    onDeleteQuestion = { pendingDelete = PendingDelete.Question(it) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
         }
-    }
-
-    if (showSubjectDialog) {
-        SubjectFormDialog(
-            adminViewModel = adminViewModel,
-            onDismiss = {
-                showSubjectDialog = false
-                adminViewModel.cancelEdit()
-            }
-        )
-    }
-
-    if (showQuizDialog) {
-        QuizFormDialog(
-            adminViewModel = adminViewModel,
-            onDismiss = {
-                showQuizDialog = false
-                adminViewModel.cancelEdit()
-            }
-        )
-    }
-
-    if (showQuestionDialog) {
-        QuestionFormDialog(
-            adminViewModel = adminViewModel,
-            onDismiss = {
-                showQuestionDialog = false
-                adminViewModel.cancelEdit()
-            }
-        )
-    }
-
-    pendingDelete?.let { pending ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text(stringResource(R.string.admin_deactivate_title)) },
-            text = {
-                Text(
-                    stringResource(R.string.admin_deactivate_message, pending.label)
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        when (pending) {
-                            is PendingDelete.Subject -> adminViewModel.deleteSubject(pending.subject)
-                            is PendingDelete.Quiz -> adminViewModel.deleteQuiz(pending.quiz)
-                            is PendingDelete.Question -> adminViewModel.deleteQuestion(pending.question)
-                        }
-                        pendingDelete = null
-                    }
-                ) { Text(stringResource(R.string.admin_deactivate)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) {
-                Text(stringResource(R.string.action_cancel))
-            }
-            }
-        )
     }
 }
 
 @Composable
-private fun MessageCard(
-    message: String,
-    isError: Boolean,
-    onDismiss: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isError) MaterialTheme.colorScheme.errorContainer
-            else MaterialTheme.colorScheme.secondaryContainer
-        )
+private fun AdminBanner(message: String, isError: Boolean, onDismiss: () -> Unit) {
+    Surface(
+        color = if (isError) MaterialTheme.colorScheme.errorContainer
+        else MaterialTheme.colorScheme.primaryContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
     ) {
         Row(
-            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = if (isError) Icons.Default.Error else Icons.Default.CheckCircle,
-                contentDescription = null,
-                tint = if (isError) MaterialTheme.colorScheme.onErrorContainer
-                else MaterialTheme.colorScheme.onSecondaryContainer
-            )
-            Spacer(modifier = Modifier.size(8.dp))
             Text(
                 text = message,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = if (isError) MaterialTheme.colorScheme.onErrorContainer
-                else MaterialTheme.colorScheme.onSecondaryContainer
+                else MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = onDismiss) {
-                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cd_dismiss_message))
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
+        }
+    }
+}
+
+@Composable
+private fun ContentTab(
+    state: AdminUiState,
+    onAddExam: () -> Unit,
+    onEditExam: (Exam) -> Unit,
+    onDeactivateExam: (Exam) -> Unit,
+    onSelectExam: (String) -> Unit,
+    onAddTest: () -> Unit,
+    onEditTest: (Test) -> Unit,
+    onDeactivateTest: (Test) -> Unit,
+    onSelectTest: (String) -> Unit,
+    onAddQuestion: () -> Unit,
+    onEditQuestion: (Question) -> Unit,
+    onDeactivateQuestion: (Question) -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        item {
+            AdminSectionHeader(
+                title = "Exams (${state.exams.size})",
+                actionLabel = "Add exam",
+                onAction = onAddExam
+            )
+        }
+        if (state.exams.isEmpty()) {
+            item { Text("No exams yet. Add one or import a JSON pack.", style = MaterialTheme.typography.bodyMedium) }
+        }
+        items(state.exams, key = { it.id }) { exam ->
+            AdminExamRow(
+                exam = exam,
+                selected = state.selectedExamId == exam.id,
+                onClick = { onSelectExam(exam.id) },
+                onEdit = { onEditExam(exam) },
+                onDeactivate = { onDeactivateExam(exam) }
+            )
+        }
+
+        state.selectedExamId?.let { examId ->
+            item {
+                AdminSectionHeader(
+                    title = "Tests in $examId (${state.tests.size})",
+                    actionLabel = "Add test",
+                    onAction = onAddTest
+                )
+            }
+            if (state.tests.isEmpty()) {
+                item { Text("This exam has no tests yet.", style = MaterialTheme.typography.bodySmall) }
+            }
+            items(state.tests, key = { it.id }) { test ->
+                AdminTestRow(
+                    test = test,
+                    selected = state.selectedTest?.id == test.id,
+                    onClick = { onSelectTest(test.id) },
+                    onEdit = { onEditTest(test) },
+                    onDeactivate = { onDeactivateTest(test) }
+                )
+            }
+
+            val selectedTest = state.selectedTest
+            if (selectedTest != null) {
+                item {
+                    AdminSectionHeader(
+                        title = "Questions in ${selectedTest.title} (${state.questions.size})",
+                        actionLabel = "Add question",
+                        onAction = onAddQuestion
+                    )
+                }
+                if (state.questions.isEmpty()) {
+                    item { Text("No active questions in this test.", style = MaterialTheme.typography.bodySmall) }
+                }
+                items(state.questions, key = { it.id }) { question ->
+                    AdminQuestionRow(
+                        question = question,
+                        onEdit = { onEditQuestion(question) },
+                        onDeactivate = { onDeactivateQuestion(question) }
+                    )
+                }
             }
         }
     }
 }
 
-private sealed interface PendingDelete {
-    val label: String
+@Composable
+private fun AdminSectionHeader(title: String, actionLabel: String, onAction: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f)
+        )
+        TextButton(onClick = onAction) {
+            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+            Text(actionLabel, modifier = Modifier.padding(start = 2.dp))
+        }
+    }
+}
 
-    data class Subject(val subject: FirebaseSubject) : PendingDelete {
-        override val label: String get() = subject.name
+@Composable
+private fun AdminExamRow(
+    exam: Exam,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onEdit: () -> Unit,
+    onDeactivate: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer
+        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = exam.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = "${exam.category.name.lowercase()} • ${exam.groupName} • ${exam.id}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (!exam.isActive) Badge("Inactive")
+            IconButton(onClick = onEdit) {
+                Icon(Icons.Default.Edit, contentDescription = "Edit exam")
+            }
+            IconButton(onClick = onDeactivate) {
+                Icon(Icons.Default.Block, contentDescription = "Deactivate exam")
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdminTestRow(
+    test: Test,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onEdit: () -> Unit,
+    onDeactivate: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer
+        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = test.title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TypeBadge(test.type)
+                    Text(
+                        text = " • ${test.questionCount} Q • ${if (test.timed) "${test.durationMinutes} min" else "untimed"}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (!test.isActive) Badge("Inactive")
+            IconButton(onClick = onEdit) {
+                Icon(Icons.Default.Edit, contentDescription = "Edit test")
+            }
+            IconButton(onClick = onDeactivate) {
+                Icon(Icons.Default.Block, contentDescription = "Deactivate test")
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdminQuestionRow(
+    question: Question,
+    onEdit: () -> Unit,
+    onDeactivate: () -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = question.text,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "Answer: ${question.options.getOrElse(question.correctIndex) { "?" }} • ${question.topic}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconButton(onClick = onEdit) {
+                Icon(Icons.Default.Edit, contentDescription = "Edit question")
+            }
+            IconButton(onClick = onDeactivate) {
+                Icon(Icons.Default.Delete, contentDescription = "Remove question")
+            }
+        }
+    }
+}
+
+@Composable
+private fun Badge(text: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        shape = MaterialTheme.shapes.small
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+        )
+    }
+}
+
+/**
+ * The pending queue. Each card carries the question text and the marked answer as they were
+ * when the report was filed, so an admin can judge the flag without opening the catalogue,
+ * and without the entry having moved underneath them.
+ */
+@Composable
+private fun ReportsTab(
+    reports: List<QuestionReport>,
+    loading: Boolean,
+    onResolve: (String) -> Unit,
+    onDismiss: (String) -> Unit
+) {
+    if (loading && reports.isEmpty()) {
+        LoadingBox(Modifier.fillMaxSize())
+        return
+    }
+    if (reports.isEmpty()) {
+        EmptyState(
+            icon = Icons.Outlined.Flag,
+            title = stringResource(R.string.admin_reports_title),
+            message = stringResource(R.string.admin_reports_empty),
+            modifier = Modifier.fillMaxSize()
+        )
+        return
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        items(reports, key = { it.id }) { report ->
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = reportReasonLabel(report.reason),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = formatDate(report.createdAtMs),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(
+                        text = report.questionText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                    if (report.markedAnswer.isNotBlank()) {
+                        Text(
+                            text = stringResource(
+                                R.string.admin_report_answer_label
+                            ) + ": " + report.markedAnswer,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
+                    }
+                    Text(
+                        text = report.comment.ifBlank {
+                            stringResource(R.string.admin_report_no_comment)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = { onResolve(report.id) },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(stringResource(R.string.admin_report_resolve))
+                        }
+                        OutlinedButton(
+                            onClick = { onDismiss(report.id) },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(stringResource(R.string.admin_report_dismiss))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImportTab(
+    state: AdminUiState,
+    onImport: (String) -> Unit,
+    onPublishStarter: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var importText by remember { mutableStateOf("") }
+    var importName by remember { mutableStateOf("") }
+
+    val picker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val text = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                }.getOrNull()
+            }
+            if (text != null) {
+                importText = text
+                importName = uri.lastPathSegment?.substringAfterLast('/') ?: "content.json"
+            }
+        }
     }
 
-    data class Quiz(val quiz: FirebaseQuiz) : PendingDelete {
-        override val label: String get() = quiz.title
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp)
+    ) {
+        Text("Bulk import", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(
+            "Choose a JSON pack with exams, tests and questions. The same ids update existing " +
+                "content, so importing twice never duplicates anything.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+        OutlinedButton(
+            onClick = { picker.launch(arrayOf("application/json", "text/plain")) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp),
+            enabled = !state.busy
+        ) {
+            Icon(Icons.Default.UploadFile, contentDescription = null)
+            Text(
+                text = if (importName.isBlank()) "Choose JSON file" else importName,
+                modifier = Modifier.padding(start = 8.dp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (importText.isNotBlank()) {
+            Text(
+                text = "${importText.length} characters loaded",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+        }
+        Button(
+            onClick = { onImport(importText) },
+            enabled = importText.isNotBlank() && !state.busy,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+        ) {
+            if (state.busy) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+            } else {
+                Text("Import into Firestore")
+            }
+        }
+
+        if (state.importErrors.isNotEmpty()) {
+            Surface(
+                color = MaterialTheme.colorScheme.errorContainer,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp)
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = "Problems found",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    state.importErrors.take(20).forEach { error ->
+                        Text(
+                            text = "• $error",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(28.dp))
+        Text("Starter content", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(
+            "Publish the bundled 155-question sample bank to Firestore so every device can sync it. " +
+                "Run this once; importing the same pack again is safe.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+        OutlinedButton(
+            onClick = onPublishStarter,
+            enabled = !state.busy,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+        ) {
+            Icon(Icons.Default.Check, contentDescription = null)
+            Text("Publish starter content", modifier = Modifier.padding(start = 8.dp))
+        }
+    }
+}
+
+@Composable
+private fun ExamFormDialog(
+    existing: Exam?,
+    suggestedSortOrder: Int,
+    onSave: (Exam) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val id = remember { existing?.id ?: "exam-${UUID.randomUUID().toString().take(8)}" }
+    var name by remember { mutableStateOf(existing?.name.orEmpty()) }
+    var shortName by remember { mutableStateOf(existing?.shortName.orEmpty()) }
+    var groupName by remember { mutableStateOf(existing?.groupName.orEmpty()) }
+    var description by remember { mutableStateOf(existing?.description.orEmpty()) }
+    var category by remember { mutableStateOf(existing?.category ?: ExamCategory.COMPETITIVE) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (existing == null) "Add exam" else "Edit exam") },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Exam name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = shortName,
+                    onValueChange = { shortName = it },
+                    label = { Text("Short name") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                )
+                OutlinedTextField(
+                    value = groupName,
+                    onValueChange = { groupName = it },
+                    label = { Text("Group (e.g. CBSE, UPSC)") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                )
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    label = { Text("Description") },
+                    minLines = 2,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                )
+                Row(
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = category == ExamCategory.SCHOOL,
+                        onClick = { category = ExamCategory.SCHOOL },
+                        label = { Text("School") }
+                    )
+                    FilterChip(
+                        selected = category == ExamCategory.COMPETITIVE,
+                        onClick = { category = ExamCategory.COMPETITIVE },
+                        label = { Text("Competitive") }
+                    )
+                    FilterChip(
+                        selected = category == ExamCategory.CURRENT_AFFAIRS,
+                        onClick = { category = ExamCategory.CURRENT_AFFAIRS },
+                        label = { Text(stringResource(R.string.exams_filter_current_affairs)) }
+                    )
+                }
+                Text(
+                    text = "ID: $id",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onSave(
+                        (existing ?: Exam(
+                            id = id,
+                            name = "",
+                            shortName = "",
+                            description = "",
+                            category = category,
+                            groupName = "",
+                            sortOrder = suggestedSortOrder
+                        )).copy(
+                            name = name.trim(),
+                            shortName = shortName.trim().ifBlank { name.trim().take(18) },
+                            groupName = groupName.trim(),
+                            description = description.trim(),
+                            category = category
+                        )
+                    )
+                },
+                enabled = name.isNotBlank()
+            ) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        }
+    )
+}
+
+@Composable
+private fun TestFormDialog(
+    examId: String,
+    existing: Test?,
+    suggestedSortOrder: Int,
+    onSave: (Test) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val id = remember { existing?.id ?: "test-${UUID.randomUUID().toString().take(8)}" }
+    var title by remember { mutableStateOf(existing?.title.orEmpty()) }
+    var description by remember { mutableStateOf(existing?.description.orEmpty()) }
+    var type by remember { mutableStateOf(existing?.type ?: TestType.SECTIONAL) }
+    var duration by remember { mutableStateOf((existing?.durationMinutes ?: 0).toString()) }
+    var negative by remember { mutableStateOf((existing?.negativeMarkingPercent ?: 0).toString()) }
+    var sectionName by remember {
+        mutableStateOf(existing?.sections?.firstOrNull()?.name.orEmpty())
     }
 
-    data class Question(val question: FirebaseQuestion) : PendingDelete {
-        override val label: String get() = question.question.take(80)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (existing == null) "Add test" else "Edit test") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 520.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Test title") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    label = { Text("Description") },
+                    minLines = 2,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                )
+                Text("Type", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 10.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(TestType.entries.toList()) { entry ->
+                        FilterChip(
+                            selected = type == entry,
+                            onClick = { type = entry },
+                            label = { Text(entry.label) }
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = duration,
+                        onValueChange = { duration = it.filter { char -> char.isDigit() }.take(3) },
+                        label = { Text("Minutes (0 = untimed)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = negative,
+                        onValueChange = { negative = it.filter { char -> char.isDigit() }.take(3) },
+                        label = { Text("Negative %") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                OutlinedTextField(
+                    value = sectionName,
+                    onValueChange = { sectionName = it },
+                    label = { Text("Section name") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                )
+                Text(
+                    text = "ID: $id",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val resolvedDuration = duration.toIntOrNull()?.coerceIn(0, 600) ?: 0
+                    val resolvedNegative = negative.toIntOrNull()?.coerceIn(0, 100) ?: 0
+                    val sections = existing?.sections?.takeIf { it.isNotEmpty() }
+                        ?: listOf(TestSection("$id-s1", sectionName.trim().ifBlank { "General" }))
+                    onSave(
+                        Test(
+                            id = id,
+                            examId = examId,
+                            title = title.trim(),
+                            description = description.trim(),
+                            type = type,
+                            durationMinutes = resolvedDuration,
+                            negativeMarkingPercent = resolvedNegative,
+                            sections = sections,
+                            questionCount = existing?.questionCount ?: 0,
+                            maxMarks = existing?.maxMarks ?: 0,
+                            difficulty = existing?.difficulty ?: "MEDIUM",
+                            isPublished = true,
+                            isActive = existing?.isActive ?: true,
+                            sortOrder = existing?.sortOrder ?: suggestedSortOrder
+                        )
+                    )
+                },
+                enabled = title.isNotBlank()
+            ) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        }
+    )
+}
+
+@Composable
+private fun refSourceLabel(type: ReferenceSource): String = stringResource(
+    when (type) {
+        ReferenceSource.NCERT -> R.string.ref_source_ncert
+        ReferenceSource.PREVIOUS_YEAR -> R.string.ref_source_previous_year
+        ReferenceSource.BOOK -> R.string.ref_source_book
+        ReferenceSource.WEB -> R.string.ref_source_web
+        ReferenceSource.AUTHORED -> R.string.ref_source_authored
     }
+)
+
+@Composable
+private fun QuestionFormDialog(
+    test: Test,
+    existing: Question?,
+    onSave: (Question) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val id = remember { existing?.id ?: "q-${UUID.randomUUID().toString().take(8)}" }
+    var text by remember { mutableStateOf(existing?.text.orEmpty()) }
+    var explanation by remember { mutableStateOf(existing?.explanation.orEmpty()) }
+    var topic by remember { mutableStateOf(existing?.topic.orEmpty()) }
+    var refType by remember { mutableStateOf(existing?.reference?.sourceType ?: ReferenceSource.AUTHORED) }
+    var refSource by remember { mutableStateOf(existing?.reference?.source.orEmpty()) }
+    var refDetail by remember { mutableStateOf(existing?.reference?.detail.orEmpty()) }
+    var refLocator by remember { mutableStateOf(existing?.reference?.locator.orEmpty()) }
+    var refYear by remember {
+        mutableStateOf((existing?.reference?.year ?: 0).takeIf { it > 0 }?.toString().orEmpty())
+    }
+    var refUrl by remember { mutableStateOf(existing?.reference?.url.orEmpty()) }
+    var refDate by remember { mutableStateOf(existing?.reference?.date.orEmpty()) }
+    var points by remember { mutableStateOf((existing?.points ?: 1).toString()) }
+    var correctIndex by remember { mutableIntStateOf(existing?.correctIndex ?: 0) }
+    val options = remember {
+        mutableStateListOf<String>().apply {
+            addAll(existing?.options ?: listOf("", "", "", ""))
+        }
+    }
+    val section = test.sections.firstOrNull() ?: TestSection("${test.id}-s1", "General")
+    val canSave = text.isNotBlank() &&
+        options.size >= 2 &&
+        options.all { it.isNotBlank() } &&
+        options.map { it.trim().lowercase() }.distinct().size == options.size &&
+        correctIndex in options.indices &&
+        // A citation that names no book or paper is the kind of empty reference that
+        // looks authoritative in the player, so the form refuses to save one.
+        (refType == ReferenceSource.AUTHORED || refSource.isNotBlank())
+
+    fun buildReference(): QuestionReference? {
+        val untouched = refType == ReferenceSource.AUTHORED &&
+            refSource.isBlank() && refDetail.isBlank() && refLocator.isBlank() &&
+            refUrl.isBlank() && refDate.isBlank()
+        if (untouched) return null
+        return QuestionReference(
+            sourceType = refType,
+            source = refSource.trim(),
+            detail = refDetail.trim(),
+            locator = refLocator.trim(),
+            year = refYear.toIntOrNull() ?: 0,
+            url = refUrl.trim(),
+            date = refDate.trim()
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (existing == null) "Add question" else "Edit question") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 520.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text("Question") },
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = "Options — select the correct one",
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(top = 10.dp)
+                )
+                options.forEachIndexed { index, option ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = correctIndex == index,
+                            onClick = { correctIndex = index }
+                        )
+                        OutlinedTextField(
+                            value = option,
+                            onValueChange = { options[index] = it },
+                            label = { Text("Option ${index + 1}") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (options.size > 2) {
+                            IconButton(onClick = {
+                                options.removeAt(index)
+                                if (correctIndex >= options.size) correctIndex = options.lastIndex
+                            }) {
+                                Icon(Icons.Default.Delete, contentDescription = "Remove option")
+                            }
+                        }
+                    }
+                }
+                if (options.size < 6) {
+                    TextButton(
+                        onClick = { options.add("") },
+                        modifier = Modifier.padding(top = 2.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Text("Add option", modifier = Modifier.padding(start = 4.dp))
+                    }
+                }
+                OutlinedTextField(
+                    value = explanation,
+                    onValueChange = { explanation = it },
+                    label = { Text("Explanation") },
+                    minLines = 2,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                )
+                Row(
+                    modifier = Modifier.padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = topic,
+                        onValueChange = { topic = it },
+                        label = { Text("Topic") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = points,
+                        onValueChange = { points = it.filter { char -> char.isDigit() }.take(3) },
+                        label = { Text("Points") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(0.5f)
+                    )
+                }
+
+                Text(
+                    text = stringResource(R.string.admin_ref_source_type),
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ReferenceSource.entries.forEach { type ->
+                        FilterChip(
+                            selected = refType == type,
+                            onClick = { refType = type },
+                            label = { Text(refSourceLabel(type)) }
+                        )
+                    }
+                }
+                if (refType != ReferenceSource.AUTHORED) {
+                    OutlinedTextField(
+                        value = refSource,
+                        onValueChange = { refSource = it },
+                        label = { Text(stringResource(R.string.admin_ref_source)) },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp)
+                    )
+                    OutlinedTextField(
+                        value = refDetail,
+                        onValueChange = { refDetail = it },
+                        label = { Text(stringResource(R.string.admin_ref_detail)) },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp)
+                    )
+                    Row(
+                        modifier = Modifier.padding(top = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = refLocator,
+                            onValueChange = { refLocator = it },
+                            label = { Text(stringResource(R.string.admin_ref_locator)) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = refYear,
+                            onValueChange = { refYear = it.filter(Char::isDigit).take(4) },
+                            label = { Text(stringResource(R.string.admin_ref_year)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(0.5f)
+                        )
+                    }
+                    OutlinedTextField(
+                        value = refUrl,
+                        onValueChange = { refUrl = it },
+                        label = { Text(stringResource(R.string.admin_ref_url)) },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp)
+                    )
+                    OutlinedTextField(
+                        value = refDate,
+                        onValueChange = { refDate = it.take(10) },
+                        label = { Text(stringResource(R.string.admin_ref_date)) },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onSave(
+                        Question(
+                            id = id,
+                            testId = test.id,
+                            examId = test.examId,
+                            sectionId = section.id,
+                            sectionName = section.name,
+                            text = text.trim(),
+                            options = options.map { it.trim() },
+                            correctIndex = correctIndex,
+                            explanation = explanation.trim(),
+                            points = points.toIntOrNull()?.coerceIn(1, 100) ?: 1,
+                            topic = topic.trim(),
+                            difficulty = existing?.difficulty ?: "MEDIUM",
+                            orderIndex = existing?.orderIndex ?: -1,
+                            reference = buildReference(),
+                            isActive = true
+                        )
+                    )
+                },
+                enabled = canSave
+            ) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        }
+    )
 }

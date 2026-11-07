@@ -2,45 +2,33 @@ package com.example.prayasnow.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.prayasnow.data.UserQuizStats
-import com.example.prayasnow.repository.QuizRepository
-import com.example.prayasnow.repository.UserProgressRepository
-import com.google.firebase.auth.FirebaseAuth
+import com.example.prayasnow.data.UserStats
+import com.example.prayasnow.repository.AttemptRepository
+import com.example.prayasnow.repository.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-
-data class ProfileUiState(
-    val isLoading: Boolean = true,
-    val stats: UserQuizStats = UserQuizStats(),
-    val error: String? = null
-)
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
-    private val progressRepository: UserProgressRepository,
-    private val quizRepository: QuizRepository,
-    private val auth: FirebaseAuth
+    authRepository: AuthRepository,
+    attemptRepository: AttemptRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(ProfileUiState())
-    val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
+    private val uid = authRepository.currentUserId
 
-    fun load() {
-        val uid = auth.currentUser?.uid
-        if (uid == null) {
-            _uiState.update { it.copy(isLoading = false, error = "You are not signed in.") }
-            return
-        }
-        _uiState.update { ProfileUiState(isLoading = true) }
-        viewModelScope.launch {
-            val available = runCatching { quizRepository.countPublishedQuizzes() }.getOrDefault(0)
-            val stats = progressRepository.stats(uid, available)
-            _uiState.update { it.copy(isLoading = false, stats = stats) }
-        }
+    val stats: StateFlow<UserStats> = if (uid == null) {
+        MutableStateFlow(UserStats())
+    } else {
+        attemptRepository.stats(uid)
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                UserStats()
+            )
     }
 }

@@ -1,0 +1,12 @@
+{
+  "name": "prayasnow-rules-test",
+  "private": true,
+  "description": "Exercises firestore.rules against the Firestore emulator. Run with tools/rules-test/run.sh",
+  "scripts": {
+    "test": "node rules.test.js"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^3.0.4",
+    "firebase": "^10.12.0"
+  }
+}

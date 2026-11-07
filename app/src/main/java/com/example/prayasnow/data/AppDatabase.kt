@@ -1,63 +1,79 @@
 package com.example.prayasnow.data
 
 import android.content.Context
-import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import javax.inject.Singleton
 
-/**
- * Local mirror of the Firestore content the user needs offline, plus their in-flight
- * quiz progress and a queue of writes waiting to reach Firestore. Firestore stays the
- * source of truth; nothing here is authoritative.
- */
 @Database(
     entities = [
         User::class,
-        Quiz::class,
-        CachedSubject::class,
-        CachedQuiz::class,
-        CachedResume::class,
+        CachedExam::class,
+        CachedTest::class,
+        CachedQuestion::class,
+        CachedSession::class,
         CachedAttempt::class,
+        CachedBookmark::class,
         OutboxEntry::class
     ],
-    version = 3,
-    exportSchema = true,
-    autoMigrations = [AutoMigration(from = 2, to = 3)]
+    version = 6,
+    exportSchema = true
 )
-@TypeConverters(Converters::class)
 @Singleton
 abstract class AppDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
-    abstract fun quizDao(): QuizDao
-    abstract fun contentCacheDao(): ContentCacheDao
-    abstract fun userCacheDao(): UserCacheDao
+    abstract fun contentDao(): ContentDao
+    abstract fun userDataDao(): UserDataDao
     abstract fun outboxDao(): OutboxDao
 
     companion object {
-        private const val DB_NAME = "prayasnow_mirror"
-
-        /** v2 adds per-question points for points-based scoring. */
-        internal val MIGRATION_1_2 = object : Migration(1, 2) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE quizzes ADD COLUMN points INTEGER NOT NULL DEFAULT 1")
-            }
-        }
+        private const val DB_NAME = "prayasnow"
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
+        /**
+         * Version 5 adds the reference column to cached questions. This one is a real
+         * migration rather than another destructive reset: wiping the database on upgrade
+         * also wipes the outbox, and attempts queued offline that had not reached Firestore
+         * yet would be gone with nothing left to re-download them.
+         */
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "ALTER TABLE cached_questions ADD COLUMN referenceJson TEXT NOT NULL DEFAULT ''"
+                )
+            }
+        }
+
+        /** The public handle the leaderboard shows instead of a name or an email. */
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "ALTER TABLE users ADD COLUMN alias TEXT NOT NULL DEFAULT ''"
+                )
+            }
+        }
+
+        /**
+         * Version 4 replaces the old single-question quiz tables. There is no released
+         * build with user data, so a destructive upgrade is safe; the catalogue is
+         * re-seeded and the user's Firestore history is pulled back on next launch.
+         */
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     DB_NAME
-                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
+                )
+                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
+                    .fallbackToDestructiveMigration()
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }

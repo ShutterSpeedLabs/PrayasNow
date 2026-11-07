@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The PrayasNow mark on its brand tile, for use inside the app (login, navigation).
+
+     Same geometry as the launcher foreground, scaled up because a tile is not masked
+     into a circle, and always drawn as the ink tile rather than a bare glyph: the mint
+     mark alone has no contrast against the light theme's surface. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/brand_ink"
+        android:pathData="M24,0 H84 A24,24 0 0 1 108,24 V84 A24,24 0 0 1 84,108 H24 A24,24 0 0 1 0,84 V24 A24,24 0 0 1 24,0 Z" />
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="1.2"
+        android:scaleY="1.2">
+        <path
+            android:fillColor="@color/brand_mark"
+            android:fillType="evenOdd"
+            android:pathData="M32,30 H76 V62 H42 V78 H32 Z M42,40 H66 V48 H58 V52 H50 V56 H42 Z" />
+    </group>
+</vector>

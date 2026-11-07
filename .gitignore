@@ -13,3 +13,16 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Release signing material
+keystore.properties
+*.jks
+*.keystore
+
+# Node tooling
+node_modules/
+
+# Local IDE state and emulator/scratch logs
+.qoder/
+firestore-debug.log
+build-check.log

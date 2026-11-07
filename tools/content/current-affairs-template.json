@@ -1,0 +1,48 @@
+{
+  "exams": [
+    {
+      "id": "current-affairs",
+      "name": "Current Affairs",
+      "shortName": "Current Affairs",
+      "description": "Dated news-driven questions with the source for each answer.",
+      "category": "CURRENT_AFFAIRS",
+      "groupName": "Current affairs",
+      "iconName": "quiz",
+      "color": "#3D6473",
+      "tests": [
+        {
+          "id": "ca-2026-11",
+          "title": "November 2026",
+          "description": "One compilation for the month.",
+          "type": "PRACTICE",
+          "durationMinutes": 0,
+          "negativeMarkingPercent": 0,
+          "sectionName": "November 2026",
+          "questions": [
+            {
+              "id": "ca-2026-11-001",
+              "text": "<the question stem, asked so the answer is one of the options>",
+              "options": ["<option A>", "<option B>", "<option C>", "<option D>"],
+              "correctIndex": 0,
+              "explanation": "<why option A is right, in one or two sentences>",
+              "topic": "<scheme | appointment | award | exercise | summit | report>",
+              "difficulty": "EASY",
+              "points": 1,
+              "reference": {
+                "sourceType": "WEB",
+                "source": "<Publisher, e.g. Press Information Bureau>",
+                "detail": "<document or page title>",
+                "locator": "<paragraph or page, optional>",
+                "url": "https://<where the fact is stated>",
+                "date": "<yyyy-MM-dd the event happened or was announced>"
+              },
+              "textHi": "<Hindi stem, optional>",
+              "optionsHi": ["<Hindi A>", "<Hindi B>", "<Hindi C>", "<Hindi D>"],
+              "explanationHi": "<Hindi explanation, optional>"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

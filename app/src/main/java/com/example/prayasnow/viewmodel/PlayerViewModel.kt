@@ -1,0 +1,353 @@
+package com.example.prayasnow.viewmodel
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.prayasnow.data.Question
+import com.example.prayasnow.data.QuestionReport
+import com.example.prayasnow.data.QuestionResponse
+import com.example.prayasnow.data.ReportReason
+import com.example.prayasnow.data.Test
+import com.example.prayasnow.data.TestMode
+import com.example.prayasnow.data.TestSession
+import com.example.prayasnow.data.createAttempt
+import com.example.prayasnow.repository.AttemptRepository
+import com.example.prayasnow.repository.AuthRepository
+import com.example.prayasnow.repository.ContentRepository
+import com.example.prayasnow.repository.ReportRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+data class PlayerUiState(
+    val loading: Boolean = true,
+    val error: String? = null,
+    val testTitle: String = "",
+    val examName: String = "",
+    val mode: TestMode = TestMode.EXAM,
+    val questions: List<Question> = emptyList(),
+    val responses: Map<String, QuestionResponse> = emptyMap(),
+    val currentIndex: Int = 0,
+    val remainingSeconds: Int = 0,
+    val timed: Boolean = false,
+    val submitting: Boolean = false,
+    val submittedAttemptId: String? = null,
+    val submitError: String? = null,
+    val reportSent: Boolean = false,
+    val reportFailed: Boolean = false,
+    val practiceFeedback: Boolean = false
+) {
+    val currentQuestion: Question? get() = questions.getOrNull(currentIndex)
+    val total: Int get() = questions.size
+    val answeredCount: Int get() = responses.values.count { it.answered }
+    val markedCount: Int get() = responses.values.count { it.markedForReview }
+    val visitedCount: Int get() = responses.values.count { it.visited }
+}
+
+@HiltViewModel
+class PlayerViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    private val authRepository: AuthRepository,
+    private val contentRepository: ContentRepository,
+    private val attemptRepository: AttemptRepository,
+    private val reportRepository: ReportRepository
+) : ViewModel() {
+
+    private val testId: String = savedStateHandle["testId"] ?: ""
+    private val requestedMode: TestMode = TestMode.from(savedStateHandle.get<String>("mode"))
+    private val restart: Boolean = savedStateHandle.get<String>("restart")?.toBoolean() == true
+    private val uid = authRepository.currentUserId
+
+    private val _uiState = MutableStateFlow(PlayerUiState())
+    val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
+
+    private var test: Test? = null
+    private var session: TestSession? = null
+    private var ticker: Job? = null
+    private var autoSubmitStarted = false
+    private var lastTickPersistAt = 0L
+
+    init {
+        load()
+    }
+
+    private fun load() {
+        viewModelScope.launch {
+            val loadedTest = contentRepository.test(testId)
+            val user = uid
+            if (loadedTest == null || user == null) {
+                _uiState.update {
+                    it.copy(loading = false, error = "This test is no longer available.")
+                }
+                return@launch
+            }
+            val questions = contentRepository.questions(testId)
+                .filter { it.isActive && it.isTakeable }
+                .sortedBy { it.orderIndex }
+            if (questions.isEmpty()) {
+                _uiState.update {
+                    it.copy(loading = false, error = "This test has no questions yet.")
+                }
+                return@launch
+            }
+
+            val exam = contentRepository.exam(loadedTest.examId)
+            if (restart) attemptRepository.resetSession(user, testId)
+            val stored = if (restart) null else attemptRepository.session(user, testId)
+            val mode = stored?.mode ?: requestedMode
+            val now = System.currentTimeMillis()
+            val remaining = if (loadedTest.timed && mode == TestMode.EXAM) {
+                val elapsedSeconds = stored?.let { ((now - it.updatedAtMs) / 1000).toInt() } ?: 0
+                val base = stored?.remainingSeconds ?: (loadedTest.durationMinutes * 60)
+                (base - elapsedSeconds).coerceAtLeast(0)
+            } else {
+                0
+            }
+            val index = (stored?.currentIndex ?: 0).coerceIn(0, questions.lastIndex)
+            val base = stored ?: TestSession(
+                testId = testId,
+                examId = loadedTest.examId,
+                mode = mode,
+                startedAtMs = now,
+                updatedAtMs = now,
+                remainingSeconds = if (loadedTest.timed && mode == TestMode.EXAM) {
+                    loadedTest.durationMinutes * 60
+                } else {
+                    0
+                }
+            )
+            val resumed = base.copy(
+                testId = testId,
+                examId = loadedTest.examId,
+                mode = mode,
+                currentIndex = index,
+                remainingSeconds = remaining,
+                updatedAtMs = now,
+                responses = base.responses
+            )
+            session = resumed
+            test = loadedTest
+
+            _uiState.value = PlayerUiState(
+                loading = false,
+                testTitle = loadedTest.title,
+                examName = exam?.name.orEmpty(),
+                mode = mode,
+                questions = questions,
+                responses = resumed.responses,
+                currentIndex = index,
+                remainingSeconds = remaining,
+                timed = loadedTest.timed && mode == TestMode.EXAM,
+                practiceFeedback = mode == TestMode.PRACTICE &&
+                    resumed.responses[questions[index].id]?.answered == true
+            )
+            markVisited(index)
+
+            if (loadedTest.timed && mode == TestMode.EXAM) {
+                if (remaining <= 0) {
+                    submit()
+                    return@launch
+                }
+                startTicker()
+            }
+            persist()
+        }
+    }
+
+    fun selectAnswer(optionIndex: Int) {
+        val state = _uiState.value
+        if (state.submitting) return
+        val question = state.currentQuestion ?: return
+        if (optionIndex !in question.options.indices) return
+        val existing = state.responses[question.id] ?: QuestionResponse(question.id)
+        val response = existing.copy(selectedIndex = optionIndex, visited = true)
+        _uiState.update {
+            it.copy(
+                responses = it.responses + (question.id to response),
+                practiceFeedback = it.mode == TestMode.PRACTICE
+            )
+        }
+        persist()
+    }
+
+    fun clearAnswer() {
+        val state = _uiState.value
+        val question = state.currentQuestion ?: return
+        val existing = state.responses[question.id] ?: return
+        _uiState.update {
+            it.copy(
+                responses = it.responses + (question.id to existing.copy(selectedIndex = -1)),
+                practiceFeedback = false
+            )
+        }
+        persist()
+    }
+
+    fun toggleMarkForReview() {
+        val state = _uiState.value
+        val question = state.currentQuestion ?: return
+        val existing = state.responses[question.id] ?: QuestionResponse(question.id)
+        _uiState.update {
+            it.copy(
+                responses = it.responses +
+                    (question.id to existing.copy(markedForReview = !existing.markedForReview))
+            )
+        }
+        persist()
+    }
+
+    fun goTo(index: Int) {
+        val state = _uiState.value
+        if (index !in state.questions.indices) return
+        _uiState.update { current ->
+            current.copy(
+                currentIndex = index,
+                practiceFeedback = current.mode == TestMode.PRACTICE &&
+                    current.responses[current.questions[index].id]?.answered == true
+            )
+        }
+        markVisited(index)
+        persist()
+    }
+
+    fun next() = goTo(_uiState.value.currentIndex + 1)
+
+    fun previous() = goTo(_uiState.value.currentIndex - 1)
+
+    private fun markVisited(index: Int) {
+        val state = _uiState.value
+        val question = state.questions.getOrNull(index) ?: return
+        val existing = state.responses[question.id] ?: QuestionResponse(question.id)
+        if (existing.visited) return
+        _uiState.update {
+            it.copy(responses = it.responses + (question.id to existing.copy(visited = true)))
+        }
+    }
+
+    fun submit() {
+        val state = _uiState.value
+        val currentTest = test ?: return
+        val user = uid ?: return
+        if (state.submitting || state.submittedAttemptId != null) return
+        _uiState.update { it.copy(submitting = true, submitError = null) }
+        val now = System.currentTimeMillis()
+        val attempt = createAttempt(
+            test = currentTest,
+            examName = state.examName,
+            questions = state.questions,
+            responses = state.responses,
+            mode = state.mode,
+            startedAtMs = session?.startedAtMs ?: now,
+            submittedAtMs = now
+        )
+        viewModelScope.launch {
+            attemptRepository.submit(user, attempt)
+                .onSuccess {
+                    ticker?.cancel()
+                    _uiState.update {
+                        it.copy(submitting = false, submittedAttemptId = attempt.attemptId)
+                    }
+                }
+                .onFailure { failure ->
+                    _uiState.update {
+                        it.copy(
+                            submitting = false,
+                            submitError = failure.message ?: "Could not submit the test. Try again."
+                        )
+                    }
+                }
+        }
+    }
+
+    fun dismissSubmitError() = _uiState.update { it.copy(submitError = null) }
+
+    /**
+     * Files a flag on the question currently on screen. The question text and the marked
+     * answer are copied into the report so an admin sees what the reporter saw, even after
+     * the catalogue entry has been edited or retired.
+     */
+    fun reportQuestion(reason: ReportReason, comment: String) {
+        val question = _uiState.value.currentQuestion ?: return
+        val user = uid ?: return
+        _uiState.update { it.copy(reportSent = false, reportFailed = false) }
+        viewModelScope.launch {
+            val outcome = reportRepository.submit(
+                QuestionReport(
+                    questionId = question.id,
+                    testId = testId,
+                    examId = question.examId,
+                    uid = user,
+                    reason = reason,
+                    comment = comment.trim(),
+                    questionText = question.text,
+                    markedAnswer = question.options.getOrElse(question.correctIndex) { "" }
+                )
+            )
+            _uiState.update {
+                it.copy(reportSent = outcome.isSuccess, reportFailed = outcome.isFailure)
+            }
+        }
+    }
+
+    fun dismissReportStatus() =
+        _uiState.update { it.copy(reportSent = false, reportFailed = false) }
+
+    private fun startTicker() {
+        ticker?.cancel()
+        ticker = viewModelScope.launch {
+            while (isActive) {
+                delay(1_000)
+                val state = _uiState.value
+                if (state.mode != TestMode.EXAM || !state.timed) continue
+                val next = (state.remainingSeconds - 1).coerceAtLeast(0)
+                _uiState.update { it.copy(remainingSeconds = next) }
+                syncSession(state.copy(remainingSeconds = next))
+                val now = System.currentTimeMillis()
+                if (now - lastTickPersistAt > PERSIST_EVERY_MS) persist()
+                if (next == 0 && !autoSubmitStarted) {
+                    autoSubmitStarted = true
+                    submit()
+                    break
+                }
+            }
+        }
+    }
+
+    private fun syncSession(state: PlayerUiState) {
+        val base = session ?: return
+        session = base.copy(
+            responses = state.responses,
+            currentIndex = state.currentIndex,
+            remainingSeconds = state.remainingSeconds,
+            updatedAtMs = System.currentTimeMillis()
+        )
+    }
+
+    private fun persist() {
+        val user = uid ?: return
+        viewModelScope.launch {
+            val state = _uiState.value
+            val base = session ?: return@launch
+            val updated = base.copy(
+                responses = state.responses,
+                currentIndex = state.currentIndex,
+                remainingSeconds = state.remainingSeconds,
+                updatedAtMs = System.currentTimeMillis()
+            )
+            session = updated
+            lastTickPersistAt = System.currentTimeMillis()
+            attemptRepository.saveSession(user, updated)
+        }
+    }
+
+    private companion object {
+        const val PERSIST_EVERY_MS = 15_000L
+    }
+}

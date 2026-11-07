@@ -11,12 +11,15 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.example.prayasnow.data.AppDatabase
+import com.example.prayasnow.data.Attempt
+import com.example.prayasnow.data.Bookmark
 import com.example.prayasnow.data.OfflineJson
 import com.example.prayasnow.data.OutboxEntry
 import com.example.prayasnow.data.OutboxKind
-import com.example.prayasnow.data.QuizAttempt
-import com.example.prayasnow.data.QuizResume
-import com.example.prayasnow.data.toStorage
+import com.example.prayasnow.data.TestSession
+import com.example.prayasnow.data.toWire
+import com.example.prayasnow.repository.remoteCall
+import com.example.prayasnow.repository.RemoteTimeoutException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -34,16 +37,9 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
 /**
- * The write half of the offline mirror.
- *
- * Every change is written to Room first and appended to the `outbox` table. This class
- * drains that queue into Firestore, which is what makes answers and finished attempts
- * survive a dead connection instead of being silently dropped by an `await()` that could
- * never complete.
- *
- * Progress entries are keyed per quiz, so only the latest snapshot is ever sent. Attempts
- * are keyed per attempt id; Firestore rules allow create only, so an attempt that already
- * exists is treated as delivered.
+ * The write half of the offline mirror. Queued entries are drained into Firestore in
+ * timestamp order. Sessions are keyed per test so only the latest snapshot is sent;
+ * attempts are create-only in the rules, so a retry after a timeout is treated as done.
  */
 @Singleton
 class OutboxSync @Inject constructor(
@@ -52,27 +48,47 @@ class OutboxSync @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val auth: FirebaseAuth
 ) {
-    suspend fun enqueueProgress(uid: String, resume: QuizResume) = put(
+    suspend fun enqueueSession(uid: String, session: TestSession) = put(
         uid = uid,
-        kind = OutboxKind.PROGRESS,
-        docId = resume.quizId,
-        payload = OfflineJson.encodeResume(resume)
+        kind = OutboxKind.SESSION,
+        docId = session.testId,
+        payload = OfflineJson.encodeSession(session)
     )
 
-    suspend fun enqueueAttempt(uid: String, attempt: QuizAttempt) = put(
+    suspend fun enqueueSessionReset(uid: String, testId: String) {
+        database.outboxDao().put(
+            OutboxEntry(
+                id = "${OutboxKind.SESSION_RESET.name}|$uid|$testId",
+                uid = uid,
+                kind = OutboxKind.SESSION_RESET.name,
+                docId = testId,
+                payloadJson = "",
+                createdAtMs = nextTimestamp(uid)
+            )
+        )
+    }
+
+    suspend fun enqueueAttempt(uid: String, attempt: Attempt) = put(
         uid = uid,
         kind = OutboxKind.ATTEMPT,
         docId = attempt.attemptId,
         payload = OfflineJson.encodeAttempt(attempt)
     )
 
-    suspend fun enqueueReset(uid: String, quizId: String) {
+    suspend fun enqueueBookmarkAdd(uid: String, bookmark: Bookmark) = put(
+        uid = uid,
+        kind = OutboxKind.BOOKMARK_ADD,
+        docId = bookmark.questionId,
+        payload = OfflineJson.encodeBookmark(bookmark)
+    )
+
+    suspend fun enqueueBookmarkRemove(uid: String, questionId: String) {
         database.outboxDao().put(
             OutboxEntry(
-                id = "${OutboxKind.RESET.name}|$uid|$quizId",
+                id = "${OutboxKind.BOOKMARK_REMOVE.name}|$uid|$questionId",
                 uid = uid,
-                kind = OutboxKind.RESET.name,
-                docId = quizId,
+                kind = OutboxKind.BOOKMARK_REMOVE.name,
+                docId = questionId,
                 payloadJson = "",
                 createdAtMs = nextTimestamp(uid)
             )
@@ -103,17 +119,15 @@ class OutboxSync @Inject constructor(
             val batch = dao.pending(uid, BATCH_SIZE)
             if (batch.isEmpty()) return@withContext true
 
-            var allSucceeded = true
             for (entry in batch) {
                 val failure = runCatching { apply(entry) }.exceptionOrNull()
                 if (failure == null) {
                     dao.delete(entry.id)
                     continue
                 }
-                allSucceeded = false
                 if (isPermanent(failure)) {
-                    // A rejected payload will be rejected forever; retrying it only
-                    // hides the real problem. The local mirror keeps the user's data.
+                    // A rejected payload will be rejected forever; retrying only hides
+                    // the real problem. The local mirror keeps the user's data.
                     Log.w(TAG, "Dropping ${entry.kind} entry ${entry.id}: rejected", failure)
                     dao.delete(entry.id)
                     continue
@@ -123,30 +137,53 @@ class OutboxSync @Inject constructor(
                 if (attempts >= MAX_ATTEMPTS) {
                     Log.w(TAG, "Dropping ${entry.kind} entry ${entry.id} after $attempts attempts", failure)
                     dao.delete(entry.id)
+                    continue
                 }
+                // Entries are ordered, so a newer write must not overtake an older one
+                // that is only waiting for a retry. Stop until the oldest entry resolves.
+                return@withContext false
             }
-            if (!allSucceeded) return@withContext false
         }
         dao.pendingCount(uid) == 0
     }
 
     private suspend fun apply(entry: OutboxEntry) {
         when (OutboxKind.valueOf(entry.kind)) {
-            OutboxKind.PROGRESS -> {
-                val resume = OfflineJson.decodeResume(entry.payloadJson)
-                progress(entry.uid)
-                    .document(resume.quizId)
-                    .set(resume.toStorage(), SetOptions.merge())
-                    .await()
+            OutboxKind.SESSION -> {
+                val session = OfflineJson.decodeSession(entry.payloadJson)
+                remoteCall {
+                    sessions(entry.uid)
+                        .document(session.testId)
+                        .set(session.toWire(), SetOptions.merge())
+                        .await()
+                }
             }
 
-            OutboxKind.RESET -> progress(entry.uid).document(entry.docId).delete().await()
+            OutboxKind.SESSION_RESET -> remoteCall {
+                sessions(entry.uid).document(entry.docId).delete().await()
+            }
 
             OutboxKind.ATTEMPT -> {
                 val attempt = OfflineJson.decodeAttempt(entry.payloadJson)
                 val ref = attempts(entry.uid).document(attempt.attemptId)
                 // Create-only rules: a retry after a timeout would otherwise be denied.
-                if (!ref.get().await().exists()) ref.set(attempt.toStorage()).await()
+                remoteCall {
+                    if (!ref.get().await().exists()) ref.set(attempt.toWire()).await()
+                }
+            }
+
+            OutboxKind.BOOKMARK_ADD -> {
+                val bookmark = OfflineJson.decodeBookmark(entry.payloadJson)
+                remoteCall {
+                    bookmarks(entry.uid)
+                        .document(bookmark.questionId)
+                        .set(bookmark.toWire(), SetOptions.merge())
+                        .await()
+                }
+            }
+
+            OutboxKind.BOOKMARK_REMOVE -> remoteCall {
+                bookmarks(entry.uid).document(entry.docId).delete().await()
             }
         }
     }
@@ -170,17 +207,21 @@ class OutboxSync @Inject constructor(
             latestCreatedAtMs = database.outboxDao().latestCreatedAt(uid)
         )
 
-    private fun progress(uid: String) =
-        firestore.collection("users").document(uid).collection("progress")
+    private fun sessions(uid: String) =
+        firestore.collection("users").document(uid).collection("sessions")
 
     private fun attempts(uid: String) =
         firestore.collection("users").document(uid).collection("attempts")
+
+    private fun bookmarks(uid: String) =
+        firestore.collection("users").document(uid).collection("bookmarks")
 
     /**
      * Connectivity and quota failures clear up on their own; a permission or payload
      * failure never will. Non-Firestore exceptions mean the stored payload is corrupt.
      */
     private fun isPermanent(failure: Throwable): Boolean {
+        if (failure is RemoteTimeoutException) return false
         val code = (failure as? FirebaseFirestoreException)?.code ?: return true
         return when (code) {
             FirebaseFirestoreException.Code.UNAVAILABLE,
@@ -197,11 +238,9 @@ class OutboxSync @Inject constructor(
 
     private companion object {
         const val TAG = "OutboxSync"
-        const val WORK_NAME = "quiz-outbox-sync"
+        const val WORK_NAME = "content-outbox-sync"
         const val BATCH_SIZE = 20
         const val MAX_BATCHES = 10
-
-        /** Failed attempts are retried with WorkManager's backoff, then dropped. */
         const val MAX_ATTEMPTS = 20
     }
 }
