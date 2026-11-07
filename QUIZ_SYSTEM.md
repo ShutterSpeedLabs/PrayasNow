@@ -58,6 +58,7 @@ Three levels, in that order: **exam → test → question**.
 | `difficulty` | string | `EASY`, `MEDIUM`, `HARD` |
 | `orderIndex` | number | Position inside the test |
 | `isActive` | boolean | Soft delete |
+| `imageUrl` | string | Optional http(s) image rendered above the options; empty for text-only questions. |
 | `textHi`, `optionsHi`, `explanationHi` | | Hindi copy |
 
 A student-facing read is always `isActive` (and, for tests, `isPublished`) filtered in
@@ -220,6 +221,5 @@ The instrumented flows save a screenshot per step to
 ## Limitations and next steps
 
 - Server-side grading (Cloud Functions or App Check + callable) if answers must be hidden.
-- Image and negative-marking question types; `imageUrl` is not rendered.
-- A two-device conflict policy for the same resumable session; the last mirror write wins.
 - Hindi copy is stored but not surfaced; the UI has no language switch yet.
+- A two-device conflict policy for the same resumable session; the last mirror write wins.

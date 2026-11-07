@@ -19,7 +19,7 @@ import javax.inject.Singleton
         CachedBookmark::class,
         OutboxEntry::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = true
 )
 @Singleton
@@ -58,6 +58,15 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Optional image shown above a question's options; empty for text-only questions. */
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "ALTER TABLE cached_questions ADD COLUMN imageUrl TEXT NOT NULL DEFAULT ''"
+                )
+            }
+        }
+
         /**
          * Version 4 replaces the old single-question quiz tables. There is no released
          * build with user data, so a destructive upgrade is safe; the catalogue is
@@ -70,7 +79,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DB_NAME
                 )
-                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

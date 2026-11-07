@@ -36,6 +36,7 @@ import com.example.prayasnow.data.Bookmark
 import com.example.prayasnow.ui.components.AppTopBar
 import com.example.prayasnow.ui.components.EmptyState
 import com.example.prayasnow.ui.components.LoadingBox
+import com.example.prayasnow.ui.components.QuestionImage
 import com.example.prayasnow.ui.components.QuestionReferenceLine
 import com.example.prayasnow.viewmodel.BookmarksViewModel
 
@@ -123,6 +124,10 @@ private fun BookmarkCard(bookmark: Bookmark, onRemove: () -> Unit) {
             Text(
                 text = bookmark.text,
                 style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 10.dp)
+            )
+            QuestionImage(
+                imageUrl = bookmark.imageUrl,
                 modifier = Modifier.padding(top = 10.dp)
             )
             bookmark.options.forEachIndexed { index, option ->

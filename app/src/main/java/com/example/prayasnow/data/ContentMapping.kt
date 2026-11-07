@@ -92,7 +92,8 @@ internal fun CachedQuestion.toModel() = Question(
     textHi = textHi,
     optionsHi = OfflineJson.decodeStrings(optionsHiJson),
     explanationHi = explanationHi,
-    reference = OfflineJson.decodeReference(referenceJson)
+    reference = OfflineJson.decodeReference(referenceJson),
+    imageUrl = imageUrl
 )
 
 internal fun Question.toCache() = CachedQuestion(
@@ -113,7 +114,8 @@ internal fun Question.toCache() = CachedQuestion(
     textHi = textHi,
     optionsHiJson = OfflineJson.encodeStrings(optionsHi),
     explanationHi = explanationHi,
-    referenceJson = reference?.let { OfflineJson.encodeReference(it) }.orEmpty()
+    referenceJson = reference?.let { OfflineJson.encodeReference(it) }.orEmpty(),
+    imageUrl = imageUrl
 )
 
 internal fun Exam.toWire(): Map<String, Any> = mapOf(
@@ -175,6 +177,7 @@ internal fun Question.toWire(): Map<String, Any> = mapOf(
     "optionsHi" to optionsHi,
     "explanationHi" to explanationHi,
     "reference" to (reference?.toWire() ?: emptyMap<String, Any>()),
+    "imageUrl" to imageUrl,
     "updatedAtMs" to System.currentTimeMillis()
 )
 
@@ -280,7 +283,8 @@ internal fun DocumentSnapshot.toQuestionOrNull(): Question? {
         textHi = getString("textHi").orEmpty(),
         optionsHi = (get("optionsHi") as? List<*>).orEmpty().map { it?.toString().orEmpty() },
         explanationHi = getString("explanationHi").orEmpty(),
-        reference = (get("reference") as? Map<*, *>).toReferenceOrNull()
+        reference = (get("reference") as? Map<*, *>).toReferenceOrNull(),
+        imageUrl = getString("imageUrl").orEmpty()
     )
 }
 

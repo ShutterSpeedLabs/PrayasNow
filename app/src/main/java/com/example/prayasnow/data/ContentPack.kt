@@ -93,7 +93,8 @@ private data class QuestionDto(
     val textHi: String? = null,
     val optionsHi: List<String?>? = null,
     val explanationHi: String? = null,
-    val reference: ReferenceDto? = null
+    val reference: ReferenceDto? = null,
+    val imageUrl: String? = null
 )
 
 private val gson = Gson()
@@ -284,6 +285,13 @@ fun parseContentPack(json: String): PackParseResult {
                         "and reference.date - an undated news fact cannot be checked by a reader."
                 }
 
+                val imageUrl = questionDto.imageUrl?.trim().orEmpty()
+                if (imageUrl.isNotEmpty() &&
+                    !imageUrl.startsWith("https://") && !imageUrl.startsWith("http://")
+                ) {
+                    errors += "$questionAt: imageUrl must start with http:// or https://."
+                }
+
                 testQuestions += Question(
                     id = questionId,
                     testId = testId,
@@ -301,7 +309,8 @@ fun parseContentPack(json: String): PackParseResult {
                     textHi = questionDto.textHi?.trim().orEmpty(),
                     optionsHi = questionDto.optionsHi.orEmpty().map { it?.trim().orEmpty() },
                     explanationHi = questionDto.explanationHi?.trim().orEmpty(),
-                    reference = reference
+                    reference = reference,
+                    imageUrl = imageUrl
                 )
             }
 

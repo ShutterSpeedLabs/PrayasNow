@@ -55,6 +55,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.prayasnow.R
 import androidx.compose.ui.text.font.FontWeight
@@ -67,6 +68,7 @@ import com.example.prayasnow.data.Test
 import com.example.prayasnow.data.TestType
 import com.example.prayasnow.ui.durationLabel
 import com.example.prayasnow.ui.negativeLabel
+import coil.compose.SubcomposeAsyncImage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -264,6 +266,47 @@ fun QuestionReferenceLine(reference: QuestionReference?, modifier: Modifier = Mo
             )
         }
     }
+}
+
+/**
+ * The optional image above a question's options. Renders nothing for a text-only question,
+ * and says so when the image cannot be fetched (offline, dead link) rather than leaving a
+ * silent gap the student reads as a broken question.
+ */
+@Composable
+fun QuestionImage(imageUrl: String?, modifier: Modifier = Modifier) {
+    val url = imageUrl?.trim().orEmpty()
+    if (url.isEmpty()) return
+    SubcomposeAsyncImage(
+        model = url,
+        contentDescription = stringResource(R.string.question_image_cd),
+        contentScale = ContentScale.Fit,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(max = 300.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
+        loading = {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(160.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(28.dp))
+            }
+        },
+        error = {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(120.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(R.string.question_image_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    )
 }
 
 @Composable

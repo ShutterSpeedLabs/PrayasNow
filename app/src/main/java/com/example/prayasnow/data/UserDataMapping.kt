@@ -85,7 +85,8 @@ internal fun AttemptQuestion.toWire(): Map<String, Any> = mapOf(
     "points" to points,
     "topic" to topic,
     "difficulty" to difficulty,
-    "reference" to (reference?.toWire() ?: emptyMap<String, Any>())
+    "reference" to (reference?.toWire() ?: emptyMap<String, Any>()),
+    "imageUrl" to imageUrl
 )
 
 internal fun SectionResult.toWire(): Map<String, Any> = mapOf(
@@ -139,7 +140,8 @@ internal fun DocumentSnapshot.toAttemptOrNull(): Attempt? {
             points = (map["points"] as? Number)?.toInt() ?: 1,
             topic = map["topic"] as? String ?: "General",
             difficulty = map["difficulty"] as? String ?: "MEDIUM",
-            reference = (map["reference"] as? Map<*, *>).toReferenceOrNull()
+            reference = (map["reference"] as? Map<*, *>).toReferenceOrNull(),
+            imageUrl = map["imageUrl"] as? String ?: ""
         )
     }
 
@@ -210,6 +212,7 @@ internal fun Bookmark.toWire(): Map<String, Any> = mapOf(
     "correctIndex" to correctIndex,
     "explanation" to explanation,
     "reference" to (reference?.toWire() ?: emptyMap<String, Any>()),
+    "imageUrl" to imageUrl,
     "createdAtMs" to createdAtMs
 )
 
@@ -232,6 +235,7 @@ internal fun DocumentSnapshot.toBookmarkOrNull(): Bookmark? {
         correctIndex = (get("correctIndex") as? Number)?.toInt() ?: -1,
         explanation = getString("explanation").orEmpty(),
         reference = (get("reference") as? Map<*, *>).toReferenceOrNull(),
+        imageUrl = getString("imageUrl").orEmpty(),
         createdAtMs = (get("createdAtMs") as? Number)?.toLong() ?: System.currentTimeMillis()
     )
 }

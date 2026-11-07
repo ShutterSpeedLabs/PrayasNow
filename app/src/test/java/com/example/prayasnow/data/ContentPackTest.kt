@@ -151,6 +151,37 @@ class ContentPackTest {
     }
 
     @Test
+    fun `an image url with a valid scheme is accepted`() {
+        val result = parseContentPack(
+            """
+            {"exams":[{"id":"e1","name":"Exam","tests":[{
+              "id":"t1","title":"Test","type":"PRACTICE","sectionName":"General",
+              "questions":[{"id":"q1","text":"Q?","options":["A","B"],"correctIndex":0,
+                "imageUrl":"https://example.com/diagram.png"}]}]}]}
+            """.trimIndent()
+        )
+
+        assertTrue(result.errors.joinToString(), result.isSuccess)
+        assertEquals("https://example.com/diagram.png", result.pack!!.questions.single().imageUrl)
+    }
+
+    @Test
+    fun `an image url with an invalid scheme is rejected`() {
+        val result = parseContentPack(
+            """
+            {"exams":[{"id":"e1","name":"Exam","tests":[{
+              "id":"t1","title":"Test","type":"PRACTICE","sectionName":"General",
+              "questions":[{"id":"q1","text":"Q?","options":["A","B"],"correctIndex":0,
+                "imageUrl":"ftp://files.example.com/diagram.png"}]}]}]}
+            """.trimIndent()
+        )
+
+        assertFalse(result.isSuccess)
+        assertNull(result.pack)
+        assertTrue(result.errors.any { it.contains("imageUrl") })
+    }
+
+    @Test
     fun `a non current affairs question may still have no reference`() {
         val result = parseContentPack(
             """

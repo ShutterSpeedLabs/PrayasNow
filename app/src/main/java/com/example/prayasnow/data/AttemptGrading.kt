@@ -118,7 +118,8 @@ fun Question.toAttemptQuestion(): AttemptQuestion = AttemptQuestion(
     points = points,
     topic = topic.ifBlank { "General" },
     difficulty = difficulty,
-    reference = reference
+    reference = reference,
+    imageUrl = imageUrl
 )
 
 /** Freezes the run into an immutable attempt, including the question snapshots. */

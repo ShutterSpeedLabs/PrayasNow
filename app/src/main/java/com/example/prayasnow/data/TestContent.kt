@@ -161,7 +161,9 @@ data class Question(
     val textHi: String = "",
     val optionsHi: List<String> = emptyList(),
     val explanationHi: String = "",
-    val reference: QuestionReference? = null
+    val reference: QuestionReference? = null,
+    /** Optional http(s) image shown above the options; empty for text-only questions. */
+    val imageUrl: String = ""
 ) {
     val isTakeable: Boolean get() = options.size >= 2 && correctIndex in options.indices
 }

@@ -175,6 +175,13 @@
     <string name="result_no_explanation">No explanation was written for this question.</string>
     <string name="result_retake">Retake test</string>
 
+    <!-- Question images -->
+    <string name="question_image_cd">Question image</string>
+    <string name="question_image_failed">Could not load the image</string>
+    <string name="question_image_url">Image URL</string>
+    <string name="question_image_url_hint">https://example.com/image.png</string>
+    <string name="question_image_url_invalid">The image URL must start with http:// or https://.</string>
+
     <!-- History -->
     <string name="history_title">History</string>
     <string name="history_empty_title">No tests yet</string>

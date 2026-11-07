@@ -68,7 +68,8 @@ data class AttemptQuestion(
     val points: Int,
     val topic: String,
     val difficulty: String,
-    val reference: QuestionReference? = null
+    val reference: QuestionReference? = null,
+    val imageUrl: String = ""
 )
 
 data class SectionResult(
@@ -153,6 +154,7 @@ data class Bookmark(
     val correctIndex: Int,
     val explanation: String,
     val reference: QuestionReference? = null,
+    val imageUrl: String = "",
     val createdAtMs: Long = System.currentTimeMillis()
 )
 

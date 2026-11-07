@@ -1078,6 +1078,7 @@ private fun QuestionFormDialog(
     }
     var refUrl by remember { mutableStateOf(existing?.reference?.url.orEmpty()) }
     var refDate by remember { mutableStateOf(existing?.reference?.date.orEmpty()) }
+    var imageUrl by remember { mutableStateOf(existing?.imageUrl.orEmpty()) }
     var points by remember { mutableStateOf((existing?.points ?: 1).toString()) }
     var correctIndex by remember { mutableIntStateOf(existing?.correctIndex ?: 0) }
     val options = remember {
@@ -1093,7 +1094,9 @@ private fun QuestionFormDialog(
         correctIndex in options.indices &&
         // A citation that names no book or paper is the kind of empty reference that
         // looks authoritative in the player, so the form refuses to save one.
-        (refType == ReferenceSource.AUTHORED || refSource.isNotBlank())
+        (refType == ReferenceSource.AUTHORED || refSource.isNotBlank()) &&
+        (imageUrl.trim().isEmpty() ||
+            imageUrl.trim().startsWith("http://") || imageUrl.trim().startsWith("https://"))
 
     fun buildReference(): QuestionReference? {
         val untouched = refType == ReferenceSource.AUTHORED &&
@@ -1178,6 +1181,26 @@ private fun QuestionFormDialog(
                         .fillMaxWidth()
                         .padding(top = 8.dp)
                 )
+                OutlinedTextField(
+                    value = imageUrl,
+                    onValueChange = { imageUrl = it },
+                    label = { Text(stringResource(R.string.question_image_url)) },
+                    placeholder = { Text(stringResource(R.string.question_image_url_hint)) },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                )
+                if (imageUrl.trim().isNotEmpty() &&
+                    !imageUrl.trim().startsWith("http://") && !imageUrl.trim().startsWith("https://")
+                ) {
+                    Text(
+                        text = stringResource(R.string.question_image_url_invalid),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
                 Row(
                     modifier = Modifier.padding(top = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1298,6 +1321,7 @@ private fun QuestionFormDialog(
                             difficulty = existing?.difficulty ?: "MEDIUM",
                             orderIndex = existing?.orderIndex ?: -1,
                             reference = buildReference(),
+                            imageUrl = imageUrl.trim(),
                             isActive = true
                         )
                     )

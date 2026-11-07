@@ -72,7 +72,8 @@ data class CachedQuestion(
     val textHi: String,
     val optionsHiJson: String,
     val explanationHi: String,
-    val referenceJson: String = ""
+    val referenceJson: String = "",
+    val imageUrl: String = ""
 )
 
 @Entity(tableName = "sessions", primaryKeys = ["uid", "testId"], indices = [Index("uid")])

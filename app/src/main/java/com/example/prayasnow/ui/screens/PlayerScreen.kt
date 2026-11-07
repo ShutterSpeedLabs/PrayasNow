@@ -73,6 +73,7 @@ import com.example.prayasnow.data.TestMode
 import com.example.prayasnow.ui.components.ConfirmDialog
 import com.example.prayasnow.ui.components.EmptyState
 import com.example.prayasnow.ui.components.LoadingBox
+import com.example.prayasnow.ui.components.QuestionImage
 import com.example.prayasnow.ui.components.QuestionReferenceLine
 import com.example.prayasnow.ui.components.ReportQuestionDialog
 import com.example.prayasnow.ui.formatClock
@@ -319,7 +320,11 @@ private fun QuestionContent(
                 text = question.text,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(top = 14.dp, bottom = 16.dp)
+                modifier = Modifier.padding(top = 14.dp, bottom = 12.dp)
+            )
+            QuestionImage(
+                imageUrl = question.imageUrl,
+                modifier = Modifier.padding(bottom = 16.dp)
             )
         }
 
