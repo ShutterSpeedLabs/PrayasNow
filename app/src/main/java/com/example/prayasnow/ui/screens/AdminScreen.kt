@@ -168,9 +168,9 @@ fun AdminScreen(
 
     state.exams.find { it.id == deactivateExamId }?.let { exam ->
         ConfirmDialog(
-            title = "Deactivate exam?",
-            message = "\"${exam.name}\" and its tests will be hidden from students. Nothing is deleted permanently.",
-            confirmLabel = "Deactivate",
+            title = stringResource(R.string.admin_deactivate_exam_title),
+            message = stringResource(R.string.admin_deactivate_exam_message, exam.name),
+            confirmLabel = stringResource(R.string.admin_deactivate),
             destructive = true,
             onConfirm = {
                 deactivateExamId = null
@@ -181,9 +181,9 @@ fun AdminScreen(
     }
     state.tests.find { it.id == deactivateTestId }?.let { test ->
         ConfirmDialog(
-            title = "Deactivate test?",
-            message = "\"${test.title}\" will be hidden. Existing attempts are kept.",
-            confirmLabel = "Deactivate",
+            title = stringResource(R.string.admin_deactivate_test_title),
+            message = stringResource(R.string.admin_deactivate_test_message, test.title),
+            confirmLabel = stringResource(R.string.admin_deactivate),
             destructive = true,
             onConfirm = {
                 deactivateTestId = null
@@ -194,9 +194,9 @@ fun AdminScreen(
     }
     state.questions.find { it.id == deactivateQuestionId }?.let { question ->
         ConfirmDialog(
-            title = "Remove question?",
-            message = "The question will be hidden from new attempts. Past attempts keep their snapshot.",
-            confirmLabel = "Remove",
+            title = stringResource(R.string.admin_remove_question_title),
+            message = stringResource(R.string.admin_remove_question_message),
+            confirmLabel = stringResource(R.string.admin_remove),
             destructive = true,
             onConfirm = {
                 deactivateQuestionId = null
@@ -233,12 +233,12 @@ fun AdminScreen(
                     Tab(
                         selected = tab == 0,
                         onClick = { tab = 0 },
-                        text = { Text("Content") }
+                        text = { Text(stringResource(R.string.admin_tab_content)) }
                     )
                     Tab(
                         selected = tab == 1,
                         onClick = { tab = 1 },
-                        text = { Text("Import") }
+                        text = { Text(stringResource(R.string.admin_tab_import)) }
                     )
                     Tab(
                         selected = tab == 2,
@@ -351,13 +351,13 @@ private fun ContentTab(
     ) {
         item {
             AdminSectionHeader(
-                title = "Exams (${state.exams.size})",
-                actionLabel = "Add exam",
+                title = stringResource(R.string.admin_exams_count, state.exams.size),
+                actionLabel = stringResource(R.string.admin_add_exam),
                 onAction = onAddExam
             )
         }
         if (state.exams.isEmpty()) {
-            item { Text("No exams yet. Add one or import a JSON pack.", style = MaterialTheme.typography.bodyMedium) }
+            item { Text(stringResource(R.string.admin_no_exams), style = MaterialTheme.typography.bodyMedium) }
         }
         items(state.exams, key = { it.id }) { exam ->
             AdminExamRow(
@@ -372,13 +372,13 @@ private fun ContentTab(
         state.selectedExamId?.let { examId ->
             item {
                 AdminSectionHeader(
-                    title = "Tests in $examId (${state.tests.size})",
-                    actionLabel = "Add test",
+                    title = stringResource(R.string.admin_tests_in_exam, examId, state.tests.size),
+                    actionLabel = stringResource(R.string.admin_add_test),
                     onAction = onAddTest
                 )
             }
             if (state.tests.isEmpty()) {
-                item { Text("This exam has no tests yet.", style = MaterialTheme.typography.bodySmall) }
+                item { Text(stringResource(R.string.admin_no_tests), style = MaterialTheme.typography.bodySmall) }
             }
             items(state.tests, key = { it.id }) { test ->
                 AdminTestRow(
@@ -394,13 +394,13 @@ private fun ContentTab(
             if (selectedTest != null) {
                 item {
                     AdminSectionHeader(
-                        title = "Questions in ${selectedTest.title} (${state.questions.size})",
-                        actionLabel = "Add question",
+                        title = stringResource(R.string.admin_questions_in_test, selectedTest.title, state.questions.size),
+                        actionLabel = stringResource(R.string.admin_add_question),
                         onAction = onAddQuestion
                     )
                 }
                 if (state.questions.isEmpty()) {
-                    item { Text("No active questions in this test.", style = MaterialTheme.typography.bodySmall) }
+                    item { Text(stringResource(R.string.admin_no_questions), style = MaterialTheme.typography.bodySmall) }
                 }
                 items(state.questions, key = { it.id }) { question ->
                     AdminQuestionRow(
@@ -461,19 +461,24 @@ private fun AdminExamRow(
                     fontWeight = FontWeight.Medium
                 )
                 Text(
-                    text = "${exam.category.name.lowercase()} • ${exam.groupName} • ${exam.id}",
+                    text = stringResource(
+                        R.string.admin_exam_meta,
+                        exam.category.name.lowercase(),
+                        exam.groupName,
+                        exam.id
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            if (!exam.isActive) Badge("Inactive")
+            if (!exam.isActive) Badge(stringResource(R.string.admin_inactive))
             IconButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = "Edit exam")
+                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.admin_edit_exam))
             }
             IconButton(onClick = onDeactivate) {
-                Icon(Icons.Default.Block, contentDescription = "Deactivate exam")
+                Icon(Icons.Default.Block, contentDescription = stringResource(R.string.admin_deactivate_exam_cd))
             }
         }
     }
@@ -507,18 +512,23 @@ private fun AdminTestRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TypeBadge(test.type)
                     Text(
-                        text = " • ${test.questionCount} Q • ${if (test.timed) "${test.durationMinutes} min" else "untimed"}",
+                        text = stringResource(
+                            R.string.admin_test_meta,
+                            test.questionCount,
+                            if (test.timed) stringResource(R.string.test_minutes, test.durationMinutes)
+                            else stringResource(R.string.test_untimed)
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
-            if (!test.isActive) Badge("Inactive")
+            if (!test.isActive) Badge(stringResource(R.string.admin_inactive))
             IconButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = "Edit test")
+                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.admin_edit_test))
             }
             IconButton(onClick = onDeactivate) {
-                Icon(Icons.Default.Block, contentDescription = "Deactivate test")
+                Icon(Icons.Default.Block, contentDescription = stringResource(R.string.admin_deactivate_test_cd))
             }
         }
     }
@@ -547,7 +557,11 @@ private fun AdminQuestionRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "Answer: ${question.options.getOrElse(question.correctIndex) { "?" }} • ${question.topic}",
+                    text = stringResource(
+                        R.string.admin_answer_meta,
+                        question.options.getOrElse(question.correctIndex) { "?" },
+                        question.topic
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -555,10 +569,10 @@ private fun AdminQuestionRow(
                 )
             }
             IconButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = "Edit question")
+                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.admin_edit_question))
             }
             IconButton(onClick = onDeactivate) {
-                Icon(Icons.Default.Delete, contentDescription = "Remove question")
+                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.admin_remove_question_cd))
             }
         }
     }
@@ -710,10 +724,9 @@ private fun ImportTab(
             .verticalScroll(rememberScrollState())
             .padding(20.dp)
     ) {
-        Text("Bulk import", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.admin_bulk_import), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Text(
-            "Choose a JSON pack with exams, tests and questions. The same ids update existing " +
-                "content, so importing twice never duplicates anything.",
+            stringResource(R.string.admin_bulk_import_desc),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp)
@@ -727,7 +740,7 @@ private fun ImportTab(
         ) {
             Icon(Icons.Default.UploadFile, contentDescription = null)
             Text(
-                text = if (importName.isBlank()) "Choose JSON file" else importName,
+                text = if (importName.isBlank()) stringResource(R.string.admin_choose_file) else importName,
                 modifier = Modifier.padding(start = 8.dp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -735,7 +748,7 @@ private fun ImportTab(
         }
         if (importText.isNotBlank()) {
             Text(
-                text = "${importText.length} characters loaded",
+                text = stringResource(R.string.admin_chars_loaded, importText.length),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp)
@@ -755,7 +768,7 @@ private fun ImportTab(
                     color = MaterialTheme.colorScheme.onPrimary
                 )
             } else {
-                Text("Import into Firestore")
+                Text(stringResource(R.string.admin_import_button))
             }
         }
 
@@ -769,14 +782,14 @@ private fun ImportTab(
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
-                        text = "Problems found",
+                        text = stringResource(R.string.admin_problems_found),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         fontWeight = FontWeight.SemiBold
                     )
                     state.importErrors.take(20).forEach { error ->
                         Text(
-                            text = "• $error",
+                            text = stringResource(R.string.admin_error_bullet, error),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.padding(top = 4.dp)
@@ -787,10 +800,9 @@ private fun ImportTab(
         }
 
         Spacer(modifier = Modifier.height(28.dp))
-        Text("Starter content", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.admin_starter_content), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Text(
-            "Publish the bundled 155-question sample bank to Firestore so every device can sync it. " +
-                "Run this once; importing the same pack again is safe.",
+            stringResource(R.string.admin_starter_desc),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp)
@@ -803,7 +815,7 @@ private fun ImportTab(
                 .padding(top = 12.dp)
         ) {
             Icon(Icons.Default.Check, contentDescription = null)
-            Text("Publish starter content", modifier = Modifier.padding(start = 8.dp))
+            Text(stringResource(R.string.admin_publish_starter), modifier = Modifier.padding(start = 8.dp))
         }
     }
 }
@@ -824,20 +836,20 @@ private fun ExamFormDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (existing == null) "Add exam" else "Edit exam") },
+        title = { Text(stringResource(if (existing == null) R.string.admin_add_exam else R.string.admin_edit_exam)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Exam name") },
+                    label = { Text(stringResource(R.string.admin_exam_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = shortName,
                     onValueChange = { shortName = it },
-                    label = { Text("Short name") },
+                    label = { Text(stringResource(R.string.admin_short_name)) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -846,7 +858,7 @@ private fun ExamFormDialog(
                 OutlinedTextField(
                     value = groupName,
                     onValueChange = { groupName = it },
-                    label = { Text("Group (e.g. CBSE, UPSC)") },
+                    label = { Text(stringResource(R.string.admin_group)) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -855,7 +867,7 @@ private fun ExamFormDialog(
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
-                    label = { Text("Description") },
+                    label = { Text(stringResource(R.string.admin_description)) },
                     minLines = 2,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -870,12 +882,12 @@ private fun ExamFormDialog(
                     FilterChip(
                         selected = category == ExamCategory.SCHOOL,
                         onClick = { category = ExamCategory.SCHOOL },
-                        label = { Text("School") }
+                        label = { Text(stringResource(R.string.exams_filter_school)) }
                     )
                     FilterChip(
                         selected = category == ExamCategory.COMPETITIVE,
                         onClick = { category = ExamCategory.COMPETITIVE },
-                        label = { Text("Competitive") }
+                        label = { Text(stringResource(R.string.exams_filter_competitive)) }
                     )
                     FilterChip(
                         selected = category == ExamCategory.CURRENT_AFFAIRS,
@@ -884,7 +896,7 @@ private fun ExamFormDialog(
                     )
                 }
                 Text(
-                    text = "ID: $id",
+                    text = stringResource(R.string.admin_id_label, id),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp)
@@ -941,7 +953,7 @@ private fun TestFormDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (existing == null) "Add test" else "Edit test") },
+        title = { Text(stringResource(if (existing == null) R.string.admin_add_test else R.string.admin_edit_test)) },
         text = {
             Column(
                 modifier = Modifier
@@ -951,20 +963,20 @@ private fun TestFormDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Test title") },
+                    label = { Text(stringResource(R.string.admin_test_title)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
-                    label = { Text("Description") },
+                    label = { Text(stringResource(R.string.admin_description)) },
                     minLines = 2,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp)
                 )
-                Text("Type", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 10.dp))
+                Text(stringResource(R.string.admin_type), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 10.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(TestType.entries.toList()) { entry ->
                         FilterChip(
@@ -981,7 +993,7 @@ private fun TestFormDialog(
                     OutlinedTextField(
                         value = duration,
                         onValueChange = { duration = it.filter { char -> char.isDigit() }.take(3) },
-                        label = { Text("Minutes (0 = untimed)") },
+                        label = { Text(stringResource(R.string.admin_minutes)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -989,7 +1001,7 @@ private fun TestFormDialog(
                     OutlinedTextField(
                         value = negative,
                         onValueChange = { negative = it.filter { char -> char.isDigit() }.take(3) },
-                        label = { Text("Negative %") },
+                        label = { Text(stringResource(R.string.admin_negative_percent)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -998,14 +1010,14 @@ private fun TestFormDialog(
                 OutlinedTextField(
                     value = sectionName,
                     onValueChange = { sectionName = it },
-                    label = { Text("Section name") },
+                    label = { Text(stringResource(R.string.admin_section_name)) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp)
                 )
                 Text(
-                    text = "ID: $id",
+                    text = stringResource(R.string.admin_id_label, id),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp)
@@ -1116,7 +1128,7 @@ private fun QuestionFormDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (existing == null) "Add question" else "Edit question") },
+        title = { Text(stringResource(if (existing == null) R.string.admin_add_question else R.string.admin_edit_question)) },
         text = {
             Column(
                 modifier = Modifier
@@ -1126,12 +1138,12 @@ private fun QuestionFormDialog(
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
-                    label = { Text("Question") },
+                    label = { Text(stringResource(R.string.admin_question_label)) },
                     minLines = 2,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    text = "Options — select the correct one",
+                    text = stringResource(R.string.admin_options_hint),
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(top = 10.dp)
                 )
@@ -1149,7 +1161,7 @@ private fun QuestionFormDialog(
                         OutlinedTextField(
                             value = option,
                             onValueChange = { options[index] = it },
-                            label = { Text("Option ${index + 1}") },
+                            label = { Text(stringResource(R.string.admin_option_number, index + 1)) },
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
@@ -1158,7 +1170,7 @@ private fun QuestionFormDialog(
                                 options.removeAt(index)
                                 if (correctIndex >= options.size) correctIndex = options.lastIndex
                             }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Remove option")
+                                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.admin_remove_option))
                             }
                         }
                     }
@@ -1169,13 +1181,13 @@ private fun QuestionFormDialog(
                         modifier = Modifier.padding(top = 2.dp)
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text("Add option", modifier = Modifier.padding(start = 4.dp))
+                        Text(stringResource(R.string.admin_add_option), modifier = Modifier.padding(start = 4.dp))
                     }
                 }
                 OutlinedTextField(
                     value = explanation,
                     onValueChange = { explanation = it },
-                    label = { Text("Explanation") },
+                    label = { Text(stringResource(R.string.admin_explanation)) },
                     minLines = 2,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1208,14 +1220,14 @@ private fun QuestionFormDialog(
                     OutlinedTextField(
                         value = topic,
                         onValueChange = { topic = it },
-                        label = { Text("Topic") },
+                        label = { Text(stringResource(R.string.admin_topic)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = points,
                         onValueChange = { points = it.filter { char -> char.isDigit() }.take(3) },
-                        label = { Text("Points") },
+                        label = { Text(stringResource(R.string.admin_points)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.weight(0.5f)

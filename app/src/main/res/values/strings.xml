@@ -283,6 +283,65 @@ For privacy questions, contact shutterspeedlabs@gmail.com.</string>
     <string name="admin_access_explanation">This account is not an admin. Access is granted by an admins/{uid} document, not by a setting in the app.</string>
     <string name="admin_go_back">Go back</string>
 
+    <!-- Admin panel: tabs, catalogue and forms -->
+    <string name="admin_tab_content">Content</string>
+    <string name="admin_tab_import">Import</string>
+    <string name="admin_exams_count">Exams (%1$d)</string>
+    <string name="admin_add_exam">Add exam</string>
+    <string name="admin_edit_exam">Edit exam</string>
+    <string name="admin_no_exams">No exams yet. Add one or import a JSON pack.</string>
+    <string name="admin_tests_in_exam">Tests in %1$s (%2$d)</string>
+    <string name="admin_add_test">Add test</string>
+    <string name="admin_edit_test">Edit test</string>
+    <string name="admin_no_tests">This exam has no tests yet.</string>
+    <string name="admin_questions_in_test">Questions in %1$s (%2$d)</string>
+    <string name="admin_add_question">Add question</string>
+    <string name="admin_edit_question">Edit question</string>
+    <string name="admin_no_questions">No active questions in this test.</string>
+    <string name="admin_inactive">Inactive</string>
+    <string name="admin_deactivate_exam_cd">Deactivate exam</string>
+    <string name="admin_deactivate_test_cd">Deactivate test</string>
+    <string name="admin_remove_question_cd">Remove question</string>
+    <string name="admin_exam_meta">%1$s • %2$s • %3$s</string>
+    <string name="admin_test_meta">" • %1$d Q • %2$s"</string>
+    <string name="admin_answer_meta">Answer: %1$s • %2$s</string>
+    <string name="admin_deactivate_exam_title">Deactivate exam?</string>
+    <string name="admin_deactivate_exam_message">\"%1$s\" and its tests will be hidden from students. Nothing is deleted permanently.</string>
+    <string name="admin_deactivate_test_title">Deactivate test?</string>
+    <string name="admin_deactivate_test_message">\"%1$s\" will be hidden. Existing attempts are kept.</string>
+    <string name="admin_deactivate">Deactivate</string>
+    <string name="admin_remove_question_title">Remove question?</string>
+    <string name="admin_remove_question_message">The question will be hidden from new attempts. Past attempts keep their snapshot.</string>
+    <string name="admin_remove">Remove</string>
+    <string name="admin_bulk_import">Bulk import</string>
+    <string name="admin_bulk_import_desc">Choose a JSON pack with exams, tests and questions. The same ids update existing content, so importing twice never duplicates anything.</string>
+    <string name="admin_choose_file">Choose JSON file</string>
+    <string name="admin_chars_loaded">%1$d characters loaded</string>
+    <string name="admin_import_button">Import into Firestore</string>
+    <string name="admin_problems_found">Problems found</string>
+    <string name="admin_error_bullet">• %1$s</string>
+    <string name="admin_starter_content">Starter content</string>
+    <string name="admin_starter_desc">Publish the bundled 155-question sample bank to Firestore so every device can sync it. Run this once; importing the same pack again is safe.</string>
+    <string name="admin_publish_starter">Publish starter content</string>
+    <string name="admin_exam_name">Exam name</string>
+    <string name="admin_short_name">Short name</string>
+    <string name="admin_group">Group (e.g. CBSE, UPSC)</string>
+    <string name="admin_description">Description</string>
+    <string name="admin_id_label">ID: %1$s</string>
+    <string name="admin_test_title">Test title</string>
+    <string name="admin_type">Type</string>
+    <string name="admin_minutes">Minutes (0 = untimed)</string>
+    <string name="admin_negative_percent">Negative %</string>
+    <string name="admin_section_name">Section name</string>
+    <string name="admin_question_label">Question</string>
+    <string name="admin_options_hint">Options — select the correct one</string>
+    <string name="admin_option_number">Option %1$d</string>
+    <string name="admin_remove_option">Remove option</string>
+    <string name="admin_add_option">Add option</string>
+    <string name="admin_explanation">Explanation</string>
+    <string name="admin_topic">Topic</string>
+    <string name="admin_points">Points</string>
+
     <!-- Question references -->
     <string name="question_reference_label">Reference</string>
     <string name="admin_ref_source_type">Reference source</string>
