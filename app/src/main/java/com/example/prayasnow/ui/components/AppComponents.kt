@@ -66,6 +66,9 @@ import com.example.prayasnow.data.QuestionReference
 import com.example.prayasnow.data.ReportReason
 import com.example.prayasnow.data.Test
 import com.example.prayasnow.data.TestType
+import com.example.prayasnow.data.descriptionFor
+import com.example.prayasnow.data.titleFor
+import com.example.prayasnow.ui.LocalAppLanguage
 import com.example.prayasnow.ui.durationLabel
 import com.example.prayasnow.ui.negativeLabel
 import coil.compose.SubcomposeAsyncImage
@@ -522,6 +525,7 @@ fun TestCard(
     bestPercent: Int? = null,
     attemptCount: Int = 0
 ) {
+    val language = LocalAppLanguage.current
     Card(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
@@ -548,16 +552,16 @@ fun TestCard(
             }
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = test.title,
+                text = test.titleFor(language),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            if (test.description.isNotBlank()) {
+            if (test.descriptionFor(language).isNotBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = test.description,
+                    text = test.descriptionFor(language),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,

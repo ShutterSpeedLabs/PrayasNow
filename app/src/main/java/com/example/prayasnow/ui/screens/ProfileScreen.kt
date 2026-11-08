@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material3.AlertDialog
@@ -33,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,6 +58,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.prayasnow.R
+import com.example.prayasnow.data.AppLanguage
 import com.example.prayasnow.ui.components.AppTopBar
 import com.example.prayasnow.ui.components.StatTile
 import com.example.prayasnow.ui.formatDate
@@ -73,10 +76,12 @@ fun ProfileScreen(
 ) {
     val authState by authViewModel.authState.collectAsState()
     val stats by viewModel.stats.collectAsState()
+    val language by viewModel.language.collectAsState()
 
     var showEditName by rememberSaveable { mutableStateOf(false) }
     var showSignOut by rememberSaveable { mutableStateOf(false) }
     var showDelete by rememberSaveable { mutableStateOf(false) }
+    var showLanguage by rememberSaveable { mutableStateOf(false) }
 
     if (showEditName) {
         EditNameDialog(
@@ -117,6 +122,17 @@ fun ProfileScreen(
                 showDelete = false
                 authViewModel.clearDeleteError()
             }
+        )
+    }
+
+    if (showLanguage) {
+        LanguageDialog(
+            selected = language,
+            onSelect = { chosen ->
+                viewModel.setLanguage(chosen)
+                showLanguage = false
+            },
+            onDismiss = { showLanguage = false }
         )
     }
 
@@ -191,6 +207,17 @@ fun ProfileScreen(
                     title = stringResource(R.string.profile_privacy),
                     subtitle = stringResource(R.string.profile_privacy_subtitle),
                     onClick = onOpenPrivacy
+                )
+            }
+            item {
+                MenuRow(
+                    icon = Icons.Default.Language,
+                    title = stringResource(R.string.profile_language),
+                    subtitle = stringResource(
+                        if (language == AppLanguage.HINDI) R.string.language_hindi
+                        else R.string.language_english
+                    ),
+                    onClick = { showLanguage = true }
                 )
             }
             item {
@@ -397,6 +424,51 @@ private fun EditNameDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        }
+    )
+}
+
+@Composable
+private fun LanguageDialog(
+    selected: AppLanguage,
+    onSelect: (AppLanguage) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.language_dialog_title)) },
+        text = {
+            Column {
+                AppLanguage.entries.forEach { entry ->
+                    Surface(
+                        onClick = { onSelect(entry) },
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color.Transparent,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        ) {
+                            RadioButton(
+                                selected = entry == selected,
+                                onClick = { onSelect(entry) }
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (entry == AppLanguage.HINDI) R.string.language_hindi
+                                    else R.string.language_english
+                                ),
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(start = 8.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
         }
     )
 }

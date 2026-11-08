@@ -70,12 +70,16 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.prayasnow.R
 import com.example.prayasnow.data.Question
 import com.example.prayasnow.data.TestMode
+import com.example.prayasnow.data.explanationFor
+import com.example.prayasnow.data.optionsFor
+import com.example.prayasnow.data.textFor
 import com.example.prayasnow.ui.components.ConfirmDialog
 import com.example.prayasnow.ui.components.EmptyState
 import com.example.prayasnow.ui.components.LoadingBox
 import com.example.prayasnow.ui.components.QuestionImage
 import com.example.prayasnow.ui.components.QuestionReferenceLine
 import com.example.prayasnow.ui.components.ReportQuestionDialog
+import com.example.prayasnow.ui.LocalAppLanguage
 import com.example.prayasnow.ui.formatClock
 import com.example.prayasnow.viewmodel.PlayerUiState
 import com.example.prayasnow.viewmodel.PlayerViewModel
@@ -282,6 +286,8 @@ private fun QuestionContent(
     val response = state.responses[question.id]
     val selected = response?.selectedIndex ?: -1
     val reveal = state.mode == TestMode.PRACTICE && state.practiceFeedback && selected >= 0
+    val language = LocalAppLanguage.current
+    val options = question.optionsFor(language)
 
     LazyColumn(
         modifier = Modifier
@@ -317,7 +323,7 @@ private fun QuestionContent(
                 )
             }
             Text(
-                text = question.text,
+                text = question.textFor(language),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(top = 14.dp, bottom = 12.dp)
@@ -329,7 +335,7 @@ private fun QuestionContent(
         }
 
         items(
-            items = question.options.withIndex().toList(),
+            items = options.withIndex().toList(),
             key = { "${question.id}-${it.index}" }
         ) { (index, optionText) ->
             val optionState = when {
@@ -393,7 +399,7 @@ private fun QuestionContent(
                             Text(
                                 text = stringResource(
                                     R.string.player_correct_answer,
-                                    question.options.getOrElse(question.correctIndex) { "" }
+                                    options.getOrElse(question.correctIndex) { "" }
                                 ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onErrorContainer,
@@ -401,7 +407,7 @@ private fun QuestionContent(
                             )
                         }
                         Text(
-                            text = question.explanation.ifBlank {
+                            text = question.explanationFor(language).ifBlank {
                                 stringResource(R.string.player_no_explanation)
                             },
                             style = MaterialTheme.typography.bodyMedium,

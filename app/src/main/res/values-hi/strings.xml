@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PrayasNow</string>
+
+    <!-- Shared actions and labels -->
+    <string name="action_back">वापस</string>
+    <string name="action_cancel">रद्द करें</string>
+    <string name="action_close">बंद करें</string>
+    <string name="action_next">अगला</string>
+    <string name="action_previous">पिछला</string>
+    <string name="action_save">सहेजें</string>
+    <string name="action_send_link">लिंक भेजें</string>
+    <string name="action_sign_out">साइन आउट</string>
+    <string name="badge_best">सर्वश्रेष्ठ %1$d%%</string>
+    <string name="badge_new">नया</string>
+    <string name="cd_hide_password">पासवर्ड छिपाएँ</string>
+    <string name="cd_profile">प्रोफ़ाइल</string>
+    <string name="cd_show_password">पासवर्ड दिखाएँ</string>
+    <string name="q_correct">सही उत्तर</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">होम</string>
+    <string name="nav_exams">परीक्षाएँ</string>
+    <string name="nav_history">इतिहास</string>
+    <string name="nav_profile">प्रोफ़ाइल</string>
+
+    <!-- Home -->
+    <string name="home_greeting">वापसी पर स्वागत है</string>
+    <string name="home_greeting_named">वापसी पर स्वागत है, %1$s</string>
+    <string name="home_tagline">कक्षा 6 से सिविल सेवा तक, एक-एक प्रश्न का अभ्यास करें।</string>
+    <string name="home_stat_streak">दिन की लगातार साधना</string>
+    <string name="home_stat_accuracy">सटीकता</string>
+    <string name="home_stat_tests">टेस्ट</string>
+    <string name="home_continue_title">जहाँ छोड़ा था वहीं से शुरू करें</string>
+    <string name="home_continue_meta">%2$d में से %1$d उत्तर दिए</string>
+    <string name="home_resume">जारी रखें</string>
+    <string name="home_daily_label">दैनिक क्विज़</string>
+    <string name="home_daily_meta">%1$d प्रश्न • %2$d मिनट</string>
+    <string name="home_saved_title">सहेजे गए प्रश्न</string>
+    <string name="home_saved_meta">दोहराव के लिए %1$d सहेजे गए</string>
+    <string name="home_exams_title">परीक्षाएँ</string>
+    <string name="home_see_all">सभी देखें</string>
+    <string name="home_recommended">आपके लिए अनुशंसित</string>
+    <string name="home_recent">हाल की गतिविधि</string>
+    <string name="home_no_recent">अपना पहला टेस्ट पूरा करें और वह यहाँ दिखाई देगा।</string>
+
+    <!-- Exams -->
+    <plurals name="exam_test_count">
+        <item quantity="one">%1$d टेस्ट</item>
+        <item quantity="other">%1$d टेस्ट</item>
+    </plurals>
+    <string name="exams_title">परीक्षाएँ</string>
+    <string name="exams_search_hint">परीक्षाएँ खोजें</string>
+    <string name="exams_filter_all">सभी</string>
+    <string name="exams_filter_school">स्कूल</string>
+    <string name="exams_filter_competitive">प्रतियोगी</string>
+    <string name="exams_group_school">स्कूल (कक्षा 6–12)</string>
+    <string name="exams_group_competitive">प्रतियोगी परीक्षाएँ</string>
+    <string name="exams_empty">आपकी खोज से कोई परीक्षा मेल नहीं खाती।</string>
+    <string name="exam_tests_title">टेस्ट (%1$d)</string>
+    <string name="exam_missing_title">परीक्षा नहीं मिली</string>
+    <string name="exam_missing_message">यह परीक्षा हटा दी गई हो सकती है या अप्रकाशित हो सकती है।</string>
+    <string name="exam_no_tests_title">अभी कोई टेस्ट नहीं</string>
+    <string name="exam_no_tests_message">इस परीक्षा में कोई प्रकाशित टेस्ट नहीं है। जल्द ही फिर से देखें।</string>
+
+    <!-- Test details -->
+    <string name="test_detail_title">टेस्ट विवरण</string>
+    <plurals name="test_questions">
+        <item quantity="one">%1$d प्रश्न</item>
+        <item quantity="other">%1$d प्रश्न</item>
+    </plurals>
+    <string name="test_minutes">%1$d मिनट</string>
+    <string name="test_untimed">समय रहित</string>
+    <string name="test_negative">−%1$d%% नकारात्मक</string>
+    <string name="test_negative_short">−%1$d%%</string>
+    <string name="test_no_negative">कोई नकारात्मक अंकन नहीं</string>
+    <string name="test_no_negative_short">कोई नकारात्मक नहीं</string>
+    <string name="test_questions_short">%1$d प्र</string>
+    <string name="test_max_marks">अधिकतम अंक %1$s</string>
+    <string name="test_last_attempt">पिछला प्रयास</string>
+    <string name="test_last_attempt_score">%1$d%% • %2$s</string>
+    <string name="test_view_result">परिणाम देखें</string>
+    <string name="test_resume_title">टेस्ट जारी है</string>
+    <string name="test_resume_meta">%1$d उत्तर दिए • %2$s मोड</string>
+    <string name="test_resume">जारी रखें</string>
+    <string name="test_start_over">फिर से शुरू करें</string>
+    <string name="test_start_over_title">फिर से शुरू करें?</string>
+    <string name="test_start_over_message">इस टेस्ट की सहेजी गई प्रगति मिटा दी जाएगी और एक नया प्रयास शुरू होगा।</string>
+    <string name="test_mode_exam">परीक्षा मोड</string>
+    <string name="test_mode_exam_desc">वास्तविक परीक्षा के अनुभव जैसा।</string>
+    <string name="test_mode_exam_time">घड़ी में %1$d मिनट</string>
+    <string name="test_mode_exam_untimed">कोई समय सीमा नहीं</string>
+    <string name="test_mode_exam_negative">गलत उत्तरों के लिए −%1$d%%</string>
+    <string name="test_mode_exam_no_negative">कोई नकारात्मक अंकन नहीं</string>
+    <string name="test_mode_exam_palette">समीक्षा हेतु चिह्नित के साथ प्रश्न पैलेट</string>
+    <string name="test_start_exam">परीक्षा शुरू करें</string>
+    <string name="test_mode_practice">अभ्यास मोड</string>
+    <string name="test_mode_practice_desc">तुरंत उत्तरों के साथ सीखते जाएँ।</string>
+    <string name="test_mode_practice_instant">तुरंत प्रतिक्रिया और व्याख्या</string>
+    <string name="test_mode_practice_retry">किसी भी प्रश्न को दोबारा करें</string>
+    <string name="test_mode_practice_negative">गलत उत्तरों पर कोई दंड नहीं</string>
+    <string name="test_start_practice">अभ्यास शुरू करें</string>
+    <string name="test_missing_title">टेस्ट नहीं मिला</string>
+    <string name="test_missing_message">यह टेस्ट हटा दिया गया हो सकता है या अप्रकाशित हो सकता है।</string>
+
+    <!-- Taking a test -->
+    <string name="player_title">टेस्ट</string>
+    <string name="player_mode_practice">अभ्यास मोड</string>
+    <string name="player_mode_exam">परीक्षा मोड</string>
+    <string name="player_unavailable_title">टेस्ट उपलब्ध नहीं</string>
+    <string name="player_question_counter">%2$d में से प्रश्न %1$d</string>
+    <plurals name="player_marks">
+        <item quantity="one">%1$d अंक</item>
+        <item quantity="other">%1$d अंक</item>
+    </plurals>
+    <string name="player_clear">उत्तर हटाएँ</string>
+    <string name="player_practice_correct">सही</string>
+    <string name="player_practice_incorrect">बिल्कुल सही नहीं</string>
+    <string name="player_correct_answer">सही उत्तर: %1$s</string>
+    <string name="player_no_explanation">इस प्रश्न के लिए कोई व्याख्या नहीं लिखी गई।</string>
+    <string name="player_practice_hint">उत्तर और व्याख्या देखने के लिए एक विकल्प चुनें।</string>
+    <string name="player_finish">समाप्त करें और परिणाम देखें</string>
+    <string name="player_next">अगला प्रश्न</string>
+    <string name="player_leave_title">यह टेस्ट छोड़ें?</string>
+    <string name="player_leave_message">अब तक के आपके उत्तर सहेजे गए हैं। आप बाद में टेस्ट पृष्ठ से जारी रख सकते हैं।</string>
+    <string name="player_leave_confirm">छोड़ें</string>
+    <string name="player_submit_title">टेस्ट जमा करें?</string>
+    <string name="player_submit_message">%1$d प्रश्न अभी अनुत्तरित हैं। जमा करने के बाद आप उत्तर नहीं बदल सकते।</string>
+    <string name="player_submit_confirm">जमा करें</string>
+    <string name="player_submit">जमा करें</string>
+    <string name="player_submit_failed">जमा नहीं हो सका</string>
+    <string name="player_palette">प्रश्न पैलेट</string>
+    <string name="player_legend_answered">उत्तर दिया</string>
+    <string name="player_legend_marked">चिह्नित</string>
+    <string name="player_legend_visited">देखा गया</string>
+    <string name="player_legend_unseen">नहीं देखा</string>
+    <string name="player_answered_short">%1$d/%2$d उत्तर दिए</string>
+    <string name="player_palette_counts">%1$d उत्तर दिए • %2$d चिह्नित • %3$d शेष</string>
+    <string name="player_mark">समीक्षा हेतु चिह्नित करें</string>
+    <string name="player_unmark">समीक्षा चिह्न हटाएँ</string>
+
+    <!-- Result -->
+    <string name="result_title">आपका परिणाम</string>
+    <string name="result_none">कोई परिणाम उपलब्ध नहीं।</string>
+    <string name="result_back_home">होम पर वापस</string>
+    <string name="result_score_label">आपका स्कोर</string>
+    <string name="result_score_short">स्कोर</string>
+    <string name="result_score">%1$s / %2$s</string>
+    <string name="result_time">%1$s लगा</string>
+    <string name="result_correct">सही</string>
+    <string name="result_incorrect">गलत</string>
+    <string name="result_unattempted">अप्रयासित</string>
+    <string name="result_accuracy">सटीकता</string>
+    <string name="result_mode_practice">अभ्यास प्रयास</string>
+    <string name="result_mode_exam">परीक्षा प्रयास</string>
+    <string name="result_section_title">अनुभाग प्रदर्शन</string>
+    <string name="result_no_sections">इस टेस्ट के लिए कोई अनुभाग डेटा नहीं।</string>
+    <string name="result_section_score">%1$s / %2$s</string>
+    <string name="result_section_counts">%1$d सही • %2$d गलत • %3$d अप्रयासित</string>
+    <string name="result_analysis_title">विषय विश्लेषण</string>
+    <string name="result_analysis_hint">विषय सबसे कमज़ोर से सबसे मज़बूत की ओर क्रमबद्ध हैं।</string>
+    <string name="result_no_topics">इस टेस्ट के लिए कोई विषय डेटा नहीं।</string>
+    <string name="result_topic_accuracy">%1$d%%</string>
+    <string name="result_topic_counts">%1$d सही • %2$d गलत • %3$d अप्रयासित</string>
+    <string name="result_tab_summary">सारांश</string>
+    <string name="result_tab_analysis">विश्लेषण</string>
+    <string name="result_tab_solutions">हल</string>
+    <string name="result_question">प्र%1$d. %2$s</string>
+    <string name="result_bookmark_add">प्रश्न सहेजें</string>
+    <string name="result_bookmark_remove">सहेजा प्रश्न हटाएँ</string>
+    <string name="result_your_answer">आपका उत्तर: %1$s</string>
+    <string name="result_your_pick">आपका उत्तर</string>
+    <string name="result_not_answered">उत्तर नहीं दिया</string>
+    <string name="result_explanation_label">व्याख्या</string>
+    <string name="result_no_explanation">इस प्रश्न के लिए कोई व्याख्या नहीं लिखी गई।</string>
+    <string name="result_retake">टेस्ट दोबारा दें</string>
+
+    <!-- Question images -->
+    <string name="question_image_cd">प्रश्न चित्र</string>
+    <string name="question_image_failed">चित्र लोड नहीं हो सका</string>
+
+    <!-- History -->
+    <string name="history_title">इतिहास</string>
+    <string name="history_empty_title">अभी कोई टेस्ट नहीं</string>
+    <string name="history_empty_message">एक टेस्ट पूरा करें और आपके स्कोर यहाँ दिखाई देंगे।</string>
+    <string name="history_explore">टेस्ट देखें</string>
+    <string name="history_attempt_meta">%2$d में से %1$d सही • %3$d%% सटीकता</string>
+    <string name="history_study_time">अध्ययन समय</string>
+
+    <!-- Bookmarks -->
+    <string name="bookmarks_title">सहेजे गए प्रश्न</string>
+    <string name="bookmarks_empty_title">अभी कुछ सहेजा नहीं गया</string>
+    <string name="bookmarks_empty_message">बाद में दोहराने के लिए किसी भी हल से प्रश्न बुकमार्क करें।</string>
+    <string name="bookmarks_remove">सहेजे से हटाएँ</string>
+
+    <!-- Profile -->
+    <string name="profile_title">प्रोफ़ाइल</string>
+    <string name="profile_edit_name">नाम संपादित करें</string>
+    <string name="profile_display_name">प्रदर्शित नाम</string>
+    <string name="profile_user_fallback">उपयोगकर्ता</string>
+    <string name="profile_tests_label">टेस्ट</string>
+    <string name="profile_average_label">औसत</string>
+    <string name="profile_streak_label">दिन की लगातार साधना</string>
+    <string name="profile_member_since">%1$s से सदस्य</string>
+    <string name="profile_menu_title">आपका खाता</string>
+    <string name="profile_bookmarks_count">%1$d सहेजे गए</string>
+    <string name="profile_privacy">गोपनीयता नीति</string>
+    <string name="profile_privacy_subtitle">आपका डेटा कैसे संग्रहीत और हटाया जाता है</string>
+    <string name="profile_admin_subtitle">परीक्षाएँ, टेस्ट और प्रश्न प्रबंधित करें</string>
+    <string name="profile_sign_out_title">साइन आउट करें?</string>
+    <string name="profile_sign_out_message">फिर से साइन इन करने तक आपकी सहेजी गई प्रगति इस डिवाइस पर रहती है।</string>
+    <string name="profile_delete_account">खाता हटाएँ</string>
+    <string name="profile_delete_subtitle">अपना खाता और डेटा स्थायी रूप से हटाएँ</string>
+    <string name="profile_delete_title">खाता हटाएँ?</string>
+    <string name="profile_delete_message">यह आपके खाते, टेस्ट इतिहास, सहेजे गए प्रश्नों और प्रोफ़ाइल को स्थायी रूप से हटा देता है।</string>
+    <string name="profile_delete_warning">इसे पूर्ववत नहीं किया जा सकता।</string>
+    <string name="profile_delete_confirm">हटाएँ</string>
+    <string name="profile_version">PrayasNow 1.0.0</string>
+
+    <!-- Language -->
+    <string name="profile_language">भाषा</string>
+    <string name="profile_language_subtitle">प्रश्न और ऐप का पाठ</string>
+    <string name="language_dialog_title">ऐप की भाषा</string>
+    <string name="language_english">English</string>
+    <string name="language_hindi">हिन्दी</string>
+
+    <!-- Sign in and sign up -->
+    <string name="login_welcome_title">वापसी पर स्वागत है</string>
+    <string name="login_create_title">खाता बनाएँ</string>
+    <string name="login_welcome_subtitle">अभ्यास जारी रखने के लिए साइन इन करें।</string>
+    <string name="login_create_subtitle">कक्षा 6 से सिविल सेवा तक वस्तुनिष्ठ प्रश्नों का अभ्यास करें।</string>
+    <string name="login_full_name">पूरा नाम</string>
+    <string name="login_email">ईमेल</string>
+    <string name="login_password">पासवर्ड</string>
+    <string name="login_email_hint">name@example.com जैसा ईमेल पता दर्ज करें</string>
+    <string name="login_password_hint">कम से कम 6 अक्षर उपयोग करें</string>
+    <string name="login_google">Google के साथ जारी रखें</string>
+    <string name="login_forgot">पासवर्ड भूल गए?</string>
+    <string name="login_sign_in">साइन इन</string>
+    <string name="login_sign_up">साइन अप</string>
+    <string name="login_create_account">खाता बनाएँ</string>
+    <string name="login_have_account">पहले से खाता है?</string>
+    <string name="login_new_user">PrayasNow पर नए हैं?</string>
+    <string name="login_account_deleted">आपका खाता और उसका सारा डेटा हटा दिया गया है।</string>
+    <string name="login_reset_title">पासवर्ड रीसेट करें</string>
+    <string name="login_reset_message">नया पासवर्ड चुनने के लिए हम आपको एक लिंक ईमेल करेंगे।</string>
+    <string name="login_name_required">कृपया अपना नाम दर्ज करें</string>
+    <string name="login_email_required">कृपया एक मान्य ईमेल दर्ज करें</string>
+    <string name="login_password_required">कृपया अपना पासवर्ड दर्ज करें</string>
+    <string name="login_password_length">पासवर्ड कम से कम 6 अक्षर का होना चाहिए</string>
+    <string name="login_email_invalid">कृपया एक मान्य ईमेल पता दर्ज करें</string>
+    <string name="login_google_failed">Google साइन इन विफल: %1$s</string>
+
+    <!-- Question references -->
+    <string name="question_reference_label">संदर्भ</string>
+
+    <!-- Reporting a question -->
+    <string name="player_report">इस प्रश्न की रिपोर्ट करें</string>
+    <string name="report_title">इस प्रश्न की रिपोर्ट करें?</string>
+    <string name="report_subtitle">हमें बताएँ कि क्या गलत है। रिपोर्ट व्यवस्थापक कतार में जाती है और जब तक कोई समीक्षा नहीं करता तब तक कुछ नहीं बदलता।</string>
+    <string name="report_reason_wrong_answer">गलत या विवादित उत्तर</string>
+    <string name="report_reason_bad_reference">गलत या अनुपस्थित संदर्भ</string>
+    <string name="report_reason_language">भाषा या अनुवाद की समस्या</string>
+    <string name="report_reason_scope">विषय से बाहर, डुप्लिकेट या असुरक्षित</string>
+    <string name="report_reason_required">पहले चुनें कि क्या गलत है।</string>
+    <string name="report_comment_label">विवरण</string>
+    <string name="report_comment_placeholder">क्या गलत है, और क्या होना चाहिए?</string>
+    <string name="report_submit">रिपोर्ट भेजें</string>
+    <string name="report_sending">भेजा जा रहा है…</string>
+    <string name="report_sent">रिपोर्ट भेजी गई। धन्यवाद।</string>
+    <string name="report_failed">रिपोर्ट नहीं भेजी जा सकी। अपना कनेक्शन जाँचें और पुनः प्रयास करें।</string>
+    <string name="cd_report_question">इस प्रश्न की रिपोर्ट करें</string>
+
+    <!-- Leaderboard -->
+    <string name="exams_filter_current_affairs">समसामयिकी</string>
+    <string name="exams_group_current_affairs">समसामयिकी</string>
+    <string name="leaderboard_title">लीडरबोर्ड</string>
+    <string name="leaderboard_tab_all_time">सर्वकालिक</string>
+    <string name="leaderboard_tab_weekly">इस सप्ताह</string>
+    <string name="leaderboard_you">आप</string>
+    <string name="leaderboard_best_percent">%1$.1f%%</string>
+    <plurals name="leaderboard_row_attempts">
+        <item quantity="one">%1$d प्रयास</item>
+        <item quantity="other">%1$d प्रयास</item>
+    </plurals>
+    <string name="leaderboard_row_detail">%1$s · %2$.1f%% सटीकता</string>
+    <string name="leaderboard_empty">इस परीक्षा पर अभी किसी ने स्कोर नहीं किया। यहाँ दिखने के लिए एक परीक्षा प्रयास पूरा करें।</string>
+    <string name="leaderboard_scoring_note">केवल परीक्षा-मोड प्रयास रैंक किए जाते हैं। अभ्यास में कोई दंड नहीं है और इसे दोबारा दिया जा सकता है, इसलिए इसे रैंक करना दोहराव को पुरस्कृत करेगा।</string>
+    <string name="leaderboard_action">लीडरबोर्ड</string>
+    <string name="profile_alias_label">लीडरबोर्ड उपनाम</string>
+    <string name="profile_alias_hint">आपके नाम या ईमेल के बजाय लीडरबोर्ड पर दिखाया जाता है।</string>
+    <string name="profile_alias_saved">उपनाम अपडेट किया गया।</string>
+    <string name="profile_alias_on_board">लीडरबोर्ड पर %1$s के रूप में</string>
+</resources>

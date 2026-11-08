@@ -46,10 +46,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.prayasnow.R
 import com.example.prayasnow.data.Test
 import com.example.prayasnow.data.TestMode
+import com.example.prayasnow.data.descriptionFor
+import com.example.prayasnow.data.titleFor
 import com.example.prayasnow.ui.components.AppTopBar
 import com.example.prayasnow.ui.components.ConfirmDialog
 import com.example.prayasnow.ui.components.LoadingBox
 import com.example.prayasnow.ui.components.TypeBadge
+import com.example.prayasnow.ui.LocalAppLanguage
 import com.example.prayasnow.ui.formatDate
 import com.example.prayasnow.ui.formatMarks
 import com.example.prayasnow.viewmodel.TestDetailViewModel
@@ -85,6 +88,7 @@ fun TestDetailScreen(
         }
     ) { padding ->
         val test = state.test
+        val language = LocalAppLanguage.current
         if (state.loading) {
             LoadingBox(modifier = Modifier.padding(padding))
         } else if (test == null) {
@@ -111,14 +115,14 @@ fun TestDetailScreen(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = test.title,
+                    text = test.titleFor(language),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(top = 2.dp)
                 )
-                if (test.description.isNotBlank()) {
+                if (test.descriptionFor(language).isNotBlank()) {
                     Text(
-                        text = test.description,
+                        text = test.descriptionFor(language),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 6.dp)

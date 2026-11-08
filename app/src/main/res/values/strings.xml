@@ -220,6 +220,13 @@
     <string name="profile_delete_confirm">Delete</string>
     <string name="profile_version">PrayasNow 1.0.0</string>
 
+    <!-- Language -->
+    <string name="profile_language">Language</string>
+    <string name="profile_language_subtitle">Questions and app text</string>
+    <string name="language_dialog_title">App language</string>
+    <string name="language_english">English</string>
+    <string name="language_hindi">हिन्दी</string>
+
     <!-- Privacy policy -->
     <string name="privacy_policy_body">PrayasNow is a practice app for objective examinations. This policy explains what data the app collects and how it is handled.
 
