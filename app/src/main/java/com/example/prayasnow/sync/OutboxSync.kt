@@ -17,6 +17,8 @@ import com.example.prayasnow.data.OfflineJson
 import com.example.prayasnow.data.OutboxEntry
 import com.example.prayasnow.data.OutboxKind
 import com.example.prayasnow.data.TestSession
+import com.example.prayasnow.data.mergeSessions
+import com.example.prayasnow.data.toSessionOrNull
 import com.example.prayasnow.data.toWire
 import com.example.prayasnow.repository.remoteCall
 import com.example.prayasnow.repository.RemoteTimeoutException

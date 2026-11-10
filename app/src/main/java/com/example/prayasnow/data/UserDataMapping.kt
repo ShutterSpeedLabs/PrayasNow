@@ -19,7 +19,8 @@ internal fun QuestionResponse.toWire(): Map<String, Any> = mapOf(
     "selectedIndex" to selectedIndex,
     "markedForReview" to markedForReview,
     "visited" to visited,
-    "timeSpentMs" to timeSpentMs
+    "timeSpentMs" to timeSpentMs,
+    "updatedAtMs" to updatedAtMs
 )
 
 @Suppress("UNCHECKED_CAST")
@@ -38,7 +39,8 @@ internal fun DocumentSnapshot.toSessionOrNull(): TestSession? {
                 selectedIndex = (map["selectedIndex"] as? Number)?.toInt() ?: -1,
                 markedForReview = map["markedForReview"] as? Boolean ?: false,
                 visited = map["visited"] as? Boolean ?: false,
-                timeSpentMs = (map["timeSpentMs"] as? Number)?.toLong() ?: 0L
+                timeSpentMs = (map["timeSpentMs"] as? Number)?.toLong() ?: 0L,
+                updatedAtMs = (map["updatedAtMs"] as? Number)?.toLong() ?: 0L
             )
         }.toMap(),
         currentIndex = (get("currentIndex") as? Number)?.toInt() ?: 0,
@@ -122,7 +124,8 @@ internal fun DocumentSnapshot.toAttemptOrNull(): Attempt? {
             selectedIndex = (map["selectedIndex"] as? Number)?.toInt() ?: -1,
             markedForReview = map["markedForReview"] as? Boolean ?: false,
             visited = map["visited"] as? Boolean ?: false,
-            timeSpentMs = (map["timeSpentMs"] as? Number)?.toLong() ?: 0L
+            timeSpentMs = (map["timeSpentMs"] as? Number)?.toLong() ?: 0L,
+            updatedAtMs = (map["updatedAtMs"] as? Number)?.toLong() ?: 0L
         )
     }.toMap()
 
@@ -141,7 +144,8 @@ internal fun DocumentSnapshot.toAttemptOrNull(): Attempt? {
             topic = map["topic"] as? String ?: "General",
             difficulty = map["difficulty"] as? String ?: "MEDIUM",
             reference = (map["reference"] as? Map<*, *>).toReferenceOrNull(),
-            imageUrl = map["imageUrl"] as? String ?: ""
+            imageUrl = map["imageUrl"] as? String ?: "",
+            latexFormula = map["latexFormula"] as? String ?: ""
         )
     }
 

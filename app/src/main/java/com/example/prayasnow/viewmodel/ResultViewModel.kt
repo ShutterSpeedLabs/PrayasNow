@@ -74,7 +74,8 @@ class ResultViewModel @Inject constructor(
             correctIndex = question.correctIndex,
             explanation = question.explanation,
             reference = question.reference,
-            imageUrl = question.imageUrl
+            imageUrl = question.imageUrl,
+            latexFormula = question.latexFormula
         )
         viewModelScope.launch {
             attemptRepository.setBookmark(uid, bookmark, add)

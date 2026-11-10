@@ -163,7 +163,9 @@ data class Question(
     val explanationHi: String = "",
     val reference: QuestionReference? = null,
     /** Optional http(s) image shown above the options; empty for text-only questions. */
-    val imageUrl: String = ""
+    val imageUrl: String = "",
+    /** Optional LaTeX formula rendered via MathJax/KaTeX; replaces imageUrl for formula questions. */
+    val latexFormula: String = ""
 ) {
     val isTakeable: Boolean get() = options.size >= 2 && correctIndex in options.indices
 }

@@ -57,6 +57,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.ViewModelProvider
 import com.example.prayasnow.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -310,6 +312,31 @@ fun QuestionImage(imageUrl: String?, modifier: Modifier = Modifier) {
             }
         }
     )
+}
+
+/**
+ * Displays a LaTeX formula as styled monospace text. Shows nothing when the formula is empty.
+ * (Future: swap this for a WebView+MathJax or native LaTeX renderer.)
+ */
+@Composable
+fun QuestionLatex(latexFormula: String?, modifier: Modifier = Modifier) {
+    val formula = latexFormula?.trim().orEmpty()
+    if (formula.isEmpty()) return
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Text(
+            text = formula,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(12.dp)
+        )
+    }
 }
 
 @Composable

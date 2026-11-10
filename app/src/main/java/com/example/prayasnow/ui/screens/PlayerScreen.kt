@@ -77,6 +77,7 @@ import com.example.prayasnow.ui.components.ConfirmDialog
 import com.example.prayasnow.ui.components.EmptyState
 import com.example.prayasnow.ui.components.LoadingBox
 import com.example.prayasnow.ui.components.QuestionImage
+import com.example.prayasnow.ui.components.QuestionLatex
 import com.example.prayasnow.ui.components.QuestionReferenceLine
 import com.example.prayasnow.ui.components.ReportQuestionDialog
 import com.example.prayasnow.ui.LocalAppLanguage
@@ -328,10 +329,17 @@ private fun QuestionContent(
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(top = 14.dp, bottom = 12.dp)
             )
-            QuestionImage(
-                imageUrl = question.imageUrl,
-                modifier = Modifier.padding(bottom = 16.dp)
-            )
+            if (question.latexFormula.isNotBlank()) {
+                QuestionLatex(
+                    latexFormula = question.latexFormula,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                )
+            } else {
+                QuestionImage(
+                    imageUrl = question.imageUrl,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                )
+            }
         }
 
         items(

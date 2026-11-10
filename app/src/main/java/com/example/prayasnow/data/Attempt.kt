@@ -31,7 +31,13 @@ data class QuestionResponse(
     val selectedIndex: Int = -1,
     val markedForReview: Boolean = false,
     val visited: Boolean = false,
-    val timeSpentMs: Long = 0L
+    val timeSpentMs: Long = 0L,
+    /**
+     * When this response last changed on the device that wrote it. Two devices editing
+     * the same run merge per question by this stamp instead of clobbering the whole
+     * session; 0 means a legacy response written before the stamp existed.
+     */
+    val updatedAtMs: Long = 0L
 ) {
     val answered: Boolean get() = selectedIndex >= 0
 }
@@ -69,7 +75,8 @@ data class AttemptQuestion(
     val topic: String,
     val difficulty: String,
     val reference: QuestionReference? = null,
-    val imageUrl: String = ""
+    val imageUrl: String = "",
+    val latexFormula: String = ""
 )
 
 data class SectionResult(
@@ -155,6 +162,7 @@ data class Bookmark(
     val explanation: String,
     val reference: QuestionReference? = null,
     val imageUrl: String = "",
+    val latexFormula: String = "",
     val createdAtMs: Long = System.currentTimeMillis()
 )
 

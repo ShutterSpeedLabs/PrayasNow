@@ -61,6 +61,7 @@ import com.example.prayasnow.ui.components.AppTopBar
 import com.example.prayasnow.ui.components.EmptyState
 import com.example.prayasnow.ui.components.LoadingBox
 import com.example.prayasnow.ui.components.QuestionImage
+import com.example.prayasnow.ui.components.QuestionLatex
 import com.example.prayasnow.ui.components.QuestionReferenceLine
 import com.example.prayasnow.ui.components.ScoreRing
 import com.example.prayasnow.ui.formatDate
@@ -505,10 +506,17 @@ private fun SolutionCard(
                     )
                 }
             }
-            QuestionImage(
-                imageUrl = question.imageUrl,
-                modifier = Modifier.padding(top = 10.dp)
-            )
+            if (question.latexFormula.isNotBlank()) {
+                QuestionLatex(
+                    latexFormula = question.latexFormula,
+                    modifier = Modifier.padding(top = 10.dp)
+                )
+            } else {
+                QuestionImage(
+                    imageUrl = question.imageUrl,
+                    modifier = Modifier.padding(top = 10.dp)
+                )
+            }
             question.options.forEachIndexed { optionIndex, option ->
                 val isCorrect = optionIndex == question.correctIndex
                 val isSelected = optionIndex == selected

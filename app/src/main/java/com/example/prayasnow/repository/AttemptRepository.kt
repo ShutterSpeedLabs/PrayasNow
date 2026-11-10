@@ -8,10 +8,12 @@ import com.example.prayasnow.data.CachedAttempt
 import com.example.prayasnow.data.CachedBookmark
 import com.example.prayasnow.data.CachedSession
 import com.example.prayasnow.data.OfflineJson
+import com.example.prayasnow.data.OutboxKind
 import com.example.prayasnow.data.SessionState
 import com.example.prayasnow.data.TestSession
 import com.example.prayasnow.data.UserStats
 import com.example.prayasnow.data.calculateStats
+import com.example.prayasnow.data.mergeSessions
 import com.example.prayasnow.data.toAttemptOrNull
 import com.example.prayasnow.data.toBookmarkOrNull
 import com.example.prayasnow.data.toSessionOrNull
@@ -211,12 +213,20 @@ class AttemptRepository @Inject constructor(
             remoteSessions.forEach { remote ->
                 val local = userData.session(uid, remote.testId)
                     ?.let { runCatching { OfflineJson.decodeSession(it.payloadJson) }.getOrNull() }
-                if (local == null || remote.updatedAtMs > local.updatedAtMs) {
-                    if (remote.state == SessionState.IN_PROGRESS) {
-                        userData.upsertSession(remote.toCacheRow(uid))
-                    } else {
-                        userData.deleteSession(uid, remote.testId)
+                if (remote.state == SessionState.IN_PROGRESS) {
+                    // Merge per question so a newer snapshot from another device adds its
+                    // answers instead of discarding the ones only this device has.
+                    val merged = if (local == null) remote else mergeSessions(local, remote)
+                    if (local == null || merged != local) {
+                        userData.upsertSession(merged.toCacheRow(uid))
                     }
+                } else {
+                    // The run finished elsewhere; drop the local mirror unless a local
+                    // write for it is still queued.
+                    val pending = database.outboxDao().pendingCount(
+                        uid, OutboxKind.SESSION.name, remote.testId
+                    )
+                    if (pending == 0) userData.deleteSession(uid, remote.testId)
                 }
             }
             // A remote delete is authoritative only when there is no pending local
@@ -226,7 +236,7 @@ class AttemptRepository @Inject constructor(
                 .forEach { stale ->
                     val pending = database.outboxDao().pendingCount(
                         uid,
-                        com.example.prayasnow.data.OutboxKind.SESSION.name,
+                        OutboxKind.SESSION.name,
                         stale.testId
                     )
                     if (pending == 0) userData.deleteSession(uid, stale.testId)

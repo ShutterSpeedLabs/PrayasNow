@@ -1,10 +1,13 @@
 package com.example.prayasnow
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -14,11 +17,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import com.example.prayasnow.repository.LanguageRepository
 import com.example.prayasnow.ui.LocalAppLanguage
 import com.example.prayasnow.ui.navigation.AppNavigation
 import com.example.prayasnow.ui.theme.PrayasNowTheme
+import com.example.prayasnow.viewmodel.AuthViewModel
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.common.api.ApiException
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Locale
 import javax.inject.Inject
@@ -33,18 +39,35 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val language by languageRepository.language.collectAsState()
-            // A configuration context swaps the resource bucket (values-hi) without an
-            // activity restart, so the language switch is instant and keeps the back stack.
-            val localizedContext = remember(language) {
-                val config = Configuration(resources.configuration)
-                config.setLocale(Locale(language.tag))
-                createConfigurationContext(config)
+
+            // Hilt requires a real Activity context; obtain the ViewModel and
+            // ActivityResultLauncher BEFORE overriding any CompositionLocals.
+            val authViewModel: AuthViewModel = hiltViewModel()
+            val googleSignInLauncher = rememberLauncherForActivityResult(
+                contract = StartActivityForResult()
+            ) { result ->
+                result.data?.let { data ->
+                    try {
+                        val task = GoogleSignIn.getSignedInAccountFromIntent(data)
+                        val account = task.getResult(ApiException::class.java)
+                        account?.idToken?.let { token ->
+                            authViewModel.signInWithGoogle(token)
+                        }
+                    } catch (e: ApiException) {
+                        // Google sign-in failed; error surfaced via authState.error in LoginScreen
+                    }
+                }
             }
+
+            // Only override LocalConfiguration (layout direction), not LocalContext.
+            // Overriding LocalContext with a ConfigurationContext breaks HiltViewModel
+            // because it expects a real Activity context.
             val localizedConfiguration = remember(language) {
-                Configuration(localizedContext.resources.configuration)
+                Configuration(resources.configuration).also {
+                    it.setLocale(Locale(language.tag))
+                }
             }
             CompositionLocalProvider(
-                LocalContext provides localizedContext,
                 LocalConfiguration provides localizedConfiguration,
                 LocalAppLanguage provides language
             ) {
@@ -53,7 +76,10 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxSize(),
                         color = MaterialTheme.colorScheme.background
                     ) {
-                        AppNavigation()
+                        AppNavigation(
+                            authViewModel = authViewModel,
+                            googleSignInLauncher = googleSignInLauncher,
+                        )
                     }
                 }
             }

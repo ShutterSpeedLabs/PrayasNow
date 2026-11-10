@@ -119,7 +119,8 @@ fun Question.toAttemptQuestion(): AttemptQuestion = AttemptQuestion(
     topic = topic.ifBlank { "General" },
     difficulty = difficulty,
     reference = reference,
-    imageUrl = imageUrl
+    imageUrl = imageUrl,
+    latexFormula = latexFormula
 )
 
 /** Freezes the run into an immutable attempt, including the question snapshots. */

@@ -1,6 +1,7 @@
 package com.example.prayasnow.ui.screens
 
-import androidx.activity.compose.rememberLauncherForActivityResult
+import android.content.Intent
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -43,7 +44,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,16 +64,16 @@ import com.example.prayasnow.viewmodel.AuthViewModel
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
-import kotlinx.coroutines.launch
+
 
 @Composable
 fun LoginScreen(
     authViewModel: AuthViewModel,
+    googleSignInLauncher: ActivityResultLauncher<Intent>,
     onNavigateToHome: () -> Unit
 ) {
     val context = LocalContext.current
     val authState by authViewModel.authState.collectAsState()
-    val coroutineScope = rememberCoroutineScope()
 
     var name by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
@@ -103,23 +103,8 @@ fun LoginScreen(
         }
     }
 
-    // Google Sign In launcher
-    val googleSignInLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        try {
-            val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
-            val account = task.getResult(ApiException::class.java)
-            account.idToken?.let { token ->
-                coroutineScope.launch {
-                    validationError = null
-                    authViewModel.signInWithGoogle(token)
-                }
-            }
-        } catch (e: ApiException) {
-            validationError = context.getString(R.string.login_google_failed, e.message)
-        }
-    }
+    // Google Sign In launcher is provided by MainActivity (hiltViewModel requires
+    // Activity context; LocalContext is overridden for localization in setContent).
 
     // Start Google Sign In
     fun startGoogleSignIn() {

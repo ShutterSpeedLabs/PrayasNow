@@ -167,7 +167,11 @@ class PlayerViewModel @Inject constructor(
         val question = state.currentQuestion ?: return
         if (optionIndex !in question.options.indices) return
         val existing = state.responses[question.id] ?: QuestionResponse(question.id)
-        val response = existing.copy(selectedIndex = optionIndex, visited = true)
+        val response = existing.copy(
+            selectedIndex = optionIndex,
+            visited = true,
+            updatedAtMs = System.currentTimeMillis()
+        )
         _uiState.update {
             it.copy(
                 responses = it.responses + (question.id to response),
@@ -181,9 +185,10 @@ class PlayerViewModel @Inject constructor(
         val state = _uiState.value
         val question = state.currentQuestion ?: return
         val existing = state.responses[question.id] ?: return
+        val response = existing.copy(selectedIndex = -1, updatedAtMs = System.currentTimeMillis())
         _uiState.update {
             it.copy(
-                responses = it.responses + (question.id to existing.copy(selectedIndex = -1)),
+                responses = it.responses + (question.id to response),
                 practiceFeedback = false
             )
         }
@@ -194,11 +199,12 @@ class PlayerViewModel @Inject constructor(
         val state = _uiState.value
         val question = state.currentQuestion ?: return
         val existing = state.responses[question.id] ?: QuestionResponse(question.id)
+        val response = existing.copy(
+            markedForReview = !existing.markedForReview,
+            updatedAtMs = System.currentTimeMillis()
+        )
         _uiState.update {
-            it.copy(
-                responses = it.responses +
-                    (question.id to existing.copy(markedForReview = !existing.markedForReview))
-            )
+            it.copy(responses = it.responses + (question.id to response))
         }
         persist()
     }
@@ -226,8 +232,9 @@ class PlayerViewModel @Inject constructor(
         val question = state.questions.getOrNull(index) ?: return
         val existing = state.responses[question.id] ?: QuestionResponse(question.id)
         if (existing.visited) return
+        val response = existing.copy(visited = true, updatedAtMs = System.currentTimeMillis())
         _uiState.update {
-            it.copy(responses = it.responses + (question.id to existing.copy(visited = true)))
+            it.copy(responses = it.responses + (question.id to response))
         }
     }
 

@@ -1,6 +1,8 @@
 package com.example.prayasnow.ui.navigation
 
+import android.content.Intent
 import android.net.Uri
+import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -59,9 +61,8 @@ object Route {
 }
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(authViewModel: AuthViewModel, googleSignInLauncher: ActivityResultLauncher<Intent>) {
     val navController = rememberNavController()
-    val authViewModel: AuthViewModel = hiltViewModel()
     val authState by authViewModel.authState.collectAsState()
 
     // Firebase restores its session asynchronously; rendering the graph before that
@@ -88,6 +89,7 @@ fun AppNavigation() {
             composable(Route.LOGIN) {
                 LoginScreen(
                     authViewModel = authViewModel,
+                    googleSignInLauncher = googleSignInLauncher,
                     onNavigateToHome = {
                         navController.navigate(Route.MAIN) {
                             popUpTo(Route.LOGIN) { inclusive = true }
