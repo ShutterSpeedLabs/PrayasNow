@@ -1,0 +1,80 @@
+package me.shutterspeedlabs.prayasnow.viewmodel
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import me.shutterspeedlabs.prayasnow.data.Attempt
+import me.shutterspeedlabs.prayasnow.data.Test
+import me.shutterspeedlabs.prayasnow.data.TestSession
+import me.shutterspeedlabs.prayasnow.repository.AttemptRepository
+import me.shutterspeedlabs.prayasnow.repository.AuthRepository
+import me.shutterspeedlabs.prayasnow.repository.ContentRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class TestDetailUiState(
+    val loading: Boolean = true,
+    val test: Test? = null,
+    val examName: String = "",
+    val session: TestSession? = null,
+    val lastAttempt: Attempt? = null,
+    val error: String? = null
+)
+
+@HiltViewModel
+class TestDetailViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    private val authRepository: AuthRepository,
+    private val contentRepository: ContentRepository,
+    private val attemptRepository: AttemptRepository
+) : ViewModel() {
+
+    val testId: String = savedStateHandle["testId"] ?: ""
+    private val _uiState = MutableStateFlow(TestDetailUiState())
+    val uiState: StateFlow<TestDetailUiState> = _uiState.asStateFlow()
+
+    init {
+        load()
+    }
+
+    private fun load() {
+        viewModelScope.launch {
+            val test = contentRepository.test(testId)
+            if (test == null) {
+                _uiState.update {
+                    it.copy(loading = false, error = "This test is no longer available.")
+                }
+                return@launch
+            }
+            val exam = contentRepository.exam(test.examId)
+            val uid = authRepository.currentUserId
+            val last = uid?.let { attemptRepository.latestAttempt(it, testId) }
+            _uiState.update {
+                it.copy(
+                    loading = false,
+                    test = test,
+                    examName = exam?.name.orEmpty(),
+                    lastAttempt = last
+                )
+            }
+            if (uid != null) {
+                // The mode buttons refuse a fresh start while a session is open, so that
+                // check has to follow the session live. Reading it once here went stale when
+                // the screen was re-shown from the backstack, and "Start practice" then
+                // silently resumed the exam attempt that was really in progress.
+                attemptRepository.sessionForTest(uid, testId).collect { live ->
+                    if (live == null) {
+                        // Empty mirror: pull the remote session into Room, which re-emits.
+                        attemptRepository.session(uid, testId)
+                    }
+                    _uiState.update { it.copy(session = live) }
+                }
+            }
+        }
+    }
+}

@@ -21,7 +21,7 @@ SUBJECT_NAMES = {
     'economics': 'Economics',
 }
 
-# LaTeX formula templates per subject (replaces imageUrl placeholders)
+# LaTeX formula per subject (maps to question index)
 LATEX_FORMULAS = {
     "maths": [
         "$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$",
@@ -29,11 +29,6 @@ LATEX_FORMULAS = {
         "$A = \\pi r^2$",
         "$a^2 + b^2 = c^2$",
         "$\\frac{a}{b} + \\frac{c}{d} = \\frac{ad + bc}{bd}$",
-        "$V = \\frac{4}{3}\\pi r^3$",
-        "$\\sin^2\\theta + \\cos^2\\theta = 1$",
-        "$\\int x^n dx = \\frac{x^{n+1}}{n+1} + C$",
-        "$\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}$",
-        "$\\binom{n}{k} = \\frac{n!}{k!(n-k)!}$",
     ],
     "physics": [
         "$F = ma$",
@@ -41,11 +36,6 @@ LATEX_FORMULAS = {
         "$p = mv$",
         "$V = IR$",
         "$P = VI$",
-        "$Q = It$",
-        "$v = f\\lambda$",
-        "$E = hf$",
-        "$PV = nRT$",
-        "$\\Delta U = Q - W$",
     ],
     "chemistry": [
         "$H_2O$",
@@ -53,11 +43,6 @@ LATEX_FORMULAS = {
         "$NaCl$",
         "$C_6H_{12}O_6$",
         "$2H_2 + O_2 \\rightarrow 2H_2O$",
-        "$pH = -\\log[H^+]$",
-        "$PV = nRT$",
-        "$\\Delta G = \\Delta H - T\\Delta S$",
-        "$CH_4 + 2O_2 \\rightarrow CO_2 + 2H_2O$",
-        "$NH_3$",
     ],
     "science": [
         "$F = ma$",
@@ -68,47 +53,63 @@ LATEX_FORMULAS = {
     ],
 }
 
+# Real question templates per subject with actual question text, options, explanations
 QUESTION_TEMPLATES = {
     "science": [
-        ("What is {concept}?", ["Option A", "Option B", "Option C", "Option D"], 0, "Explanation about {concept}", "General Concept", "EASY"),
-        ("Which of the following is true about {concept}?", ["Option A", "Option B", "Option C", "Option D"], 1, "Explanation", "Concept Understanding", "MEDIUM"),
-        ("In {context}, what happens when {scenario}?", ["Option A", "Option B", "Option C", "Option D"], 2, "Explanation", "Application", "MEDIUM"),
-        ("The SI unit of {quantity} is:", ["Unit A", "Unit B", "Unit C", "Unit D"], 0, "SI unit definition", "Units", "EASY"),
-        ("Which law states that {law_statement}?", ["Law A", "Law B", "Law C", "Law D"], 0, "Law explanation", "Laws", "MEDIUM"),
+        ("What is density?", ["Mass per unit volume", "Volume per unit mass", "Mass × Volume", "Volume × Density"], 0, "Density is defined as mass divided by volume (ρ = m/V).", "General Concept", "EASY"),
+        ("Which of the following is a physical change?", ["Melting of ice", "Burning of wood", "Rusting of iron", "Digestion of food"], 0, "Melting of ice is a physical change as no new substance is formed.", "Physical Change", "EASY"),
+        ("The SI unit of force is:", ["Newton", "Joule", "Watt", "Pascal"], 0, "Force is measured in Newtons (N) in the SI system.", "Units", "EASY"),
+        ("Speed is calculated as:", ["Distance ÷ Time", "Time ÷ Distance", "Distance × Time", "Mass × Velocity"], 0, "Speed = Distance / Time", "Motion", "EASY"),
+        ("Which law states that action and reaction are equal and opposite?", ["Newton's Third Law", "Newton's First Law", "Newton's Second Law", "Law of Gravitation"], 0, "Newton's Third Law states that every action has an equal and opposite reaction.", "Laws", "MEDIUM"),
     ],
     "maths": [
-        ("What is the value of {expression}?", ["Option A", "Option B", "Option C", "Option D"], 0, "Step-by-step solution", "Calculation", "EASY"),
-        ("Solve for x: {equation}", ["x = val1", "x = val2", "x = val3", "x = val4"], 0, "Step-by-step solution", "Algebra", "MEDIUM"),
-        ("Which formula represents {concept}?", ["Formula A", "Formula B", "Formula C", "Formula D"], 0, "Formula explanation", "Formulas", "MEDIUM"),
-        ("The area of {shape} with dimension {dim} is:", ["Area A", "Area B", "Area C", "Area D"], 0, "Area formula application", "Geometry", "EASY"),
-        ("Solve {equation} for x:", ["x = result1", "x = result2", "x = result3", "x = result4"], 0, "Algebraic solution", "Algebra", "EASY"),
+        ("What is the value of x in x + 5 = 12?", ["7", "5", "12", "17"], 0, "Subtract 5 from 12: x = 12 - 5 = 7.", "Algebra", "EASY"),
+        ("Solve for x: 2x = 10", ["x = 5", "x = 10", "x = 2", "x = 20"], 0, "Divide both sides by 2: x = 10 / 2 = 5.", "Algebra", "EASY"),
+        ("The area of a circle with radius r is:", ["πr²", "2πr", "πd", "4/3 πr³"], 0, "Area of circle = π × radius²", "Geometry", "EASY"),
+        ("What is the value of √16?", ["4", "8", "2", "16"], 0, "√16 = 4 because 4 × 4 = 16.", "Arithmetic", "EASY"),
+        ("Simplify: 3x + 5x", ["8x", "15x", "2x", "35x"], 0, "Combine like terms: 3x + 5x = 8x.", "Algebra", "EASY"),
     ],
     "physics": [
-        ("What is the SI unit of {quantity}?", ["Unit A", "Unit B", "Unit C", "Unit D"], 0, "SI unit definition", "Units", "EASY"),
-        ("According to {law_name}, what happens?", ["Result A", "Result B", "Result C", "Result D"], 0, "Law explanation", "Physics Laws", "MEDIUM"),
-        ("The formula for {quantity} is:", ["Formula A", "Formula B", "Formula C", "Formula D"], 0, "Formula derivation", "Formulas", "MEDIUM"),
+        ("What is the SI unit of force?", ["Newton", "Joule", "Watt", "Pascal"], 0, "Force is measured in Newtons (N) in SI units.", "Units", "EASY"),
+        ("According to Newton's Second Law, F = ma means:", ["Force = mass × acceleration", "Force = mass × velocity", "Force = mass × time", "Force = acceleration × time"], 0, "Newton's Second Law states F = ma where m is mass and a is acceleration.", "Motion", "MEDIUM"),
+        ("The formula for kinetic energy is:", ["KE = ½mv²", "KE = mv²", "KE = mgh", "KE = ½mv"], 0, "Kinetic Energy = ½ × mass × velocity²", "Energy", "MEDIUM"),
+        ("Ohm's Law states that V =:", ["IR", "I/R", "R/I", "I × R²"], 0, "Ohm's Law: Voltage = Current × Resistance (V = IR)", "Electricity", "MEDIUM"),
+        ("The SI unit of energy is:", ["Joule", "Newton", "Watt", "Pascal"], 0, "Energy is measured in Joules (J) in SI units.", "Units", "EASY"),
     ],
     "chemistry": [
-        ("The chemical formula of {substance} is:", ["Formula A", "Formula B", "Formula C", "Formula D"], 0, "Chemical formula explanation", "Chemical Formulae", "EASY"),
-        ("In the reaction {reaction}, what is the product?", ["Product A", "Product B", "Product C", "Product D"], 0, "Reaction explanation", "Chemical Reactions", "MEDIUM"),
-        ("Which element has atomic number {number}?", ["Element A", "Element B", "Element C", "Element D"], 0, "Periodic table reference", "Periodic Table", "MEDIUM"),
+        ("The chemical formula of water is:", ["H₂O", "CO₂", "NaCl", "CH₄"], 0, "Water consists of 2 hydrogen atoms and 1 oxygen atom: H₂O.", "Chemical Formulae", "EASY"),
+        ("Carbon dioxide has the formula:", ["CO₂", "CO", "C₂O", "CO₃"], 0, "Carbon dioxide has 1 carbon and 2 oxygen atoms: CO₂.", "Chemical Formulae", "EASY"),
+        ("Which element has the symbol Na?", ["Sodium", "Nitrogen", "Neon", "Nickel"], 0, "Na is the chemical symbol for Sodium (from Latin 'Natrium').", "Periodic Table", "EASY"),
+        ("The chemical formula of methane is:", ["CH₄", "C₂H₆", "C₃H₈", "CH₃"], 0, "Methane has 1 carbon and 4 hydrogen atoms: CH₄.", "Chemical Formulae", "EASY"),
+        ("In the reaction 2H₂ + O₂ → 2H₂O, water is the:", ["Product", "Reactant", "Catalyst", "Byproduct"], 0, "Water (H₂O) is formed as a product of the reaction.", "Chemical Reactions", "MEDIUM"),
     ],
     "biology": [
-        ("The function of {organ/organelle} is?", ["Function A", "Function B", "Function C", "Function D"], 0, "Biological function explanation", "Biology", "EASY"),
-        ("Which process is responsible for {biological_process}?", ["Process A", "Process B", "Process C", "Process D"], 0, "Biological process explanation", "Biology", "MEDIUM"),
+        ("The function of the nucleus is:", ["Control cell activities", "Produce energy", "Store water", "Make proteins"], 0, "The nucleus controls cellular activities and contains genetic material.", "Cell Biology", "EASY"),
+        ("Photosynthesis occurs in:", ["Chloroplasts", "Mitochondria", "Ribosomes", "Cell membrane"], 0, "Chloroplasts contain chlorophyll for photosynthesis.", "Cell Biology", "EASY"),
+        ("Red blood cells contain:", ["Hemoglobin", "Insulin", "Glucose", "Oxygen only"], 0, "Hemoglobin in RBCs carries oxygen throughout the body.", "Human Body", "EASY"),
+        ("Plants absorb water through:", ["Roots", "Leaves", "Stem", "Flowers"], 0, "Root hairs absorb water and minerals from the soil.", "Plant Biology", "EASY"),
+        ("DNA stands for:", ["Deoxyribonucleic acid", "Ribonucleic acid", "Protein acid", "Cell acid"], 0, "DNA = Deoxyribonucleic Acid, the genetic material.", "Genetics", "MEDIUM"),
     ],
     "history": [
-        ("Who {action} in {year}?", ["Person A", "Person B", "Person C", "Person D"], 0, "Historical fact explanation", "History", "EASY"),
-        ("The {event} took place in?", ["Place A", "Place B", "Place C", "Place D"], 0, "Historical context", "History", "EASY"),
-        ("What was the significance of {event}?", ["Significance A", "Significance B", "Significance C", "Significance D"], 0, "Historical significance", "History", "MEDIUM"),
+        ("Who was the first President of India?", ["Dr. Rajendra Prasad", "Dr. S. Radhakrishnan", "Jawaharlal Nehru", "Sardar Patel"], 0, "Dr. Rajendra Prasad was the first President of independent India.", "Modern India", "EASY"),
+        ("The French Revolution began in:", ["1789", "1776", "1848", "1917"], 0, "The French Revolution started in 1789 with the storming of the Bastille.", "World History", "EASY"),
+        ("The Indus Valley Civilization is also called:", ["Harappan Civilization", "Vedic Civilization", "Mauryan Civilization", "Gupta Civilization"], 0, "Indus Valley is named after Harappa, its first excavated site.", "Ancient India", "EASY"),
+        ("Mahatma Gandhi was born in:", ["1869", "1858", "1885", "1900"], 0, "Mahatma Gandhi was born on October 2, 1869 in Porbandar.", "Modern India", "EASY"),
+        ("The Battle of Plassey was fought in:", ["1757", "1761", "1764", "1765"], 0, "The Battle of Plassey took place in 1757 between Siraj-ud-Daulah and Robert Clive.", "Modern India", "MEDIUM"),
     ],
     "geography": [
-        ("Where is {location} located?", ["Region A", "Region B", "Region C", "Region D"], 0, "Geographic location", "Geography", "EASY"),
-        ("Which climate type is found in {region}?", ["Climate A", "Climate B", "Climate C", "Climate D"], 0, "Climate classification", "Geography", "MEDIUM"),
+        ("The largest continent is:", ["Asia", "Africa", "Europe", "North America"], 0, "Asia is the largest continent by both area and population.", "Physical Geography", "EASY"),
+        ("The longest river in the world is:", ["Nile", "Amazon", "Yangtze", "Mississippi"], 0, "The Nile River in Africa is approximately 6,650 km long.", "Physical Geography", "EASY"),
+        ("The capital of India is:", ["New Delhi", "Mumbai", "Kolkata", "Chennai"], 0, "New Delhi is the capital city of India.", "Political Geography", "EASY"),
+        ("The largest ocean is:", ["Pacific Ocean", "Atlantic Ocean", "Indian Ocean", "Arctic Ocean"], 0, "The Pacific Ocean covers the largest area on Earth.", "Physical Geography", "EASY"),
+        ("Mount Everest is located in:", ["Nepal", "India", "China", "Bhutan"], 0, "Mount Everest is in the Himalayas on the border of Nepal and China.", "Physical Geography", "MEDIUM"),
     ],
     "civics": [
-        ("What is the role of {institution}?", ["Role A", "Role B", "Role C", "Role D"], 0, "Civic function explanation", "Civics", "EASY"),
-        ("Which article of the Constitution deals with {topic}?", ["Article A", "Article B", "Article C", "Article D"], 0, "Constitutional provision", "Civics", "MEDIUM"),
+        ("The head of the Indian Union is:", ["President", "Prime Minister", "Vice President", "Chief Justice"], 0, "The President is the constitutional head of the Indian Union.", "Indian Polity", "EASY"),
+        ("The Parliament of India has:", ["Two Houses", "One House", "Three Houses", "Four Houses"], 0, "Indian Parliament has Lok Sabha and Rajya Sabha (bicameral).", "Indian Polity", "EASY"),
+        ("The highest court in India is:", ["Supreme Court", "High Court", "District Court", "Sessions Court"], 0, "The Supreme Court of India is the apex judicial body.", "Indian Polity", "EASY"),
+        ("The fundamental rights are given in:", ["Part III", "Part IV", "Part I", "Part II"], 0, "Fundamental Rights are enshrined in Part III of the Indian Constitution.", "Indian Polity", "MEDIUM"),
+        ("The Prime Minister of India is appointed by:", ["President", "Prime Minister", "Parliament", "Chief Justice"], 0, "The President appoints the Prime Minister of India.", "Indian Polity", "EASY"),
     ],
 }
 
@@ -724,7 +725,6 @@ CHAPTER_STRUCTURE = {
     },
 }
 
-# CSV header with latexFormula column (replaces imageUrl placeholder concept)
 CSV_HEADER = [
     'id', 'testId', 'examId', 'sectionId', 'sectionName', 'text',
     'option1', 'option2', 'option3', 'option4', 'correctIndex',
@@ -743,7 +743,6 @@ def get_latex_formula(subject: str, index: int) -> str:
 
 def generate_questions_for_chapter(class_name, chapter_name, chapter_num, subject_name):
     """Generate 5 questions for a given chapter with LaTeX formula support."""
-    subject_name_title = subject_name
     class_num = int(class_name.replace('class_', ''))
 
     # Determine subject key for LaTeX lookup
@@ -759,7 +758,9 @@ def generate_questions_for_chapter(class_name, chapter_name, chapter_num, subjec
     for i in range(5):
         q_template = q_templates[i % len(q_templates)]
         q_text_template, q_options, q_correct_idx, q_explanation, q_topic, q_difficulty = q_template
-        q_text = q_text_template.replace("{concept}", chapter_name.replace('ch_', '').replace('_', ' ').title())
+        # Replace {concept} with the chapter title for context
+        chapter_title = chapter_name.replace('ch_', '').replace('_', ' ').title()
+        q_text = q_text_template.replace("{concept}", chapter_title)
         q_text = q_text.replace("{class}", class_name.replace('class_', 'Class '))
         q_text = q_text.replace("{subject}", subject_name)
 
@@ -774,7 +775,7 @@ def generate_questions_for_chapter(class_name, chapter_name, chapter_num, subjec
             'testId': f"{class_name}-{subject_name}",
             'examId': f"cbse-{class_name}",
             'sectionId': f"s{chapter_num:02d}",
-            'sectionName': chapter_name.replace('ch_', '').replace('_', ' ').title(),
+            'sectionName': chapter_title,
             'text': q_text,
             'options': q_options,
             'correctIndex': q_correct_idx,

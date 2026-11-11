@@ -1,0 +1,304 @@
+package me.shutterspeedlabs.prayasnow.repository
+
+import androidx.room.withTransaction
+import me.shutterspeedlabs.prayasnow.data.AppDatabase
+import me.shutterspeedlabs.prayasnow.data.Attempt
+import me.shutterspeedlabs.prayasnow.data.Bookmark
+import me.shutterspeedlabs.prayasnow.data.CachedAttempt
+import me.shutterspeedlabs.prayasnow.data.CachedBookmark
+import me.shutterspeedlabs.prayasnow.data.CachedSession
+import me.shutterspeedlabs.prayasnow.data.OfflineJson
+import me.shutterspeedlabs.prayasnow.data.OutboxKind
+import me.shutterspeedlabs.prayasnow.data.SessionState
+import me.shutterspeedlabs.prayasnow.data.TestSession
+import me.shutterspeedlabs.prayasnow.data.UserStats
+import me.shutterspeedlabs.prayasnow.data.calculateStats
+import me.shutterspeedlabs.prayasnow.data.mergeSessions
+import me.shutterspeedlabs.prayasnow.data.toAttemptOrNull
+import me.shutterspeedlabs.prayasnow.data.toBookmarkOrNull
+import me.shutterspeedlabs.prayasnow.data.toSessionOrNull
+import me.shutterspeedlabs.prayasnow.data.toWire
+import me.shutterspeedlabs.prayasnow.sync.OutboxSync
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+
+/**
+ * The only place a user's sessions, attempts and bookmarks are read or written.
+ *
+ * Layout:
+ *  - `users/{uid}/sessions/{testId}`     resumable run, one per test
+ *  - `users/{uid}/attempts/{attemptId}`  append-only submissions
+ *  - `users/{uid}/bookmarks/{questionId}` revision snapshots
+ *
+ * Every write lands in Room and the outbox first. [OutboxSync] delivers it, so a user
+ * can answer, submit and review a test with no connection.
+ */
+@Singleton
+class AttemptRepository @Inject constructor(
+    private val firestore: FirebaseFirestore,
+    private val database: AppDatabase,
+    private val outbox: OutboxSync,
+    private val network: NetworkState
+) {
+    private val userData get() = database.userDataDao()
+    private val writeLock = Mutex()
+
+    fun attempts(uid: String): Flow<List<Attempt>> =
+        userData.attemptsFlow(uid).map { rows -> rows.mapNotNull { it.toModel() } }
+
+    fun attemptsForTest(uid: String, testId: String): Flow<List<Attempt>> =
+        userData.attemptsForTestFlow(uid, testId).map { rows -> rows.mapNotNull { it.toModel() } }
+
+    fun attemptsForExam(uid: String, examId: String): Flow<List<Attempt>> =
+        userData.attemptsForExamFlow(uid, examId).map { rows -> rows.mapNotNull { it.toModel() } }
+
+    fun bookmarks(uid: String): Flow<List<Bookmark>> =
+        userData.bookmarksFlow(uid).map { rows -> rows.mapNotNull { it.toModel() } }
+
+    fun latestActiveSession(uid: String): Flow<TestSession?> =
+        userData.latestActiveSessionFlow(uid).map { row ->
+            row?.let { OfflineJson.decodeSession(it.payloadJson) }
+        }
+
+    fun sessionForTest(uid: String, testId: String): Flow<TestSession?> =
+        userData.sessionForTestFlow(uid, testId).map { row ->
+            row?.let { OfflineJson.decodeSession(it.payloadJson) }
+        }
+
+    fun stats(uid: String): Flow<UserStats> =
+        combine(attempts(uid), userData.bookmarkCountFlow(uid)) { attempts, bookmarks ->
+            calculateStats(attempts, bookmarks)
+        }
+
+    suspend fun session(uid: String, testId: String): TestSession? = withContext(Dispatchers.IO) {
+        val local = userData.session(uid, testId)?.let { row ->
+            runCatching { OfflineJson.decodeSession(row.payloadJson) }.getOrNull()
+        }
+        if (local != null) {
+            return@withContext local.takeIf { it.state == SessionState.IN_PROGRESS }
+        }
+
+        val fresh = network.remoteIfOnline {
+            val snapshot = sessionsCollection(uid).document(testId).get().await()
+            if (snapshot.exists()) snapshot.toSessionOrNull() else null
+        } ?: return@withContext null
+        if (fresh.state != SessionState.IN_PROGRESS) return@withContext null
+        userData.upsertSession(fresh.toCacheRow(uid))
+        fresh
+    }
+
+    suspend fun saveSession(uid: String, session: TestSession): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                writeLock.withLock {
+                    database.withTransaction {
+                        userData.upsertSession(session.toCacheRow(uid))
+                        outbox.enqueueSession(uid, session)
+                    }
+                }
+                outbox.schedule()
+            }
+        }
+
+    /** Drops the saved run locally and remotely, so a retry starts empty. */
+    suspend fun resetSession(uid: String, testId: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                writeLock.withLock {
+                    database.withTransaction {
+                        userData.deleteSession(uid, testId)
+                        outbox.enqueueSessionReset(uid, testId)
+                    }
+                }
+                outbox.schedule()
+            }
+        }
+
+    /**
+     * Stores the immutable attempt and removes the resumable session, both in one
+     * transaction. The attempt is what result and history screens read from.
+     */
+    suspend fun submit(uid: String, attempt: Attempt): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                writeLock.withLock {
+                    database.withTransaction {
+                        userData.upsertAttempt(attempt.toCacheRow(uid))
+                        userData.deleteSession(uid, attempt.testId)
+                        outbox.enqueueAttempt(uid, attempt)
+                        outbox.enqueueSessionReset(uid, attempt.testId)
+                    }
+                }
+                outbox.schedule()
+            }
+        }
+
+    suspend fun attempt(uid: String, attemptId: String): Attempt? =
+        withContext(Dispatchers.IO) {
+            userData.attempt(attemptId)?.toModel() ?: run {
+                val snapshot = network.remoteIfOnline {
+                    attemptsCollection(uid).document(attemptId).get().await()
+                }
+                val remote = snapshot?.takeIf { it.exists() }?.toAttemptOrNull()
+                remote?.also { userData.upsertAttempt(it.toCacheRow(uid)) }
+            }
+        }
+
+    suspend fun latestAttempt(uid: String, testId: String): Attempt? =
+        withContext(Dispatchers.IO) {
+            userData.latestAttempt(uid, testId)?.toModel() ?: run {
+                val snapshot = network.remoteIfOnline {
+                    attemptsCollection(uid)
+                        .whereEqualTo("testId", testId)
+                        .orderBy("submittedAtMs", Query.Direction.DESCENDING)
+                        .limit(1)
+                        .get()
+                        .await()
+                        .documents
+                        .firstOrNull()
+                }
+                val remote = snapshot?.toAttemptOrNull()
+                remote?.also { userData.upsertAttempt(it.toCacheRow(uid)) }
+            }
+        }
+
+    suspend fun isBookmarked(uid: String, questionId: String): Boolean =
+        withContext(Dispatchers.IO) { userData.bookmark(uid, questionId) != null }
+
+    suspend fun setBookmark(uid: String, bookmark: Bookmark, add: Boolean): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                writeLock.withLock {
+                    database.withTransaction {
+                        if (add) {
+                            userData.upsertBookmark(bookmark.toCacheRow(uid))
+                            outbox.enqueueBookmarkAdd(uid, bookmark)
+                        } else {
+                            userData.deleteBookmark(uid, bookmark.questionId)
+                            outbox.enqueueBookmarkRemove(uid, bookmark.questionId)
+                        }
+                    }
+                }
+                outbox.schedule()
+            }
+        }
+
+    /**
+     * Pulls remote history into the mirror. Best-effort: a failed pull leaves local
+     * data untouched and is not surfaced as an error.
+     */
+    suspend fun refresh(uid: String): Unit = withContext(Dispatchers.IO) {
+        network.remoteIfOnline {
+            attemptsCollection(uid).orderBy("submittedAtMs", Query.Direction.DESCENDING).get().await()
+                .documents
+                .mapNotNull { it.toAttemptOrNull() }
+                .takeIf { it.isNotEmpty() }
+                ?.let { rows -> userData.upsertAttempts(rows.map { it.toCacheRow(uid) }) }
+        }
+
+        network.remoteIfOnline {
+            val remoteSessions = sessionsCollection(uid).get().await().documents
+                .mapNotNull { it.toSessionOrNull() }
+            val remoteIds = remoteSessions.map { it.testId }.toSet()
+            remoteSessions.forEach { remote ->
+                val local = userData.session(uid, remote.testId)
+                    ?.let { runCatching { OfflineJson.decodeSession(it.payloadJson) }.getOrNull() }
+                if (remote.state == SessionState.IN_PROGRESS) {
+                    // Merge per question so a newer snapshot from another device adds its
+                    // answers instead of discarding the ones only this device has.
+                    val merged = if (local == null) remote else mergeSessions(local, remote)
+                    if (local == null || merged != local) {
+                        userData.upsertSession(merged.toCacheRow(uid))
+                    }
+                } else {
+                    // The run finished elsewhere; drop the local mirror unless a local
+                    // write for it is still queued.
+                    val pending = database.outboxDao().pendingCount(
+                        uid, OutboxKind.SESSION.name, remote.testId
+                    )
+                    if (pending == 0) userData.deleteSession(uid, remote.testId)
+                }
+            }
+            // A remote delete is authoritative only when there is no pending local
+            // write for that test; queued entries are left alone.
+            userData.sessions(uid)
+                .filter { it.testId !in remoteIds && it.state == SessionState.IN_PROGRESS.name }
+                .forEach { stale ->
+                    val pending = database.outboxDao().pendingCount(
+                        uid,
+                        OutboxKind.SESSION.name,
+                        stale.testId
+                    )
+                    if (pending == 0) userData.deleteSession(uid, stale.testId)
+                }
+        }
+
+        network.remoteIfOnline {
+            bookmarksCollection(uid).get().await().documents.mapNotNull { it.toBookmarkOrNull() }
+                .takeIf { it.isNotEmpty() }
+                ?.let { rows -> userData.upsertBookmarks(rows.map { it.toCacheRow(uid) }) }
+        }
+        Unit
+    }
+
+    suspend fun clearLocalUserData(uid: String) = withContext(Dispatchers.IO) {
+        database.withTransaction {
+            userData.clearSessions(uid)
+            userData.clearAttempts(uid)
+            userData.clearBookmarks(uid)
+            database.outboxDao().clear(uid)
+        }
+    }
+
+    private fun sessionsCollection(uid: String) =
+        firestore.collection("users").document(uid).collection("sessions")
+
+    private fun attemptsCollection(uid: String) =
+        firestore.collection("users").document(uid).collection("attempts")
+
+    private fun bookmarksCollection(uid: String) =
+        firestore.collection("users").document(uid).collection("bookmarks")
+
+    private fun TestSession.toCacheRow(uid: String) = CachedSession(
+        uid = uid,
+        testId = testId,
+        examId = examId,
+        mode = mode.name,
+        state = state.name,
+        updatedAtMs = updatedAtMs,
+        payloadJson = OfflineJson.encodeSession(this)
+    )
+
+    private fun Attempt.toCacheRow(uid: String) = CachedAttempt(
+        attemptId = attemptId,
+        uid = uid,
+        testId = testId,
+        examId = examId,
+        submittedAtMs = submittedAtMs,
+        payloadJson = OfflineJson.encodeAttempt(this)
+    )
+
+    private fun CachedAttempt.toModel(): Attempt? =
+        runCatching { OfflineJson.decodeAttempt(payloadJson) }.getOrNull()
+
+    private fun Bookmark.toCacheRow(uid: String) = CachedBookmark(
+        uid = uid,
+        questionId = questionId,
+        testId = testId,
+        createdAtMs = createdAtMs,
+        payloadJson = OfflineJson.encodeBookmark(this)
+    )
+
+    private fun CachedBookmark.toModel(): Bookmark? =
+        runCatching { OfflineJson.decodeBookmark(payloadJson) }.getOrNull()
+}

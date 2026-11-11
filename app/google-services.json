@@ -9,7 +9,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:231452817563:android:f3c9473d7a13ac862aee3e",
         "android_client_info": {
-          "package_name": "com.example.prayasnow"
+          "package_name": "me.shutterspeedlabs.prayasnow"
         }
       },
       "oauth_client": [
@@ -17,7 +17,7 @@
           "client_id": "231452817563-dvq0vcg7f16llk9visj09p367s43vlg2.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.example.prayasnow",
+            "package_name": "me.shutterspeedlabs.prayasnow",
             "certificate_hash": "0788360e4e9568e0c3b9e9169a6dd074a6c1ba7a"
           }
         },

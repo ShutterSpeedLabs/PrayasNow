@@ -14,19 +14,19 @@ val keystoreProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.example.prayasnow"
+    namespace = "me.shutterspeedlabs.prayasnow"
     compileSdk = 36
 
     defaultConfig {
         // Keep the existing id while the Firebase app for the final package is being set
         // up; README documents the one change needed before the first Play upload.
-        applicationId = "com.example.prayasnow"
+        applicationId = "me.shutterspeedlabs.prayasnow"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
 
-        testInstrumentationRunner = "com.example.prayasnow.HiltTestRunner"
+        testInstrumentationRunner = "in.shutterspeedlabs.prayasnow.HiltTestRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
