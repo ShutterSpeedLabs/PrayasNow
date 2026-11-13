@@ -26,10 +26,10 @@ SUBJECT_NAMES = {
 QUESTION_TEMPLATES = {
     "science": [
         ("What is density?", ["Mass per unit volume", "Volume per unit mass", "Mass × Volume", "Volume × Density"], 0, "Density is defined as mass divided by volume (ρ = m/V).", "General Concept", "EASY", "$\\rho = \\frac{m}{V}$", "ρ = m / V"),
-        ("Which of the following is a physical change?", ["Melting of ice", "Burning of wood", "Rusting of iron", "Digestion of food"], 0, "Melting of ice is a physical change as no new substance is formed.", "Physical Change", "EASY", "$F = ma$", "F = ma"),
-        ("The SI unit of force is:", ["Newton", "Joule", "Watt", "Pascal"], 0, "Force is measured in Newtons (N) in the SI system.", "Units", "EASY", "$\\text{speed} = \\frac{\\text{distance}}{\\text{time}}$", "speed = distance / time"),
-        ("Speed is calculated as:", ["Distance ÷ Time", "Time ÷ Distance", "Distance × Time", "Mass × Velocity"], 0, "Speed = Distance / Time", "Motion", "EASY", "$\\text{work} = \\text{force} \\times \\text{distance}$", "work = force × distance"),
-        ("Which law states that action and reaction are equal and opposite?", ["Newton's Third Law", "Newton's First Law", "Newton's Second Law", "Law of Gravitation"], 0, "Newton's Third Law states that every action has an equal and opposite reaction.", "Laws", "MEDIUM", "$\\text{pressure} = \\frac{\\text{force}}{\\text{area}}$", "pressure = force / area"),
+        ("Which of the following is a physical change?", ["Melting of ice", "Burning of wood", "Rusting of iron", "Digestion of food"], 0, "Melting of ice is a physical change as no new substance is formed.", "Physical Change", "EASY", "", ""),
+        ("The SI unit of force is:", ["Newton", "Joule", "Watt", "Pascal"], 0, "Force is measured in Newtons (N) in the SI system.", "Units", "EASY", "$F = ma$", "F = ma"),
+        ("Speed is calculated as:", ["Distance ÷ Time", "Time ÷ Distance", "Distance × Time", "Mass × Velocity"], 0, "Speed = Distance / Time", "Motion", "EASY", "$\\text{speed} = \\frac{\\text{distance}}{\\text{time}}$", "speed = distance / time"),
+        ("Which law states that action and reaction are equal and opposite?", ["Newton's Third Law", "Newton's First Law", "Newton's Second Law", "Law of Gravitation"], 0, "Newton's Third Law states that every action has an equal and opposite reaction.", "Laws", "MEDIUM", "$F_{action} = -F_{reaction}$", "F(action) = −F(reaction)"),
     ],
     "maths": [
         ("What is the value of x in x + 5 = 12?", ["7", "5", "12", "17"], 0, "Subtract 5 from 12: x = 12 - 5 = 7.", "Algebra", "EASY", "$x + 5 = 12$", "x + 5 = 12"),
@@ -43,7 +43,7 @@ QUESTION_TEMPLATES = {
         ("According to Newton's Second Law, F = ma means:", ["Force = mass × acceleration", "Force = mass × velocity", "Force = mass × time", "Force = acceleration × time"], 0, "Newton's Second Law states F = ma where m is mass and a is acceleration.", "Motion", "MEDIUM", "$F = ma$", "F = ma"),
         ("The formula for kinetic energy is:", ["KE = ½mv²", "KE = mv²", "KE = mgh", "KE = ½mv"], 0, "Kinetic Energy = ½ × mass × velocity²", "Energy", "MEDIUM", "$KE = \\frac{1}{2}mv^2$", "KE = ½mv²"),
         ("Ohm's Law states that V =:", ["IR", "I/R", "R/I", "I × R²"], 0, "Ohm's Law: Voltage = Current × Resistance (V = IR)", "Electricity", "MEDIUM", "$V = IR$", "V = I × R"),
-        ("The SI unit of energy is:", ["Joule", "Newton", "Watt", "Pascal"], 0, "Energy is measured in Joules (J) in SI units.", "Units", "EASY", "$E = hf$", "E = hf"),
+        ("The SI unit of energy is:", ["Joule", "Newton", "Watt", "Pascal"], 0, "Energy is measured in Joules (J) in SI units.", "Units", "EASY", "", ""),
     ],
     "chemistry": [
         ("The chemical formula of water is:", ["H₂O", "CO₂", "NaCl", "CH₄"], 0, "Water consists of 2 hydrogen atoms and 1 oxygen atom: H₂O.", "Chemical Formulae", "EASY", "$H_2O$", "H₂O"),
@@ -53,11 +53,11 @@ QUESTION_TEMPLATES = {
         ("In the reaction 2H₂ + O₂ → 2H₂O, water is the:", ["Product", "Reactant", "Catalyst", "Byproduct"], 0, "Water (H₂O) is formed as a product of the reaction.", "Chemical Reactions", "MEDIUM", "$2H_2 + O_2 \\rightarrow 2H_2O$", "2H₂ + O₂ → 2H₂O"),
     ],
     "biology": [
-        ("The function of the nucleus is:", ["Control cell activities", "Produce energy", "Store water", "Make proteins"], 0, "The nucleus controls cellular activities and contains genetic material.", "Cell Biology", "EASY", "$\\text{DNA}$", "DNA"),
-        ("Photosynthesis occurs in:", ["Chloroplasts", "Mitochondria", "Ribosomes", "Cell membrane"], 0, "Chloroplasts contain chlorophyll for photosynthesis.", "Cell Biology", "EASY", "$\\text{photosynthesis}$", "photosynthesis"),
-        ("Red blood cells contain:", ["Hemoglobin", "Insulin", "Glucose", "Oxygen only"], 0, "Hemoglobin in RBCs carries oxygen throughout the body.", "Human Body", "EASY", "$\\text{hemoglobin}$", "hemoglobin"),
-        ("Plants absorb water through:", ["Roots", "Leaves", "Stem", "Flowers"], 0, "Root hairs absorb water and minerals from the soil.", "Plant Biology", "EASY", "$\\text{roots}$", "roots"),
-        ("DNA stands for:", ["Deoxyribonucleic acid", "Ribonucleic acid", "Protein acid", "Cell acid"], 0, "DNA = Deoxyribonucleic Acid, the genetic material.", "Genetics", "MEDIUM", "$\\text{DNA}$", "DNA"),
+        ("The function of the nucleus is:", ["Control cell activities", "Produce energy", "Store water", "Make proteins"], 0, "The nucleus controls cellular activities and contains genetic material.", "Cell Biology", "EASY", "", ""),
+        ("Photosynthesis occurs in:", ["Chloroplasts", "Mitochondria", "Ribosomes", "Cell membrane"], 0, "Chloroplasts contain chlorophyll for photosynthesis.", "Cell Biology", "EASY", "", ""),
+        ("Red blood cells contain:", ["Hemoglobin", "Insulin", "Glucose", "Oxygen only"], 0, "Hemoglobin in RBCs carries oxygen throughout the body.", "Human Body", "EASY", "", ""),
+        ("Plants absorb water through:", ["Roots", "Leaves", "Stem", "Flowers"], 0, "Root hairs absorb water and minerals from the soil.", "Plant Biology", "EASY", "", ""),
+        ("DNA stands for:", ["Deoxyribonucleic acid", "Ribonucleic acid", "Protein acid", "Cell acid"], 0, "DNA = Deoxyribonucleic Acid, the genetic material.", "Genetics", "MEDIUM", "", ""),
     ],
     "history": [
         ("Who was the first President of India?", ["Dr. Rajendra Prasad", "Dr. S. Radhakrishnan", "Jawaharlal Nehru", "Sardar Patel"], 0, "Dr. Rajendra Prasad was the first President of independent India.", "Modern India", "EASY", "", ""),
@@ -704,19 +704,49 @@ CSV_HEADER = [
 ]
 
 
-def generate_questions_for_chapter(class_name, chapter_name, chapter_num, subject_name):
+TEMPLATE_ALIASES = {
+    'mathematics': 'maths',
+    'math': 'maths',
+    'social_science': 'social_science',
+    'political_science': 'political_science',
+}
+
+# Subjects with no template of their own (economics, political science branches) get plain
+# text questions instead of borrowing a science/physics template, which would show a
+# formula unrelated to the question.
+NO_FORMULA_SUBJECTS = set()
+
+
+def generic_templates(chapter_title):
+    """Plain-text questions for chapters without a subject template."""
+    return [
+        (f"Which of the following topics does {chapter_title} deal with?",
+         [chapter_title, "An unrelated topic", "A topic from another subject", "None of these"],
+         0, f"{chapter_title} is the chapter under study.", "Chapter", "EASY", "", ""),
+        (f"{chapter_title} is best described as:",
+         ["A chapter of the syllabus", "A formula", "A unit of measurement", "An experiment"],
+         0, f"{chapter_title} is a chapter covered in this course.", "Chapter", "EASY", "", ""),
+    ]
+
+
+def generate_questions_for_chapter(class_name, chapter_name, chapter_num, subject_name, template_subject=None):
     """Generate 5 questions for a given chapter with LaTeX formula support."""
     class_num = int(class_name.replace('class_', ''))
 
-    # Determine subject key
-    subject_key_lower = subject_name.lower().replace(' ', '_')
-    q_templates = QUESTION_TEMPLATES.get(subject_key_lower, QUESTION_TEMPLATES['science'])
+    chapter_title = chapter_name.replace('ch_', '').replace('_', ' ').title()
+
+    # Determine subject key. `template_subject` lets a sub-subject (e.g. history inside
+    # social science) pick its own template instead of the parent subject's.
+    lookup = (template_subject or subject_name).lower().replace(' ', '_')
+    lookup = TEMPLATE_ALIASES.get(lookup, lookup)
+    q_templates = QUESTION_TEMPLATES.get(lookup)
+    if q_templates is None or lookup in NO_FORMULA_SUBJECTS:
+        q_templates = generic_templates(chapter_title)
 
     questions = []
     for i in range(5):
         q_template = q_templates[i % len(q_templates)]
         q_text_template, q_options, q_correct_idx, q_explanation, q_topic, q_difficulty, latex_formula, display_formula = q_template
-        chapter_title = chapter_name.replace('ch_', '').replace('_', ' ').title()
         q_text = q_text_template.replace("{concept}", chapter_title)
         q_text = q_text.replace("{class}", class_name.replace('class_', 'Class '))
         q_text = q_text.replace("{subject}", subject_name)
@@ -766,7 +796,7 @@ def generate_all_csv():
                         chapter_num = int(ch_match.group(1)) if ch_match else 1
 
                         questions, ref_chapter, ref_page, ref_qid_base = generate_questions_for_chapter(
-                            class_name, chapter_name, chapter_num, subject_name
+                            class_name, chapter_name, chapter_num, subject_name, template_subject=sub_subject
                         )
 
                         class_dir = BASE_DIR / class_name / subject / sub_subject
