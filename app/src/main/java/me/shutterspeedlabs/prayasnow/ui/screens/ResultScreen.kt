@@ -518,6 +518,14 @@ private fun SolutionCard(
                     modifier = Modifier.padding(top = 10.dp)
                 )
             }
+            if (question.sectionName.isNotBlank()) {
+                Text(
+                    text = stringResource(R.string.player_chapter_label, question.sectionName),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
             question.options.forEachIndexed { optionIndex, option ->
                 val isCorrect = optionIndex == question.correctIndex
                 val isSelected = optionIndex == selected
