@@ -316,14 +316,14 @@ fun QuestionImage(imageUrl: String?, modifier: Modifier = Modifier) {
 }
 
 /**
- * Displays a LaTeX formula as styled text. Shows nothing when the formula is empty.
- * Note: This shows the LaTeX source code. For rendered LaTeX, a WebView+MathJax
- * integration can be added here once the androidx.compose.ui dependency is resolved.
+ * Displays a formula using Unicode characters (e.g., "H₂O", "CO₂", "2H₂ + O₂ → 2H₂O").
+ * Falls back to the LaTeX source if no Unicode display is available.
+ * Shows nothing when the formula is empty.
  */
 @Composable
-fun QuestionLatex(latexFormula: String?, modifier: Modifier = Modifier) {
-    val formula = latexFormula?.trim().orEmpty()
-    if (formula.isEmpty()) return
+fun QuestionLatex(latexFormula: String?, modifier: Modifier = Modifier, displayFormula: String? = null) {
+    val display = displayFormula?.trim().orEmpty().ifEmpty { latexFormula?.trim().orEmpty() }
+    if (display.isEmpty()) return
 
     Box(
         modifier = modifier
@@ -333,7 +333,7 @@ fun QuestionLatex(latexFormula: String?, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.CenterStart
     ) {
         Text(
-            text = formula,
+            text = display,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(12.dp)

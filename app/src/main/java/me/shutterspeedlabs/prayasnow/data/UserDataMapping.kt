@@ -145,7 +145,8 @@ internal fun DocumentSnapshot.toAttemptOrNull(): Attempt? {
             difficulty = map["difficulty"] as? String ?: "MEDIUM",
             reference = (map["reference"] as? Map<*, *>).toReferenceOrNull(),
             imageUrl = map["imageUrl"] as? String ?: "",
-            latexFormula = map["latexFormula"] as? String ?: ""
+            latexFormula = map["latexFormula"] as? String ?: "",
+            formulaDisplay = map["formulaDisplay"] as? String ?: ""
         )
     }
 

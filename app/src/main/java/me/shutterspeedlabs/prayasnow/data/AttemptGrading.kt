@@ -120,7 +120,8 @@ fun Question.toAttemptQuestion(): AttemptQuestion = AttemptQuestion(
     difficulty = difficulty,
     reference = reference,
     imageUrl = imageUrl,
-    latexFormula = latexFormula
+    latexFormula = latexFormula,
+    formulaDisplay = formulaDisplay
 )
 
 /** Freezes the run into an immutable attempt, including the question snapshots. */

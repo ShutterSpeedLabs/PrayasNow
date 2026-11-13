@@ -506,9 +506,10 @@ private fun SolutionCard(
                     )
                 }
             }
-            if (question.latexFormula.isNotBlank()) {
+            if (question.formulaDisplay.isNotBlank() || question.latexFormula.isNotBlank()) {
                 QuestionLatex(
                     latexFormula = question.latexFormula,
+                    displayFormula = question.formulaDisplay,
                     modifier = Modifier.padding(top = 10.dp)
                 )
             } else {

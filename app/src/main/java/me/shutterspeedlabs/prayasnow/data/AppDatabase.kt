@@ -19,7 +19,7 @@ import javax.inject.Singleton
         CachedBookmark::class,
         OutboxEntry::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = true
 )
 @Singleton
@@ -58,12 +58,44 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Adds a column only when the table does not already have it. Migrations have to
+         * stay idempotent here: the same build shipped to a device once with a schema that
+         * Room could not validate, so the on-disk table may already contain the column.
+         */
+        private fun Migration.addColumnIfMissing(
+            database: SupportSQLiteDatabase,
+            table: String,
+            column: String,
+            definition: String
+        ) {
+            val hasColumn = database.query("PRAGMA table_info(" + table + ")").use { cursor ->
+                val nameIndex = cursor.getColumnIndex("name")
+                if (nameIndex < 0) return@use false
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(nameIndex) == column) return@use true
+                }
+                false
+            }
+            if (!hasColumn) {
+                database.execSQL("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition)
+            }
+        }
+
         /** Optional image shown above a question's options; empty for text-only questions. */
         private val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL(
-                    "ALTER TABLE cached_questions ADD COLUMN imageUrl TEXT NOT NULL DEFAULT ''"
-                )
+                addColumnIfMissing(database, "cached_questions", "imageUrl", "TEXT NOT NULL DEFAULT ''")
+                addColumnIfMissing(database, "cached_questions", "latexFormula", "TEXT NOT NULL DEFAULT ''")
+                addColumnIfMissing(database, "cached_questions", "formulaDisplay", "TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        /** Unicode formula display text, kept beside the LaTeX source of a question. */
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                addColumnIfMissing(database, "cached_questions", "latexFormula", "TEXT NOT NULL DEFAULT ''")
+                addColumnIfMissing(database, "cached_questions", "formulaDisplay", "TEXT NOT NULL DEFAULT ''")
             }
         }
 
@@ -79,7 +111,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DB_NAME
                 )
-                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

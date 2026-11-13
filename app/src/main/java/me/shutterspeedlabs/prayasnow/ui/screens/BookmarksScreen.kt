@@ -127,9 +127,10 @@ private fun BookmarkCard(bookmark: Bookmark, onRemove: () -> Unit) {
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.padding(top = 10.dp)
             )
-            if (bookmark.latexFormula.isNotBlank()) {
+            if (bookmark.formulaDisplay.isNotBlank() || bookmark.latexFormula.isNotBlank()) {
                 QuestionLatex(
                     latexFormula = bookmark.latexFormula,
+                    displayFormula = bookmark.formulaDisplay,
                     modifier = Modifier.padding(top = 10.dp)
                 )
             } else {

@@ -21,95 +21,64 @@ SUBJECT_NAMES = {
     'economics': 'Economics',
 }
 
-# LaTeX formula per subject (maps to question index)
-LATEX_FORMULAS = {
-    "maths": [
-        "$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$",
-        "$ax^2 + bx + c = 0$",
-        "$A = \\pi r^2$",
-        "$a^2 + b^2 = c^2$",
-        "$\\frac{a}{b} + \\frac{c}{d} = \\frac{ad + bc}{bd}$",
-    ],
-    "physics": [
-        "$F = ma$",
-        "$E = \\frac{1}{2}mv^2$",
-        "$p = mv$",
-        "$V = IR$",
-        "$P = VI$",
-    ],
-    "chemistry": [
-        "$H_2O$",
-        "$CO_2$",
-        "$NaCl$",
-        "$C_6H_{12}O_6$",
-        "$2H_2 + O_2 \\rightarrow 2H_2O$",
-    ],
-    "science": [
-        "$F = ma$",
-        "$\\text{density} = \\frac{\\text{mass}}{\\text{volume}}$",
-        "$\\text{speed} = \\frac{\\text{distance}}{\\text{time}}$",
-        "$\\text{work} = \\text{force} \\times \\text{distance}$",
-        "$\\text{pressure} = \\frac{\\text{force}}{\\text{area}}$",
-    ],
-}
-
-# Real question templates per subject with actual question text, options, explanations
+# Question templates with matched LaTeX + Unicode display formulas
+# Format: (question_text, options, correct_idx, explanation, topic, difficulty, latex_formula, display_formula)
 QUESTION_TEMPLATES = {
     "science": [
-        ("What is density?", ["Mass per unit volume", "Volume per unit mass", "Mass × Volume", "Volume × Density"], 0, "Density is defined as mass divided by volume (ρ = m/V).", "General Concept", "EASY"),
-        ("Which of the following is a physical change?", ["Melting of ice", "Burning of wood", "Rusting of iron", "Digestion of food"], 0, "Melting of ice is a physical change as no new substance is formed.", "Physical Change", "EASY"),
-        ("The SI unit of force is:", ["Newton", "Joule", "Watt", "Pascal"], 0, "Force is measured in Newtons (N) in the SI system.", "Units", "EASY"),
-        ("Speed is calculated as:", ["Distance ÷ Time", "Time ÷ Distance", "Distance × Time", "Mass × Velocity"], 0, "Speed = Distance / Time", "Motion", "EASY"),
-        ("Which law states that action and reaction are equal and opposite?", ["Newton's Third Law", "Newton's First Law", "Newton's Second Law", "Law of Gravitation"], 0, "Newton's Third Law states that every action has an equal and opposite reaction.", "Laws", "MEDIUM"),
+        ("What is density?", ["Mass per unit volume", "Volume per unit mass", "Mass × Volume", "Volume × Density"], 0, "Density is defined as mass divided by volume (ρ = m/V).", "General Concept", "EASY", "$\\rho = \\frac{m}{V}$", "ρ = m / V"),
+        ("Which of the following is a physical change?", ["Melting of ice", "Burning of wood", "Rusting of iron", "Digestion of food"], 0, "Melting of ice is a physical change as no new substance is formed.", "Physical Change", "EASY", "$F = ma$", "F = ma"),
+        ("The SI unit of force is:", ["Newton", "Joule", "Watt", "Pascal"], 0, "Force is measured in Newtons (N) in the SI system.", "Units", "EASY", "$\\text{speed} = \\frac{\\text{distance}}{\\text{time}}$", "speed = distance / time"),
+        ("Speed is calculated as:", ["Distance ÷ Time", "Time ÷ Distance", "Distance × Time", "Mass × Velocity"], 0, "Speed = Distance / Time", "Motion", "EASY", "$\\text{work} = \\text{force} \\times \\text{distance}$", "work = force × distance"),
+        ("Which law states that action and reaction are equal and opposite?", ["Newton's Third Law", "Newton's First Law", "Newton's Second Law", "Law of Gravitation"], 0, "Newton's Third Law states that every action has an equal and opposite reaction.", "Laws", "MEDIUM", "$\\text{pressure} = \\frac{\\text{force}}{\\text{area}}$", "pressure = force / area"),
     ],
     "maths": [
-        ("What is the value of x in x + 5 = 12?", ["7", "5", "12", "17"], 0, "Subtract 5 from 12: x = 12 - 5 = 7.", "Algebra", "EASY"),
-        ("Solve for x: 2x = 10", ["x = 5", "x = 10", "x = 2", "x = 20"], 0, "Divide both sides by 2: x = 10 / 2 = 5.", "Algebra", "EASY"),
-        ("The area of a circle with radius r is:", ["πr²", "2πr", "πd", "4/3 πr³"], 0, "Area of circle = π × radius²", "Geometry", "EASY"),
-        ("What is the value of √16?", ["4", "8", "2", "16"], 0, "√16 = 4 because 4 × 4 = 16.", "Arithmetic", "EASY"),
-        ("Simplify: 3x + 5x", ["8x", "15x", "2x", "35x"], 0, "Combine like terms: 3x + 5x = 8x.", "Algebra", "EASY"),
+        ("What is the value of x in x + 5 = 12?", ["7", "5", "12", "17"], 0, "Subtract 5 from 12: x = 12 - 5 = 7.", "Algebra", "EASY", "$x + 5 = 12$", "x + 5 = 12"),
+        ("Solve for x: 2x = 10", ["x = 5", "x = 10", "x = 2", "x = 20"], 0, "Divide both sides by 2: x = 10 / 2 = 5.", "Algebra", "EASY", "$2x = 10$", "2x = 10"),
+        ("The area of a circle with radius r is:", ["πr²", "2πr", "πd", "4/3 πr³"], 0, "Area of circle = π × radius²", "Geometry", "EASY", "$A = \\pi r^2$", "A = π r²"),
+        ("What is the value of √16?", ["4", "8", "2", "16"], 0, "√16 = 4 because 4 × 4 = 16.", "Arithmetic", "EASY", "$\\sqrt{16} = 4$", "√16 = 4"),
+        ("Simplify: 3x + 5x", ["8x", "15x", "2x", "35x"], 0, "Combine like terms: 3x + 5x = 8x.", "Algebra", "EASY", "$3x + 5x = 8x$", "3x + 5x = 8x"),
     ],
     "physics": [
-        ("What is the SI unit of force?", ["Newton", "Joule", "Watt", "Pascal"], 0, "Force is measured in Newtons (N) in SI units.", "Units", "EASY"),
-        ("According to Newton's Second Law, F = ma means:", ["Force = mass × acceleration", "Force = mass × velocity", "Force = mass × time", "Force = acceleration × time"], 0, "Newton's Second Law states F = ma where m is mass and a is acceleration.", "Motion", "MEDIUM"),
-        ("The formula for kinetic energy is:", ["KE = ½mv²", "KE = mv²", "KE = mgh", "KE = ½mv"], 0, "Kinetic Energy = ½ × mass × velocity²", "Energy", "MEDIUM"),
-        ("Ohm's Law states that V =:", ["IR", "I/R", "R/I", "I × R²"], 0, "Ohm's Law: Voltage = Current × Resistance (V = IR)", "Electricity", "MEDIUM"),
-        ("The SI unit of energy is:", ["Joule", "Newton", "Watt", "Pascal"], 0, "Energy is measured in Joules (J) in SI units.", "Units", "EASY"),
+        ("What is the SI unit of force?", ["Newton", "Joule", "Watt", "Pascal"], 0, "Force is measured in Newtons (N) in SI units.", "Units", "EASY", "$F = ma$", "F = ma"),
+        ("According to Newton's Second Law, F = ma means:", ["Force = mass × acceleration", "Force = mass × velocity", "Force = mass × time", "Force = acceleration × time"], 0, "Newton's Second Law states F = ma where m is mass and a is acceleration.", "Motion", "MEDIUM", "$F = ma$", "F = ma"),
+        ("The formula for kinetic energy is:", ["KE = ½mv²", "KE = mv²", "KE = mgh", "KE = ½mv"], 0, "Kinetic Energy = ½ × mass × velocity²", "Energy", "MEDIUM", "$KE = \\frac{1}{2}mv^2$", "KE = ½mv²"),
+        ("Ohm's Law states that V =:", ["IR", "I/R", "R/I", "I × R²"], 0, "Ohm's Law: Voltage = Current × Resistance (V = IR)", "Electricity", "MEDIUM", "$V = IR$", "V = I × R"),
+        ("The SI unit of energy is:", ["Joule", "Newton", "Watt", "Pascal"], 0, "Energy is measured in Joules (J) in SI units.", "Units", "EASY", "$E = hf$", "E = hf"),
     ],
     "chemistry": [
-        ("The chemical formula of water is:", ["H₂O", "CO₂", "NaCl", "CH₄"], 0, "Water consists of 2 hydrogen atoms and 1 oxygen atom: H₂O.", "Chemical Formulae", "EASY"),
-        ("Carbon dioxide has the formula:", ["CO₂", "CO", "C₂O", "CO₃"], 0, "Carbon dioxide has 1 carbon and 2 oxygen atoms: CO₂.", "Chemical Formulae", "EASY"),
-        ("Which element has the symbol Na?", ["Sodium", "Nitrogen", "Neon", "Nickel"], 0, "Na is the chemical symbol for Sodium (from Latin 'Natrium').", "Periodic Table", "EASY"),
-        ("The chemical formula of methane is:", ["CH₄", "C₂H₆", "C₃H₈", "CH₃"], 0, "Methane has 1 carbon and 4 hydrogen atoms: CH₄.", "Chemical Formulae", "EASY"),
-        ("In the reaction 2H₂ + O₂ → 2H₂O, water is the:", ["Product", "Reactant", "Catalyst", "Byproduct"], 0, "Water (H₂O) is formed as a product of the reaction.", "Chemical Reactions", "MEDIUM"),
+        ("The chemical formula of water is:", ["H₂O", "CO₂", "NaCl", "CH₄"], 0, "Water consists of 2 hydrogen atoms and 1 oxygen atom: H₂O.", "Chemical Formulae", "EASY", "$H_2O$", "H₂O"),
+        ("Carbon dioxide has the formula:", ["CO₂", "CO", "C₂O", "CO₃"], 0, "Carbon dioxide has 1 carbon and 2 oxygen atoms: CO₂.", "Chemical Formulae", "EASY", "$CO_2$", "CO₂"),
+        ("Which element has the symbol Na?", ["Sodium", "Nitrogen", "Neon", "Nickel"], 0, "Na is the chemical symbol for Sodium (from Latin 'Natrium').", "Periodic Table", "EASY", "$Na$", "Na"),
+        ("The chemical formula of methane is:", ["CH₄", "C₂H₆", "C₃H₈", "CH₃"], 0, "Methane has 1 carbon and 4 hydrogen atoms: CH₄.", "Chemical Formulae", "EASY", "$CH_4$", "CH₄"),
+        ("In the reaction 2H₂ + O₂ → 2H₂O, water is the:", ["Product", "Reactant", "Catalyst", "Byproduct"], 0, "Water (H₂O) is formed as a product of the reaction.", "Chemical Reactions", "MEDIUM", "$2H_2 + O_2 \\rightarrow 2H_2O$", "2H₂ + O₂ → 2H₂O"),
     ],
     "biology": [
-        ("The function of the nucleus is:", ["Control cell activities", "Produce energy", "Store water", "Make proteins"], 0, "The nucleus controls cellular activities and contains genetic material.", "Cell Biology", "EASY"),
-        ("Photosynthesis occurs in:", ["Chloroplasts", "Mitochondria", "Ribosomes", "Cell membrane"], 0, "Chloroplasts contain chlorophyll for photosynthesis.", "Cell Biology", "EASY"),
-        ("Red blood cells contain:", ["Hemoglobin", "Insulin", "Glucose", "Oxygen only"], 0, "Hemoglobin in RBCs carries oxygen throughout the body.", "Human Body", "EASY"),
-        ("Plants absorb water through:", ["Roots", "Leaves", "Stem", "Flowers"], 0, "Root hairs absorb water and minerals from the soil.", "Plant Biology", "EASY"),
-        ("DNA stands for:", ["Deoxyribonucleic acid", "Ribonucleic acid", "Protein acid", "Cell acid"], 0, "DNA = Deoxyribonucleic Acid, the genetic material.", "Genetics", "MEDIUM"),
+        ("The function of the nucleus is:", ["Control cell activities", "Produce energy", "Store water", "Make proteins"], 0, "The nucleus controls cellular activities and contains genetic material.", "Cell Biology", "EASY", "$\\text{DNA}$", "DNA"),
+        ("Photosynthesis occurs in:", ["Chloroplasts", "Mitochondria", "Ribosomes", "Cell membrane"], 0, "Chloroplasts contain chlorophyll for photosynthesis.", "Cell Biology", "EASY", "$\\text{photosynthesis}$", "photosynthesis"),
+        ("Red blood cells contain:", ["Hemoglobin", "Insulin", "Glucose", "Oxygen only"], 0, "Hemoglobin in RBCs carries oxygen throughout the body.", "Human Body", "EASY", "$\\text{hemoglobin}$", "hemoglobin"),
+        ("Plants absorb water through:", ["Roots", "Leaves", "Stem", "Flowers"], 0, "Root hairs absorb water and minerals from the soil.", "Plant Biology", "EASY", "$\\text{roots}$", "roots"),
+        ("DNA stands for:", ["Deoxyribonucleic acid", "Ribonucleic acid", "Protein acid", "Cell acid"], 0, "DNA = Deoxyribonucleic Acid, the genetic material.", "Genetics", "MEDIUM", "$\\text{DNA}$", "DNA"),
     ],
     "history": [
-        ("Who was the first President of India?", ["Dr. Rajendra Prasad", "Dr. S. Radhakrishnan", "Jawaharlal Nehru", "Sardar Patel"], 0, "Dr. Rajendra Prasad was the first President of independent India.", "Modern India", "EASY"),
-        ("The French Revolution began in:", ["1789", "1776", "1848", "1917"], 0, "The French Revolution started in 1789 with the storming of the Bastille.", "World History", "EASY"),
-        ("The Indus Valley Civilization is also called:", ["Harappan Civilization", "Vedic Civilization", "Mauryan Civilization", "Gupta Civilization"], 0, "Indus Valley is named after Harappa, its first excavated site.", "Ancient India", "EASY"),
-        ("Mahatma Gandhi was born in:", ["1869", "1858", "1885", "1900"], 0, "Mahatma Gandhi was born on October 2, 1869 in Porbandar.", "Modern India", "EASY"),
-        ("The Battle of Plassey was fought in:", ["1757", "1761", "1764", "1765"], 0, "The Battle of Plassey took place in 1757 between Siraj-ud-Daulah and Robert Clive.", "Modern India", "MEDIUM"),
+        ("Who was the first President of India?", ["Dr. Rajendra Prasad", "Dr. S. Radhakrishnan", "Jawaharlal Nehru", "Sardar Patel"], 0, "Dr. Rajendra Prasad was the first President of independent India.", "Modern India", "EASY", "", ""),
+        ("The French Revolution began in:", ["1789", "1776", "1848", "1917"], 0, "The French Revolution started in 1789 with the storming of the Bastille.", "World History", "EASY", "", ""),
+        ("The Indus Valley Civilization is also called:", ["Harappan Civilization", "Vedic Civilization", "Mauryan Civilization", "Gupta Civilization"], 0, "Indus Valley is named after Harappa, its first excavated site.", "Ancient India", "EASY", "", ""),
+        ("Mahatma Gandhi was born in:", ["1869", "1858", "1885", "1900"], 0, "Mahatma Gandhi was born on October 2, 1869 in Porbandar.", "Modern India", "EASY", "", ""),
+        ("The Battle of Plassey was fought in:", ["1757", "1761", "1764", "1765"], 0, "The Battle of Plassey took place in 1757 between Siraj-ud-Daulah and Robert Clive.", "Modern India", "MEDIUM", "", ""),
     ],
     "geography": [
-        ("The largest continent is:", ["Asia", "Africa", "Europe", "North America"], 0, "Asia is the largest continent by both area and population.", "Physical Geography", "EASY"),
-        ("The longest river in the world is:", ["Nile", "Amazon", "Yangtze", "Mississippi"], 0, "The Nile River in Africa is approximately 6,650 km long.", "Physical Geography", "EASY"),
-        ("The capital of India is:", ["New Delhi", "Mumbai", "Kolkata", "Chennai"], 0, "New Delhi is the capital city of India.", "Political Geography", "EASY"),
-        ("The largest ocean is:", ["Pacific Ocean", "Atlantic Ocean", "Indian Ocean", "Arctic Ocean"], 0, "The Pacific Ocean covers the largest area on Earth.", "Physical Geography", "EASY"),
-        ("Mount Everest is located in:", ["Nepal", "India", "China", "Bhutan"], 0, "Mount Everest is in the Himalayas on the border of Nepal and China.", "Physical Geography", "MEDIUM"),
+        ("The largest continent is:", ["Asia", "Africa", "Europe", "North America"], 0, "Asia is the largest continent by both area and population.", "Physical Geography", "EASY", "", ""),
+        ("The longest river in the world is:", ["Nile", "Amazon", "Yangtze", "Mississippi"], 0, "The Nile River in Africa is approximately 6,650 km long.", "Physical Geography", "EASY", "", ""),
+        ("The capital of India is:", ["New Delhi", "Mumbai", "Kolkata", "Chennai"], 0, "New Delhi is the capital city of India.", "Political Geography", "EASY", "", ""),
+        ("The largest ocean is:", ["Pacific Ocean", "Atlantic Ocean", "Indian Ocean", "Arctic Ocean"], 0, "The Pacific Ocean covers the largest area on Earth.", "Physical Geography", "EASY", "", ""),
+        ("Mount Everest is located in:", ["Nepal", "India", "China", "Bhutan"], 0, "Mount Everest is in the Himalayas on the border of Nepal and China.", "Physical Geography", "MEDIUM", "", ""),
     ],
     "civics": [
-        ("The head of the Indian Union is:", ["President", "Prime Minister", "Vice President", "Chief Justice"], 0, "The President is the constitutional head of the Indian Union.", "Indian Polity", "EASY"),
-        ("The Parliament of India has:", ["Two Houses", "One House", "Three Houses", "Four Houses"], 0, "Indian Parliament has Lok Sabha and Rajya Sabha (bicameral).", "Indian Polity", "EASY"),
-        ("The highest court in India is:", ["Supreme Court", "High Court", "District Court", "Sessions Court"], 0, "The Supreme Court of India is the apex judicial body.", "Indian Polity", "EASY"),
-        ("The fundamental rights are given in:", ["Part III", "Part IV", "Part I", "Part II"], 0, "Fundamental Rights are enshrined in Part III of the Indian Constitution.", "Indian Polity", "MEDIUM"),
-        ("The Prime Minister of India is appointed by:", ["President", "Prime Minister", "Parliament", "Chief Justice"], 0, "The President appoints the Prime Minister of India.", "Indian Polity", "EASY"),
+        ("The head of the Indian Union is:", ["President", "Prime Minister", "Vice President", "Chief Justice"], 0, "The President is the constitutional head of the Indian Union.", "Indian Polity", "EASY", "", ""),
+        ("The Parliament of India has:", ["Two Houses", "One House", "Three Houses", "Four Houses"], 0, "Indian Parliament has Lok Sabha and Rajya Sabha (bicameral).", "Indian Polity", "EASY", "", ""),
+        ("The highest court in India is:", ["Supreme Court", "High Court", "District Court", "Sessions Court"], 0, "The Supreme Court of India is the apex judicial body.", "Indian Polity", "EASY", "", ""),
+        ("The fundamental rights are given in:", ["Part III", "Part IV", "Part I", "Part II"], 0, "Fundamental Rights are enshrined in Part III of the Indian Constitution.", "Indian Polity", "MEDIUM", "", ""),
+        ("The Prime Minister of India is appointed by:", ["President", "Prime Minister", "Parliament", "Chief Justice"], 0, "The President appoints the Prime Minister of India.", "Indian Polity", "EASY", "", ""),
     ],
 }
 
@@ -729,36 +698,24 @@ CSV_HEADER = [
     'id', 'testId', 'examId', 'sectionId', 'sectionName', 'text',
     'option1', 'option2', 'option3', 'option4', 'correctIndex',
     'explanation', 'points', 'topic', 'difficulty', 'orderIndex',
-    'imageUrl', 'latexFormula', 'refSourceType', 'refSource', 'refDetail', 'refLocator',
+    'imageUrl', 'latexFormula', 'formulaDisplay', 'refSourceType', 'refSource', 'refDetail', 'refLocator',
     'refYear', 'refUrl', 'refDate', 'textHi', 'optionsHi',
     'explanationHi', 'refChapter', 'refPage', 'refQuestionId'
 ]
-
-
-def get_latex_formula(subject: str, index: int) -> str:
-    """Get a LaTeX formula for the given subject and question index."""
-    formulas = LATEX_FORMULAS.get(subject, LATEX_FORMULAS['science'])
-    return formulas[index % len(formulas)]
 
 
 def generate_questions_for_chapter(class_name, chapter_name, chapter_num, subject_name):
     """Generate 5 questions for a given chapter with LaTeX formula support."""
     class_num = int(class_name.replace('class_', ''))
 
-    # Determine subject key for LaTeX lookup
+    # Determine subject key
     subject_key_lower = subject_name.lower().replace(' ', '_')
-    if subject_key_lower in ['physics', 'chemistry', 'biology']:
-        q_templates = QUESTION_TEMPLATES.get(subject_key_lower, QUESTION_TEMPLATES['science'])
-    elif subject_key_lower in ['history', 'geography', 'civics', 'economics', 'political_science']:
-        q_templates = QUESTION_TEMPLATES.get(subject_key_lower, QUESTION_TEMPLATES['history'])
-    else:
-        q_templates = QUESTION_TEMPLATES.get(subject_key_lower, QUESTION_TEMPLATES['science'])
+    q_templates = QUESTION_TEMPLATES.get(subject_key_lower, QUESTION_TEMPLATES['science'])
 
     questions = []
     for i in range(5):
         q_template = q_templates[i % len(q_templates)]
-        q_text_template, q_options, q_correct_idx, q_explanation, q_topic, q_difficulty = q_template
-        # Replace {concept} with the chapter title for context
+        q_text_template, q_options, q_correct_idx, q_explanation, q_topic, q_difficulty, latex_formula, display_formula = q_template
         chapter_title = chapter_name.replace('ch_', '').replace('_', ' ').title()
         q_text = q_text_template.replace("{concept}", chapter_title)
         q_text = q_text.replace("{class}", class_name.replace('class_', 'Class '))
@@ -767,8 +724,6 @@ def generate_questions_for_chapter(class_name, chapter_name, chapter_num, subjec
         ref_chapter = f"{subject_name} Class {class_num} - Chapter {chapter_num}: {chapter_name.replace('ch_', '').replace('_', ' ')}"
         ref_page = f"{chapter_num * 10 + 1}-{chapter_num * 10 + 20}"
         ref_qid_base = f"NCERT-{class_num}-{chapter_num:02d}"
-
-        latex_formula = get_latex_formula(subject_key_lower, i)
 
         questions.append({
             'id': f"{class_name.replace('class_', '')}-{subject_name[:3].lower()}-{chapter_num:02d}-q{i+1:03d}",
@@ -784,9 +739,9 @@ def generate_questions_for_chapter(class_name, chapter_name, chapter_num, subjec
             'topic': q_topic,
             'difficulty': q_difficulty,
             'orderIndex': i + 1,
-            # Replace imageUrl with empty (user wants LaTeX instead of images)
             'imageUrl': '',
             'latexFormula': latex_formula,
+            'formulaDisplay': display_formula,
             'ref_chapter': ref_chapter,
             'ref_page': ref_page,
             'ref_question_id': f"{ref_qid_base}-{i+1:03d}",
@@ -805,10 +760,7 @@ def generate_all_csv():
             subject_name = SUBJECT_NAMES.get(subject, subject.title())
 
             if isinstance(subjects[subject], dict):
-                # Nested structure: {subject: {sub_subject: [chapter_list]}}
                 for sub_subject, chapter_list in subject_content.items():
-                    sub_subject_name = SUBJECT_NAMES.get(sub_subject, sub_subject.title())
-
                     for chapter_name in chapter_list:
                         ch_match = re.match(r'ch_(\d+)_', chapter_name)
                         chapter_num = int(ch_match.group(1)) if ch_match else 1
@@ -830,7 +782,7 @@ def generate_all_csv():
                                     q['id'], q['testId'], q['examId'], q['sectionId'], q['sectionName'], q['text'],
                                     q['options'][0], q['options'][1], q['options'][2], q['options'][3], q['correctIndex'],
                                     q['explanation'], q['points'], q['topic'], q['difficulty'], q['orderIndex'],
-                                    q['imageUrl'], q['latexFormula'],
+                                    q['imageUrl'], q['latexFormula'], q['formulaDisplay'],
                                     'NCERT', f"NCERT Class {class_num}",
                                     chapter_name.replace('ch_', '').replace('_', ' '),
                                     '', 0, '', '', '',
@@ -840,7 +792,6 @@ def generate_all_csv():
                         files_created += 1
                         total_questions += len(questions)
             else:
-                # Direct subject mapping: {subject_name: [chapter_list]}
                 chapter_list = subjects[subject]
 
                 for chapter_name in chapter_list:
@@ -865,7 +816,7 @@ def generate_all_csv():
                                 q['id'], q['testId'], q['examId'], q['sectionId'], q['sectionName'], q['text'],
                                 q['options'][0], q['options'][1], q['options'][2], q['options'][3], q['correctIndex'],
                                 q['explanation'], q['points'], q['topic'], q['difficulty'], q['orderIndex'],
-                                q['imageUrl'], q['latexFormula'],
+                                q['imageUrl'], q['latexFormula'], q['formulaDisplay'],
                                 'NCERT', f"NCERT Class {class_num}",
                                 chapter_name.replace('ch_', '').replace('_', ' '),
                                 '', 0, '', '', '',

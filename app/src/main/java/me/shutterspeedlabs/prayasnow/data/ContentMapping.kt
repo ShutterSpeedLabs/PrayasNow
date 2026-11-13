@@ -94,7 +94,8 @@ internal fun CachedQuestion.toModel() = Question(
     explanationHi = explanationHi,
     reference = OfflineJson.decodeReference(referenceJson),
     imageUrl = imageUrl,
-    latexFormula = latexFormula
+    latexFormula = latexFormula,
+    formulaDisplay = formulaDisplay
 )
 
 internal fun Question.toCache() = CachedQuestion(
@@ -117,7 +118,8 @@ internal fun Question.toCache() = CachedQuestion(
     explanationHi = explanationHi,
     referenceJson = reference?.let { OfflineJson.encodeReference(it) }.orEmpty(),
     imageUrl = imageUrl,
-    latexFormula = latexFormula
+    latexFormula = latexFormula,
+    formulaDisplay = formulaDisplay
 )
 
 internal fun Exam.toWire(): Map<String, Any> = mapOf(
@@ -181,6 +183,7 @@ internal fun Question.toWire(): Map<String, Any> = mapOf(
     "reference" to (reference?.toWire() ?: emptyMap<String, Any>()),
     "imageUrl" to imageUrl,
     "latexFormula" to latexFormula,
+    "formulaDisplay" to formulaDisplay,
     "updatedAtMs" to System.currentTimeMillis()
 )
 
@@ -288,7 +291,8 @@ internal fun DocumentSnapshot.toQuestionOrNull(): Question? {
         explanationHi = getString("explanationHi").orEmpty(),
         reference = (get("reference") as? Map<*, *>).toReferenceOrNull(),
         imageUrl = getString("imageUrl").orEmpty(),
-        latexFormula = getString("latexFormula").orEmpty()
+        latexFormula = getString("latexFormula").orEmpty(),
+        formulaDisplay = getString("formulaDisplay").orEmpty()
     )
 }
 

@@ -329,9 +329,10 @@ private fun QuestionContent(
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(top = 14.dp, bottom = 12.dp)
             )
-            if (question.latexFormula.isNotBlank()) {
+            if (question.formulaDisplay.isNotBlank() || question.latexFormula.isNotBlank()) {
                 QuestionLatex(
                     latexFormula = question.latexFormula,
+                    displayFormula = question.formulaDisplay,
                     modifier = Modifier.padding(bottom = 16.dp)
                 )
             } else {

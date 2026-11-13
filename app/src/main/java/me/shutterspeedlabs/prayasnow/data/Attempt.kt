@@ -76,7 +76,8 @@ data class AttemptQuestion(
     val difficulty: String,
     val reference: QuestionReference? = null,
     val imageUrl: String = "",
-    val latexFormula: String = ""
+    val latexFormula: String = "",
+    val formulaDisplay: String = ""
 )
 
 data class SectionResult(
@@ -163,6 +164,7 @@ data class Bookmark(
     val reference: QuestionReference? = null,
     val imageUrl: String = "",
     val latexFormula: String = "",
+    val formulaDisplay: String = "",
     val createdAtMs: Long = System.currentTimeMillis()
 )
 
