@@ -77,7 +77,10 @@ class ContentRepository @Inject constructor(
                 .documents
                 .mapNotNull { it.toQuestionOrNull() }
                 .filter { it.isActive }
-                .sortedBy { it.orderIndex }
+                // Chapter first, then question order inside the chapter. Every chapter
+                // restarts at orderIndex 1, so sorting by orderIndex alone would place
+                // all 15 chapters' first question next to each other.
+                .sortedWith(compareBy({ it.sectionId }, { it.orderIndex }))
         }
 
         if (fresh != null && fresh.isNotEmpty()) {

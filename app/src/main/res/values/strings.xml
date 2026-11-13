@@ -119,6 +119,7 @@
     <string name="player_correct_answer">Correct answer: %1$s</string>
     <string name="player_no_explanation">No explanation was written for this question.</string>
     <string name="player_practice_hint">Choose an option to see the answer and explanation.</string>
+    <string name="player_chapter_label">Chapter: %1$s</string>
     <string name="player_finish">Finish and see result</string>
     <string name="player_next">Next question</string>
     <string name="player_leave_title">Leave this test?</string>

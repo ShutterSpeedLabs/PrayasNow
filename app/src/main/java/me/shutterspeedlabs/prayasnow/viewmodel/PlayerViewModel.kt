@@ -90,7 +90,8 @@ class PlayerViewModel @Inject constructor(
             }
             val questions = contentRepository.questions(testId)
                 .filter { it.isActive && it.isTakeable }
-                .sortedBy { it.orderIndex }
+                // Chapter first, then question order inside the chapter.
+                .sortedWith(compareBy({ it.sectionId }, { it.orderIndex }))
             if (questions.isEmpty()) {
                 _uiState.update {
                     it.copy(loading = false, error = "This test has no questions yet.")

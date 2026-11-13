@@ -315,14 +315,6 @@ private fun QuestionContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (question.sectionName.isNotBlank()) {
-                Text(
-                    text = question.sectionName,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
-            }
             Text(
                 text = question.textFor(language),
                 style = MaterialTheme.typography.titleMedium,
@@ -427,6 +419,18 @@ private fun QuestionContent(
                             },
                             modifier = Modifier.padding(top = 10.dp)
                         )
+                        if (question.sectionName.isNotBlank()) {
+                            Text(
+                                text = stringResource(R.string.player_chapter_label, question.sectionName),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (correct) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                } else {
+                                    MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f)
+                                },
+                                modifier = Modifier.padding(top = 10.dp)
+                            )
+                        }
                         QuestionReferenceLine(
                             reference = question.reference,
                             modifier = Modifier.padding(top = 10.dp)
