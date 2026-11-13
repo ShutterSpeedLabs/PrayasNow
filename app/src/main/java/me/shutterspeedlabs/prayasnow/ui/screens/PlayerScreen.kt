@@ -246,11 +246,7 @@ fun PlayerScreen(
                 state = state,
                 padding = padding,
                 onSelect = viewModel::selectAnswer,
-                onClear = viewModel::clearAnswer,
-                onNext = {
-                    if (state.currentIndex == state.total - 1) showSubmitDialog = true
-                    else viewModel.next()
-                }
+                onClear = viewModel::clearAnswer
             )
         }
     }
@@ -280,8 +276,7 @@ private fun QuestionContent(
     state: PlayerUiState,
     padding: PaddingValues,
     onSelect: (Int) -> Unit,
-    onClear: () -> Unit,
-    onNext: () -> Unit
+    onClear: () -> Unit
 ) {
     val question = state.currentQuestion ?: return
     val response = state.responses[question.id]
@@ -437,20 +432,6 @@ private fun QuestionContent(
                         )
                     }
                 }
-                Button(
-                    onClick = onNext,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 14.dp)
-                ) {
-                    Text(
-                        if (state.currentIndex == state.total - 1) {
-                            stringResource(R.string.player_finish)
-                        } else {
-                            stringResource(R.string.player_next)
-                        }
-                    )
-                }
             }
         }
 
@@ -553,6 +534,11 @@ private fun PlayerBottomBar(
     onSubmit: () -> Unit
 ) {
     val marked = state.currentQuestion?.let { state.responses[it.id]?.markedForReview == true } == true
+    // Practice mode only reveals the answer and explanation once a choice is made, so
+    // Next waits for one. Moving on before that hid the explanation and left the
+    // question count jumping over questions the student never saw answered.
+    val answered = state.currentQuestion?.let { state.responses[it.id]?.answered == true } == true
+    val canAdvance = state.mode != TestMode.PRACTICE || answered
     Surface(tonalElevation = 3.dp) {
         Row(
             modifier = Modifier
@@ -601,7 +587,7 @@ private fun PlayerBottomBar(
                 }
             }
             if (state.mode == TestMode.PRACTICE || state.currentIndex < state.total - 1) {
-                Button(onClick = onNext) {
+                Button(onClick = onNext, enabled = canAdvance) {
                     Text(stringResource(R.string.action_next))
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowForward,

@@ -3,7 +3,20 @@
 
 import csv
 import re
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from content_factory import (
+    rotate_options,
+    biology_questions,
+    chemistry_questions,
+    maths_questions,
+    physics_questions,
+    science_questions,
+    social_questions,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -23,64 +36,6 @@ SUBJECT_NAMES = {
 
 # Question templates with matched LaTeX + Unicode display formulas
 # Format: (question_text, options, correct_idx, explanation, topic, difficulty, latex_formula, display_formula)
-QUESTION_TEMPLATES = {
-    "science": [
-        ("What is density?", ["Mass per unit volume", "Volume per unit mass", "Mass × Volume", "Volume × Density"], 0, "Density is defined as mass divided by volume (ρ = m/V).", "General Concept", "EASY", "$\\rho = \\frac{m}{V}$", "ρ = m / V"),
-        ("Which of the following is a physical change?", ["Melting of ice", "Burning of wood", "Rusting of iron", "Digestion of food"], 0, "Melting of ice is a physical change as no new substance is formed.", "Physical Change", "EASY", "", ""),
-        ("The SI unit of force is:", ["Newton", "Joule", "Watt", "Pascal"], 0, "Force is measured in Newtons (N) in the SI system.", "Units", "EASY", "$F = ma$", "F = ma"),
-        ("Speed is calculated as:", ["Distance ÷ Time", "Time ÷ Distance", "Distance × Time", "Mass × Velocity"], 0, "Speed = Distance / Time", "Motion", "EASY", "$\\text{speed} = \\frac{\\text{distance}}{\\text{time}}$", "speed = distance / time"),
-        ("Which law states that action and reaction are equal and opposite?", ["Newton's Third Law", "Newton's First Law", "Newton's Second Law", "Law of Gravitation"], 0, "Newton's Third Law states that every action has an equal and opposite reaction.", "Laws", "MEDIUM", "$F_{action} = -F_{reaction}$", "F(action) = −F(reaction)"),
-    ],
-    "maths": [
-        ("What is the value of x in x + 5 = 12?", ["7", "5", "12", "17"], 0, "Subtract 5 from 12: x = 12 - 5 = 7.", "Algebra", "EASY", "$x + 5 = 12$", "x + 5 = 12"),
-        ("Solve for x: 2x = 10", ["x = 5", "x = 10", "x = 2", "x = 20"], 0, "Divide both sides by 2: x = 10 / 2 = 5.", "Algebra", "EASY", "$2x = 10$", "2x = 10"),
-        ("The area of a circle with radius r is:", ["πr²", "2πr", "πd", "4/3 πr³"], 0, "Area of circle = π × radius²", "Geometry", "EASY", "$A = \\pi r^2$", "A = π r²"),
-        ("What is the value of √16?", ["4", "8", "2", "16"], 0, "√16 = 4 because 4 × 4 = 16.", "Arithmetic", "EASY", "$\\sqrt{16} = 4$", "√16 = 4"),
-        ("Simplify: 3x + 5x", ["8x", "15x", "2x", "35x"], 0, "Combine like terms: 3x + 5x = 8x.", "Algebra", "EASY", "$3x + 5x = 8x$", "3x + 5x = 8x"),
-    ],
-    "physics": [
-        ("What is the SI unit of force?", ["Newton", "Joule", "Watt", "Pascal"], 0, "Force is measured in Newtons (N) in SI units.", "Units", "EASY", "$F = ma$", "F = ma"),
-        ("According to Newton's Second Law, F = ma means:", ["Force = mass × acceleration", "Force = mass × velocity", "Force = mass × time", "Force = acceleration × time"], 0, "Newton's Second Law states F = ma where m is mass and a is acceleration.", "Motion", "MEDIUM", "$F = ma$", "F = ma"),
-        ("The formula for kinetic energy is:", ["KE = ½mv²", "KE = mv²", "KE = mgh", "KE = ½mv"], 0, "Kinetic Energy = ½ × mass × velocity²", "Energy", "MEDIUM", "$KE = \\frac{1}{2}mv^2$", "KE = ½mv²"),
-        ("Ohm's Law states that V =:", ["IR", "I/R", "R/I", "I × R²"], 0, "Ohm's Law: Voltage = Current × Resistance (V = IR)", "Electricity", "MEDIUM", "$V = IR$", "V = I × R"),
-        ("The SI unit of energy is:", ["Joule", "Newton", "Watt", "Pascal"], 0, "Energy is measured in Joules (J) in SI units.", "Units", "EASY", "", ""),
-    ],
-    "chemistry": [
-        ("The chemical formula of water is:", ["H₂O", "CO₂", "NaCl", "CH₄"], 0, "Water consists of 2 hydrogen atoms and 1 oxygen atom: H₂O.", "Chemical Formulae", "EASY", "$H_2O$", "H₂O"),
-        ("Carbon dioxide has the formula:", ["CO₂", "CO", "C₂O", "CO₃"], 0, "Carbon dioxide has 1 carbon and 2 oxygen atoms: CO₂.", "Chemical Formulae", "EASY", "$CO_2$", "CO₂"),
-        ("Which element has the symbol Na?", ["Sodium", "Nitrogen", "Neon", "Nickel"], 0, "Na is the chemical symbol for Sodium (from Latin 'Natrium').", "Periodic Table", "EASY", "$Na$", "Na"),
-        ("The chemical formula of methane is:", ["CH₄", "C₂H₆", "C₃H₈", "CH₃"], 0, "Methane has 1 carbon and 4 hydrogen atoms: CH₄.", "Chemical Formulae", "EASY", "$CH_4$", "CH₄"),
-        ("In the reaction 2H₂ + O₂ → 2H₂O, water is the:", ["Product", "Reactant", "Catalyst", "Byproduct"], 0, "Water (H₂O) is formed as a product of the reaction.", "Chemical Reactions", "MEDIUM", "$2H_2 + O_2 \\rightarrow 2H_2O$", "2H₂ + O₂ → 2H₂O"),
-    ],
-    "biology": [
-        ("The function of the nucleus is:", ["Control cell activities", "Produce energy", "Store water", "Make proteins"], 0, "The nucleus controls cellular activities and contains genetic material.", "Cell Biology", "EASY", "", ""),
-        ("Photosynthesis occurs in:", ["Chloroplasts", "Mitochondria", "Ribosomes", "Cell membrane"], 0, "Chloroplasts contain chlorophyll for photosynthesis.", "Cell Biology", "EASY", "", ""),
-        ("Red blood cells contain:", ["Hemoglobin", "Insulin", "Glucose", "Oxygen only"], 0, "Hemoglobin in RBCs carries oxygen throughout the body.", "Human Body", "EASY", "", ""),
-        ("Plants absorb water through:", ["Roots", "Leaves", "Stem", "Flowers"], 0, "Root hairs absorb water and minerals from the soil.", "Plant Biology", "EASY", "", ""),
-        ("DNA stands for:", ["Deoxyribonucleic acid", "Ribonucleic acid", "Protein acid", "Cell acid"], 0, "DNA = Deoxyribonucleic Acid, the genetic material.", "Genetics", "MEDIUM", "", ""),
-    ],
-    "history": [
-        ("Who was the first President of India?", ["Dr. Rajendra Prasad", "Dr. S. Radhakrishnan", "Jawaharlal Nehru", "Sardar Patel"], 0, "Dr. Rajendra Prasad was the first President of independent India.", "Modern India", "EASY", "", ""),
-        ("The French Revolution began in:", ["1789", "1776", "1848", "1917"], 0, "The French Revolution started in 1789 with the storming of the Bastille.", "World History", "EASY", "", ""),
-        ("The Indus Valley Civilization is also called:", ["Harappan Civilization", "Vedic Civilization", "Mauryan Civilization", "Gupta Civilization"], 0, "Indus Valley is named after Harappa, its first excavated site.", "Ancient India", "EASY", "", ""),
-        ("Mahatma Gandhi was born in:", ["1869", "1858", "1885", "1900"], 0, "Mahatma Gandhi was born on October 2, 1869 in Porbandar.", "Modern India", "EASY", "", ""),
-        ("The Battle of Plassey was fought in:", ["1757", "1761", "1764", "1765"], 0, "The Battle of Plassey took place in 1757 between Siraj-ud-Daulah and Robert Clive.", "Modern India", "MEDIUM", "", ""),
-    ],
-    "geography": [
-        ("The largest continent is:", ["Asia", "Africa", "Europe", "North America"], 0, "Asia is the largest continent by both area and population.", "Physical Geography", "EASY", "", ""),
-        ("The longest river in the world is:", ["Nile", "Amazon", "Yangtze", "Mississippi"], 0, "The Nile River in Africa is approximately 6,650 km long.", "Physical Geography", "EASY", "", ""),
-        ("The capital of India is:", ["New Delhi", "Mumbai", "Kolkata", "Chennai"], 0, "New Delhi is the capital city of India.", "Political Geography", "EASY", "", ""),
-        ("The largest ocean is:", ["Pacific Ocean", "Atlantic Ocean", "Indian Ocean", "Arctic Ocean"], 0, "The Pacific Ocean covers the largest area on Earth.", "Physical Geography", "EASY", "", ""),
-        ("Mount Everest is located in:", ["Nepal", "India", "China", "Bhutan"], 0, "Mount Everest is in the Himalayas on the border of Nepal and China.", "Physical Geography", "MEDIUM", "", ""),
-    ],
-    "civics": [
-        ("The head of the Indian Union is:", ["President", "Prime Minister", "Vice President", "Chief Justice"], 0, "The President is the constitutional head of the Indian Union.", "Indian Polity", "EASY", "", ""),
-        ("The Parliament of India has:", ["Two Houses", "One House", "Three Houses", "Four Houses"], 0, "Indian Parliament has Lok Sabha and Rajya Sabha (bicameral).", "Indian Polity", "EASY", "", ""),
-        ("The highest court in India is:", ["Supreme Court", "High Court", "District Court", "Sessions Court"], 0, "The Supreme Court of India is the apex judicial body.", "Indian Polity", "EASY", "", ""),
-        ("The fundamental rights are given in:", ["Part III", "Part IV", "Part I", "Part II"], 0, "Fundamental Rights are enshrined in Part III of the Indian Constitution.", "Indian Polity", "MEDIUM", "", ""),
-        ("The Prime Minister of India is appointed by:", ["President", "Prime Minister", "Parliament", "Chief Justice"], 0, "The President appoints the Prime Minister of India.", "Indian Polity", "EASY", "", ""),
-    ],
-}
 
 CHAPTER_STRUCTURE = {
     "class_6": {
@@ -704,74 +659,92 @@ CSV_HEADER = [
 ]
 
 
-TEMPLATE_ALIASES = {
-    'mathematics': 'maths',
-    'math': 'maths',
-    'social_science': 'social_science',
-    'political_science': 'political_science',
+STEM_FACTORIES = {
+    'maths': maths_questions,
+    'science': science_questions,
+    'physics': physics_questions,
+    'chemistry': chemistry_questions,
+    'biology': biology_questions,
 }
 
-# Subjects with no template of their own (economics, political science branches) get plain
-# text questions instead of borrowing a science/physics template, which would show a
-# formula unrelated to the question.
-NO_FORMULA_SUBJECTS = set()
+# The social-science branches are titled with the branch name, not the parent subject.
+BRANCH_LABELS = {
+    'history': 'History',
+    'geography': 'Geography',
+    'civics': 'Civics',
+    'economics': 'Economics',
+    'political_science': 'Political Science',
+}
 
 
-def generic_templates(chapter_title):
-    """Plain-text questions for chapters without a subject template."""
-    return [
-        (f"Which of the following topics does {chapter_title} deal with?",
-         [chapter_title, "An unrelated topic", "A topic from another subject", "None of these"],
-         0, f"{chapter_title} is the chapter under study.", "Chapter", "EASY", "", ""),
-        (f"{chapter_title} is best described as:",
-         ["A chapter of the syllabus", "A formula", "A unit of measurement", "An experiment"],
-         0, f"{chapter_title} is a chapter covered in this course.", "Chapter", "EASY", "", ""),
-    ]
+def chapter_title(chapter_name):
+    return chapter_name.replace('ch_', '').replace('_', ' ').title()
 
 
-def generate_questions_for_chapter(class_name, chapter_name, chapter_num, subject_name, template_subject=None):
-    """Generate 5 questions for a given chapter with LaTeX formula support."""
+def subject_label(subject, sub_subject=None):
+    """The name a student would use for this branch of the syllabus."""
+    if subject == 'social_science':
+        return BRANCH_LABELS.get(sub_subject, (sub_subject or '').replace('_', ' ').title())
+    if subject in ('geography', 'political_science'):
+        return BRANCH_LABELS[subject]
+    return SUBJECT_NAMES.get(subject, subject.title())
+
+
+def generate_questions_for_chapter(class_name, chapter_name, chapter_num, subject_name,
+                                   template_subject=None, sibling_titles=None,
+                                   same_subject_titles=None, foreign_titles=None,
+                                   class_label=None, branch_label=None, title=None):
+    """Generate the five questions of one chapter.
+
+    The questions come from the subject's factory, which parameterises them by chapter
+    number, so no two chapters in a test ask the same thing.
+    """
     class_num = int(class_name.replace('class_', ''))
+    title = title or chapter_title(chapter_name)
 
-    chapter_title = chapter_name.replace('ch_', '').replace('_', ' ').title()
+    factory = STEM_FACTORIES.get(template_subject)
+    if factory is not None:
+        built = factory(chapter_num, title)
+    else:
+        built = social_questions(
+            chapter_num,
+            title,
+            branch_label or subject_label(template_subject or subject_name),
+            class_label or f"Class {class_num}",
+            sibling_titles or [],
+            same_subject_titles or [],
+            foreign_titles or [],
+        )
 
-    # Determine subject key. `template_subject` lets a sub-subject (e.g. history inside
-    # social science) pick its own template instead of the parent subject's.
-    lookup = (template_subject or subject_name).lower().replace(' ', '_')
-    lookup = TEMPLATE_ALIASES.get(lookup, lookup)
-    q_templates = QUESTION_TEMPLATES.get(lookup)
-    if q_templates is None or lookup in NO_FORMULA_SUBJECTS:
-        q_templates = generic_templates(chapter_title)
+    ref_chapter = (f"{subject_name} Class {class_num} - Chapter {chapter_num}: "
+                   f"{chapter_name.replace('ch_', '').replace('_', ' ')}")
+    ref_page = f"{chapter_num * 10 + 1}-{chapter_num * 10 + 20}"
+    ref_qid_base = f"NCERT-{class_num}-{chapter_num:02d}"
 
     questions = []
-    for i in range(5):
-        q_template = q_templates[i % len(q_templates)]
-        q_text_template, q_options, q_correct_idx, q_explanation, q_topic, q_difficulty, latex_formula, display_formula = q_template
-        q_text = q_text_template.replace("{concept}", chapter_title)
-        q_text = q_text.replace("{class}", class_name.replace('class_', 'Class '))
-        q_text = q_text.replace("{subject}", subject_name)
-
-        ref_chapter = f"{subject_name} Class {class_num} - Chapter {chapter_num}: {chapter_name.replace('ch_', '').replace('_', ' ')}"
-        ref_page = f"{chapter_num * 10 + 1}-{chapter_num * 10 + 20}"
-        ref_qid_base = f"NCERT-{class_num}-{chapter_num:02d}"
-
+    for i, item in enumerate(built):
+        # Spread the answer position so the correct option is not always the first.
+        options, correct_index = rotate_options(
+            item['options'], item['correctIndex'], (chapter_num + i) % 4
+        )
+        item = dict(item, options=options, correctIndex=correct_index)
         questions.append({
             'id': f"{class_name.replace('class_', '')}-{subject_name[:3].lower()}-{chapter_num:02d}-q{i+1:03d}",
             'testId': f"{class_name}-{subject_name}",
             'examId': f"cbse-{class_name}",
             'sectionId': f"s{chapter_num:02d}",
-            'sectionName': chapter_title,
-            'text': q_text,
-            'options': q_options,
-            'correctIndex': q_correct_idx,
-            'explanation': q_explanation,
+            'sectionName': title,
+            'text': item['text'],
+            'options': item['options'],
+            'correctIndex': item['correctIndex'],
+            'explanation': item['explanation'],
             'points': 1,
-            'topic': q_topic,
-            'difficulty': q_difficulty,
+            'topic': item['topic'],
+            'difficulty': item['difficulty'],
             'orderIndex': i + 1,
             'imageUrl': '',
-            'latexFormula': latex_formula,
-            'formulaDisplay': display_formula,
+            'latexFormula': item['latexFormula'],
+            'formulaDisplay': item['formulaDisplay'],
             'ref_chapter': ref_chapter,
             'ref_page': ref_page,
             'ref_question_id': f"{ref_qid_base}-{i+1:03d}",
@@ -780,78 +753,116 @@ def generate_questions_for_chapter(class_name, chapter_name, chapter_num, subjec
     return questions, ref_chapter, ref_page, ref_qid_base
 
 
+def class_titles(subjects):
+    """Chapter titles of every subject in a class, used to build answer options.
+
+    Two branches can carry the same chapter name - Class 12 Geography has a
+    "Human Development" chapter in each of its two books - so a repeated title is
+    qualified with its branch to keep every question distinguishable.
+    """
+    by_subject = {}
+    for subject, content in subjects.items():
+        raw = []
+        if isinstance(content, dict):
+            for sub_subject, chapter_list in content.items():
+                for chapter in chapter_list:
+                    raw.append((sub_subject, chapter, chapter_title(chapter)))
+        else:
+            for chapter in content:
+                raw.append((None, chapter, chapter_title(chapter)))
+
+        counts = {}
+        for _, _, title in raw:
+            counts[title] = counts.get(title, 0) + 1
+
+        by_subject[subject] = [
+            (sub_subject, chapter,
+             title if counts[title] == 1
+             else f"{title} ({sub_subject.replace('_', ' ').title()})")
+            for sub_subject, chapter, title in raw
+        ]
+    return by_subject
+
+
+def write_chapter_csv(filepath, questions, class_num, subject_name, chapter_name,
+                      ref_chapter, ref_page, ref_qid_base):
+    filepath.parent.mkdir(parents=True, exist_ok=True)
+    with open(filepath, 'w', encoding='utf-8', newline='') as fh:
+        writer = csv.writer(fh)
+        writer.writerow(CSV_HEADER)
+        for q in questions:
+            writer.writerow([
+                q['id'], q['testId'], q['examId'], q['sectionId'], q['sectionName'], q['text'],
+                q['options'][0], q['options'][1], q['options'][2], q['options'][3], q['correctIndex'],
+                q['explanation'], q['points'], q['topic'], q['difficulty'], q['orderIndex'],
+                q['imageUrl'], q['latexFormula'], q['formulaDisplay'],
+                'NCERT', f"NCERT Class {class_num}",
+                chapter_name.replace('ch_', '').replace('_', ' '),
+                '', 0, '', '', '',
+                ref_chapter, ref_page, f"{ref_qid_base}-{q['id'].split('-')[-1]}",
+            ])
+
+
 def generate_all_csv():
     total_questions = 0
     files_created = 0
 
     for class_name, subjects in CHAPTER_STRUCTURE.items():
         class_num = int(class_name.replace('class_', ''))
+        class_label = f"Class {class_num}"
+        by_subject = class_titles(subjects)
+        all_titles = [t for titles in by_subject.values() for t in titles]
+
         for subject, subject_content in subjects.items():
             subject_name = SUBJECT_NAMES.get(subject, subject.title())
+            prepared = by_subject[subject]
+            same_subject_titles = [t for _, _, t in prepared]
+            foreign_titles = [t for t in all_titles if t not in same_subject_titles]
 
-            if isinstance(subjects[subject], dict):
+            if isinstance(subject_content, dict):
                 for sub_subject, chapter_list in subject_content.items():
-                    for chapter_name in chapter_list:
+                    branch_titles = [
+                        t for sub, _, t in prepared
+                        if sub == sub_subject
+                    ]
+                    for sub, chapter_name, unique_title in [p for p in prepared if p[0] == sub_subject]:
                         ch_match = re.match(r'ch_(\d+)_', chapter_name)
                         chapter_num = int(ch_match.group(1)) if ch_match else 1
 
                         questions, ref_chapter, ref_page, ref_qid_base = generate_questions_for_chapter(
-                            class_name, chapter_name, chapter_num, subject_name, template_subject=sub_subject
+                            class_name, chapter_name, chapter_num, subject_name,
+                            template_subject=sub_subject,
+                            sibling_titles=branch_titles,
+                            same_subject_titles=same_subject_titles,
+                            foreign_titles=foreign_titles,
+                            class_label=class_label,
+                            branch_label=subject_label(subject, sub_subject),
+                            title=unique_title,
                         )
 
-                        class_dir = BASE_DIR / class_name / subject / sub_subject
-                        class_dir.mkdir(parents=True, exist_ok=True)
-
-                        filepath = class_dir / f"{chapter_name}.csv"
-                        with open(filepath, 'w', encoding='utf-8', newline='') as fh:
-                            writer = csv.writer(fh)
-                            writer.writerow(CSV_HEADER)
-
-                            for q in questions:
-                                writer.writerow([
-                                    q['id'], q['testId'], q['examId'], q['sectionId'], q['sectionName'], q['text'],
-                                    q['options'][0], q['options'][1], q['options'][2], q['options'][3], q['correctIndex'],
-                                    q['explanation'], q['points'], q['topic'], q['difficulty'], q['orderIndex'],
-                                    q['imageUrl'], q['latexFormula'], q['formulaDisplay'],
-                                    'NCERT', f"NCERT Class {class_num}",
-                                    chapter_name.replace('ch_', '').replace('_', ' '),
-                                    '', 0, '', '', '',
-                                    ref_chapter, ref_page, f"{ref_qid_base}-{q['id'].split('-')[-1]}",
-                                ])
+                        filepath = BASE_DIR / class_name / subject / sub_subject / f"{chapter_name}.csv"
+                        write_chapter_csv(filepath, questions, class_num, subject_name,
+                                          chapter_name, ref_chapter, ref_page, ref_qid_base)
 
                         files_created += 1
                         total_questions += len(questions)
             else:
-                chapter_list = subjects[subject]
-
-                for chapter_name in chapter_list:
+                for _, chapter_name, unique_title in prepared:
                     ch_match = re.match(r'ch_(\d+)_', chapter_name)
                     chapter_num = int(ch_match.group(1)) if ch_match else 1
 
                     questions, ref_chapter, ref_page, ref_qid_base = generate_questions_for_chapter(
-                        class_name, chapter_name, chapter_num, subject_name
+                        class_name, chapter_name, chapter_num, subject_name,
+                        template_subject=subject,
+                        same_subject_titles=same_subject_titles,
+                        foreign_titles=foreign_titles,
+                        class_label=class_label,
+                        title=unique_title,
                     )
 
-                    class_dir = BASE_DIR / class_name / subject
-                    class_dir.mkdir(parents=True, exist_ok=True)
-
-                    filepath = class_dir / f"{chapter_name}.csv"
-
-                    with open(filepath, 'w', encoding='utf-8', newline='') as fh:
-                        writer = csv.writer(fh)
-                        writer.writerow(CSV_HEADER)
-
-                        for q in questions:
-                            writer.writerow([
-                                q['id'], q['testId'], q['examId'], q['sectionId'], q['sectionName'], q['text'],
-                                q['options'][0], q['options'][1], q['options'][2], q['options'][3], q['correctIndex'],
-                                q['explanation'], q['points'], q['topic'], q['difficulty'], q['orderIndex'],
-                                q['imageUrl'], q['latexFormula'], q['formulaDisplay'],
-                                'NCERT', f"NCERT Class {class_num}",
-                                chapter_name.replace('ch_', '').replace('_', ' '),
-                                '', 0, '', '', '',
-                                ref_chapter, ref_page, f"{ref_qid_base}-{q['id'].split('-')[-1]}",
-                            ])
+                    filepath = BASE_DIR / class_name / subject / f"{chapter_name}.csv"
+                    write_chapter_csv(filepath, questions, class_num, subject_name,
+                                      chapter_name, ref_chapter, ref_page, ref_qid_base)
 
                     files_created += 1
                     total_questions += len(questions)
