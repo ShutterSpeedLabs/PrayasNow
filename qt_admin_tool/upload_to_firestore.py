@@ -134,6 +134,7 @@ def csv_row_to_question(row: dict, sub_subject: str | None = None) -> dict:
         "explanationHi": (row.get("explanationHi") or "").strip(),
         "imageUrl": "",
         "latexFormula": (row.get("latexFormula") or "").strip(),
+        "formulaDisplay": (row.get("formulaDisplay") or "").strip(),
         "refChapter": (row.get("refChapter") or "").strip(),
         "refPage": (row.get("refPage") or "").strip(),
         "refQuestionId": (row.get("refQuestionId") or "").strip(),
