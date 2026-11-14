@@ -26,11 +26,24 @@ Changes not staged for commit:
 
 no changes added to commit (use "git add" and/or "git commit -a") | DONE | correctIndex re-mapped/cleared on option removal |
 | T1.11 | 2026-11-14 | 0f680f3 | DONE | decoders fail-soft; drain drops undecodable entries |
-| T1.12 | 2026-11-14 | 8629a94 | DONE | reportSending guard + reporter-picked answer + sending state in dialog |\n| T1.13 | 2026-11-14 | — | SKIPPED (FLAGGED) | deferred per plan: needs screenshots/manual QA pass |
+| T1.12 | 2026-11-14 | 8629a94 | DONE | reportSending guard + reporter-picked answer + sending state in dialog |
+| T1.13 | 2026-11-14 | — | SKIPPED (FLAGGED) | deferred per plan: needs screenshots/manual QA pass |
 | P1 gate | 2026-11-14 | 60d4607 | DONE | compileDebugKotlin green (fixed 2 type-inference errors in decodeSections/decodeStrings) |
 | T2.1 | 2026-11-14 | — | STOPPED (per plan rule) | FirebaseAuthNetworkException does not exist in firebase-auth 22.3.0 (BoM 32.7.0); verified classes inside the aar |
-| T2.2 | 2026-11-14 | 2e4f12c | DONE | read uses remoteCall; dead me*/myEntry fields + 2 extra reads dropped |\n| T2.3 | 2026-11-14 | 597d9db | DONE | deleteExam/Test/Question use set+merge |\n| T2.4 | 2026-11-14 | bde3a89 | DONE | deleteAttempt + bookmarks() + pendingCountForDoc + refresh sweeps |\n| T2.5 | 2026-11-14 | 898fcf9 | DONE | continue card null when test missing from catalogue |\n| T2.6 | 2026-11-14 | 517b979 | DONE | responses filtered to active question ids |\n| T2.7 | 2026-11-14 | bff9a6c | DONE | attemptsForTest collector keeps last-attempt card live |\n| T2.8 | 2026-11-14 | 3e74b81 | DONE | requireOnline() guard in 8 admin write paths (9 occurrences incl. helper) |\n| T2.9 | 2026-11-14 | — | SKIPPED (verified already correct) | importContent already groups per test; plan says no edit, no commit |
-| T2.10 | 2026-11-14 | 4c7515f | DONE | testCountByExam map; exam cards open Route.exam detail |\n| T2.11 | 2026-11-14 | aff8a68 | DONE | duplicate MIGRATION_7_8 removed; version stays 8 |\n| T2.12 | 2026-11-14 | 4e1e20c | DONE | reset errors mapped through toAuthFailure |\n| T2.13 | 2026-11-14 | 0cd1c5b | DONE | launcher catch reports via onGoogleSignInFailed |\n| T2.14 | 2026-11-14 | 8c1b38e | DONE | pending() throws via remoteCall; AdminViewModel surfaces load error |\n| T2.15 | 2026-11-14 | — | SKIPPED (FLAGGED) | deferred per plan |
+| T2.2 | 2026-11-14 | 2e4f12c | DONE | read uses remoteCall; dead me*/myEntry fields + 2 extra reads dropped |
+| T2.3 | 2026-11-14 | 597d9db | DONE | deleteExam/Test/Question use set+merge |
+| T2.4 | 2026-11-14 | bde3a89 | DONE | deleteAttempt + bookmarks() + pendingCountForDoc + refresh sweeps |
+| T2.5 | 2026-11-14 | 898fcf9 | DONE | continue card null when test missing from catalogue |
+| T2.6 | 2026-11-14 | 517b979 | DONE | responses filtered to active question ids |
+| T2.7 | 2026-11-14 | bff9a6c | DONE | attemptsForTest collector keeps last-attempt card live |
+| T2.8 | 2026-11-14 | 3e74b81 | DONE | requireOnline() guard in 8 admin write paths (9 occurrences incl. helper) |
+| T2.9 | 2026-11-14 | — | SKIPPED (verified already correct) | importContent already groups per test; plan says no edit, no commit |
+| T2.10 | 2026-11-14 | 4c7515f | DONE | testCountByExam map; exam cards open Route.exam detail |
+| T2.11 | 2026-11-14 | aff8a68 | DONE | duplicate MIGRATION_7_8 removed; version stays 8 |
+| T2.12 | 2026-11-14 | 4e1e20c | DONE | reset errors mapped through toAuthFailure |
+| T2.13 | 2026-11-14 | 0cd1c5b | DONE | launcher catch reports via onGoogleSignInFailed |
+| T2.14 | 2026-11-14 | 8c1b38e | DONE | pending() throws via remoteCall; AdminViewModel surfaces load error |
+| T2.15 | 2026-11-14 | — | SKIPPED (FLAGGED) | deferred per plan |
 | P2 gate | 2026-11-14 | 2232b64 | DONE | compileDebugKotlin green (T2.12: coerced Task<Void> to Unit for recoverCatching inference) |
 | T3.1 | 2026-11-14 | 7779e00 | DONE | chips row horizontally scrollable |
 | T3.2 | 2026-11-14 | a03e124 | DONE | history_avg_score key added and used |
