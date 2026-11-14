@@ -29,3 +29,4 @@ no changes added to commit (use "git add" and/or "git commit -a") | DONE | corre
 | T1.12 | 2026-11-14 | 8629a94 | DONE | reportSending guard + reporter-picked answer + sending state in dialog |\n| T1.13 | 2026-11-14 | — | SKIPPED (FLAGGED) | deferred per plan: needs screenshots/manual QA pass |
 | P1 gate | 2026-11-14 | 60d4607 | DONE | compileDebugKotlin green (fixed 2 type-inference errors in decodeSections/decodeStrings) |
 | T2.1 | 2026-11-14 | — | STOPPED (per plan rule) | FirebaseAuthNetworkException does not exist in firebase-auth 22.3.0 (BoM 32.7.0); verified classes inside the aar |
+| T2.2 | 2026-11-14 | 2e4f12c | DONE | read uses remoteCall; dead me*/myEntry fields + 2 extra reads dropped |\n
