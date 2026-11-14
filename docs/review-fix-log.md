@@ -63,7 +63,5 @@ Changes not staged for commit:
 
 no changes added to commit (use "git add" and/or "git commit -a") | DONE | ExampleInstrumentedTest deleted; com/ and utils/ empty dirs removed |
 
-| T4.5 | 2026-11-14 | (see T4.4-cycle) | DONE | stale com.example schemas git-rm-ed |
-
 | T4.5 | 2026-11-14 | 0b9694e | DONE | stale com.example schemas git-rm-ed; assembleDebug unaffected |
 | T4.6 | 2026-11-14 | 10a9dfa | DONE | __pycache__/ + *.pyc ignored |
