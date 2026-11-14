@@ -135,6 +135,12 @@ class AttemptRepository @Inject constructor(
                     database.withTransaction {
                         userData.upsertAttempt(attempt.toCacheRow(uid))
                         userData.deleteSession(uid, attempt.testId)
+                        // Autosaves queued before the submit are superseded: the session
+                        // is over, and draining them after the reset would re-create a
+                        // finished run's document on the server.
+                        database.outboxDao().deleteSessionWrites(
+                            uid, OutboxKind.SESSION.name, attempt.testId
+                        )
                         outbox.enqueueAttempt(uid, attempt)
                         outbox.enqueueSessionReset(uid, attempt.testId)
                     }
@@ -214,6 +220,21 @@ class AttemptRepository @Inject constructor(
                 val local = userData.session(uid, remote.testId)
                     ?.let { runCatching { OfflineJson.decodeSession(it.payloadJson) }.getOrNull() }
                 if (remote.state == SessionState.IN_PROGRESS) {
+                    // Do not resurrect a run this device already ended. A queued reset
+                    // means "this run is gone". A local submission at or after the remote
+                    // snapshot's last save means the remote view is stale. (A queued
+                    // attempt cannot be matched by docId — ATTEMPT outbox ids use the
+                    // attempt id, not the test id — so the timestamp comparison is the
+                    // pending-submit test.)
+                    if (database.outboxDao().pendingCount(
+                            uid, OutboxKind.SESSION_RESET.name, remote.testId
+                        ) > 0
+                    ) {
+                        return@forEach
+                    }
+                    val submittedAtMs =
+                        userData.latestAttempt(uid, remote.testId)?.submittedAtMs ?: 0L
+                    if (submittedAtMs >= remote.updatedAtMs) return@forEach
                     // Merge per question so a newer snapshot from another device adds its
                     // answers instead of discarding the ones only this device has.
                     val merged = if (local == null) remote else mergeSessions(local, remote)
@@ -222,11 +243,19 @@ class AttemptRepository @Inject constructor(
                     }
                 } else {
                     // The run finished elsewhere; drop the local mirror unless a local
-                    // write for it is still queued.
+                    // write for it is still queued. When the local mirror also agrees
+                    // the run is over, the queued write is a leftover autosave — delete
+                    // it so the next drain cannot re-create a finished run's document.
                     val pending = database.outboxDao().pendingCount(
                         uid, OutboxKind.SESSION.name, remote.testId
                     )
-                    if (pending == 0) userData.deleteSession(uid, remote.testId)
+                    when {
+                        pending == 0 -> userData.deleteSession(uid, remote.testId)
+                        local?.state == SessionState.SUBMITTED ->
+                            database.outboxDao().deleteSessionWrites(
+                                uid, OutboxKind.SESSION.name, remote.testId
+                            )
+                    }
                 }
             }
             // A remote delete is authoritative only when there is no pending local

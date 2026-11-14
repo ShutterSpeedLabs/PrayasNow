@@ -343,6 +343,10 @@ interface OutboxDao {
 
     @Query("DELETE FROM outbox WHERE uid = :uid")
     suspend fun clear(uid: String)
+
+    /** Deletes queued session writes for one test; used when a run is finished locally. */
+    @Query("DELETE FROM outbox WHERE uid = :uid AND kind = :kind AND docId = :testId")
+    suspend fun deleteSessionWrites(uid: String, kind: String, testId: String)
 }
 
 /** JSON encoding for mirror rows and outbox payloads. */
