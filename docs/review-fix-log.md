@@ -51,3 +51,5 @@ no changes added to commit (use "git add" and/or "git commit -a") | DONE | corre
 | P3 gate | 2026-11-14 | (no code change) | DONE | assembleDebug + testDebugUnitTest green; tests=36 failures=0 |
 
 | T4.1 | 2026-11-14 | 609a72a | DONE | 6 dead APIs removed; attemptsForTest kept (T2.7) |
+
+| T4.2 | 2026-11-14 | bff6087 | DONE | 8 dead strings removed from EN+HI; report_sending kept |
