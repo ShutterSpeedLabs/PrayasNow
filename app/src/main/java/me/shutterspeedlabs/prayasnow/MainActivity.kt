@@ -55,7 +55,9 @@ class MainActivity : ComponentActivity() {
                             authViewModel.signInWithGoogle(token)
                         }
                     } catch (e: ApiException) {
-                        // Google sign-in failed; error surfaced via authState.error in LoginScreen
+                        // Nothing else reports this failure: surface it through the auth
+                        // error state the login screen already renders.
+                        authViewModel.onGoogleSignInFailed()
                     }
                 }
             }

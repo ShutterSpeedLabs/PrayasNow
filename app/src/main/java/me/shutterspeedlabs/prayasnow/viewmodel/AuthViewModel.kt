@@ -121,6 +121,11 @@ class AuthViewModel @Inject constructor(
         }
     }
 
+    /** Google sign-in aborted at the launcher (canceled or no token); report it. */
+    fun onGoogleSignInFailed() {
+        _authState.update { it.copy(isBusy = false, error = GOOGLE_SIGN_IN_FAILED) }
+    }
+
     fun clearMessages() = _authState.update { it.copy(error = null, notice = null) }
 
     private fun handle(call: suspend () -> Result<User>) {
@@ -148,5 +153,6 @@ class AuthViewModel @Inject constructor(
 
     companion object {
         const val NOTICE_RESET_SENT = "Password reset email sent"
+        const val GOOGLE_SIGN_IN_FAILED = "Google sign-in failed. Please try again."
     }
 }
