@@ -80,6 +80,24 @@ class AttemptGradingTest {
     }
 
     @JUnitTest
+    fun `an empty run grades to zero without dividing by zero`() {
+        val graded = gradeAttempt(test, emptyList(), emptyMap(), TestMode.EXAM)
+        assertEquals(0, graded.scoreHundredths)
+        assertEquals(0, graded.maxScoreHundredths)
+
+        val attempt = createAttempt(
+            test = test,
+            examName = "Exam",
+            questions = emptyList(),
+            responses = emptyMap(),
+            mode = TestMode.EXAM,
+            startedAtMs = 0L,
+            submittedAtMs = 0L
+        )
+        assertEquals(0, attempt.percent)
+    }
+
+    @JUnitTest
     fun `an out of range selection counts as unattempted`() {
         val graded = gradeAttempt(
             test,
