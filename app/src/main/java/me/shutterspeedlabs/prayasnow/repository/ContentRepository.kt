@@ -16,6 +16,7 @@ import me.shutterspeedlabs.prayasnow.data.toQuestionOrNull
 import me.shutterspeedlabs.prayasnow.data.toTestOrNull
 import me.shutterspeedlabs.prayasnow.data.toWire
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -190,9 +191,22 @@ class ContentRepository @Inject constructor(
     suspend fun deleteExam(examId: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             val batch = firestore.batch()
-            batch.update(examsCollection.document(examId), "isActive", false)
+            // set+merge, not update: a document that exists in the mirror but not
+            // remotely (seeded locally, never published) must deactivate locally instead
+            // of failing the whole batch on a missing document.
+            batch.set(
+                examsCollection.document(examId),
+                mapOf("isActive" to false),
+                SetOptions.merge()
+            )
             val tests = dao.testsForExamOnce(examId)
-            tests.forEach { batch.update(testsCollection.document(it.id), "isActive", false) }
+            tests.forEach {
+                batch.set(
+                    testsCollection.document(it.id),
+                    mapOf("isActive" to false),
+                    SetOptions.merge()
+                )
+            }
             remoteCall { batch.commit().await() }
             dao.exam(examId)?.let { dao.upsertExams(listOf(it.copy(isActive = false))) }
             dao.upsertTests(tests.map { it.copy(isActive = false) })
@@ -211,7 +225,11 @@ class ContentRepository @Inject constructor(
 
     suspend fun deleteTest(testId: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            remoteCall { testsCollection.document(testId).update("isActive", false).await() }
+            remoteCall {
+                testsCollection.document(testId)
+                    .set(mapOf("isActive" to false), SetOptions.merge())
+                    .await()
+            }
             dao.test(testId)?.let { dao.upsertTests(listOf(it.copy(isActive = false))) }
             Unit
         }
@@ -234,7 +252,11 @@ class ContentRepository @Inject constructor(
 
     suspend fun deleteQuestion(question: Question): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            remoteCall { questionsCollection.document(question.id).update("isActive", false).await() }
+            remoteCall {
+                questionsCollection.document(question.id)
+                    .set(mapOf("isActive" to false), SetOptions.merge())
+                    .await()
+            }
             dao.question(question.id)?.let {
                 dao.upsertQuestions(listOf(it.copy(isActive = false)))
             }
