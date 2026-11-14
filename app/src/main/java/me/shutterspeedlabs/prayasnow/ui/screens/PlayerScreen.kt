@@ -2,8 +2,12 @@ package me.shutterspeedlabs.prayasnow.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -323,12 +327,13 @@ private fun QuestionContent(
                     displayFormula = question.formulaDisplay,
                     modifier = Modifier.padding(bottom = 16.dp)
                 )
-            } else {
-                QuestionImage(
-                    imageUrl = question.imageUrl,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
             }
+            // A question may carry a formula and an illustration together; render both.
+            // QuestionImage early-returns on an empty URL.
+            QuestionImage(
+                imageUrl = question.imageUrl,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
         }
 
         items(
@@ -483,7 +488,12 @@ private fun OptionRow(
         border = BorderStroke(1.2.dp, border),
         modifier = modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(
+                enabled = enabled,
+                role = Role.RadioButton,
+                onClick = onClick
+            )
+            .semantics { selected = state == OptionState.SELECTED }
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 13.dp),
@@ -716,9 +726,11 @@ private fun LegendDot(color: Color, label: String, bordered: Boolean = false) {
                 .size(12.dp)
                 .background(color = color, shape = CircleShape)
                 .then(
-                    if (bordered) Modifier
-                        .background(Color.Transparent)
-                    else Modifier
+                    if (bordered) Modifier.border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outline,
+                        shape = CircleShape
+                    ) else Modifier
                 )
         )
         Text(
