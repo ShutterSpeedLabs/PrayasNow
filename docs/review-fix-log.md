@@ -15,3 +15,5 @@ Changes not staged for commit:
 
 no changes added to commit (use "git add" and/or "git commit -a") | DONE | isAdmin falls back to cached row offline |
 | T1.6 | 2026-11-14 | f4f9b59 | DONE | deleteSessionWrites + 2 refresh guards + submit purge |
+| T1.7 | 2026-11-14 | d768f1d | DONE | empty-remote-tests guard added |
+| T1.8 | 2026-11-14 | e3a84e8 | DONE | formula fields carried through wire+packs+seed; js check ok |
