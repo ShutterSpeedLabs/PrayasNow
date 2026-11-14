@@ -26,3 +26,4 @@ Changes not staged for commit:
 
 no changes added to commit (use "git add" and/or "git commit -a") | DONE | correctIndex re-mapped/cleared on option removal |
 | T1.11 | 2026-11-14 | 0f680f3 | DONE | decoders fail-soft; drain drops undecodable entries |
+| T1.12 | 2026-11-14 | 8629a94 | DONE | reportSending guard + reporter-picked answer + sending state in dialog |\n
