@@ -512,12 +512,13 @@ private fun SolutionCard(
                     displayFormula = question.formulaDisplay,
                     modifier = Modifier.padding(top = 10.dp)
                 )
-            } else {
-                QuestionImage(
-                    imageUrl = question.imageUrl,
-                    modifier = Modifier.padding(top = 10.dp)
-                )
             }
+            // A question may carry a formula and an illustration together; render both.
+            // QuestionImage early-returns on an empty URL.
+            QuestionImage(
+                imageUrl = question.imageUrl,
+                modifier = Modifier.padding(top = 10.dp)
+            )
             if (question.sectionName.isNotBlank()) {
                 Text(
                     text = stringResource(R.string.player_chapter_label, question.sectionName),

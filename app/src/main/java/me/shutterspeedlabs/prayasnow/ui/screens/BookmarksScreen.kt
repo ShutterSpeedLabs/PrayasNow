@@ -133,12 +133,13 @@ private fun BookmarkCard(bookmark: Bookmark, onRemove: () -> Unit) {
                     displayFormula = bookmark.formulaDisplay,
                     modifier = Modifier.padding(top = 10.dp)
                 )
-            } else {
-                QuestionImage(
-                    imageUrl = bookmark.imageUrl,
-                    modifier = Modifier.padding(top = 10.dp)
-                )
             }
+            // A question may carry a formula and an illustration together; render both.
+            // QuestionImage early-returns on an empty URL.
+            QuestionImage(
+                imageUrl = bookmark.imageUrl,
+                modifier = Modifier.padding(top = 10.dp)
+            )
             bookmark.options.forEachIndexed { index, option ->
                 val correct = index == bookmark.correctIndex
                 Surface(
