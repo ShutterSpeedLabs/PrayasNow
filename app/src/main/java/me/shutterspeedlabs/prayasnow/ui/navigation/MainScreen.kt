@@ -34,6 +34,7 @@ import me.shutterspeedlabs.prayasnow.ui.screens.ExamsScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.HistoryScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.HomeScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.LeaderboardScreen
+import me.shutterspeedlabs.prayasnow.ui.screens.MistakesScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.PlayerScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.PrivacyPolicyScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.ProfileScreen
@@ -97,7 +98,8 @@ fun MainScreen(authViewModel: AuthViewModel) {
                     onResume = { testId, mode ->
                         navController.navigate(Route.player(testId, mode)) { launchSingleTop = true }
                     },
-                    onOpenAttempt = { navController.navigate(Route.result(it)) { launchSingleTop = true } }
+                    onOpenAttempt = { navController.navigate(Route.result(it)) { launchSingleTop = true } },
+                    onOpenMistakes = { navController.navigate(Route.MISTAKES) { launchSingleTop = true } }
                 )
             }
 
@@ -201,6 +203,36 @@ fun MainScreen(authViewModel: AuthViewModel) {
                 BookmarksScreen(
                     onBack = { navController.navigateUp() },
                     onExplore = { navController.navigateTab(Route.EXAMS) }
+                )
+            }
+
+            composable(Route.MISTAKES) {
+                MistakesScreen(
+                    onBack = { navController.navigateUp() },
+                    onOpenAttempt = { navController.navigate(Route.result(it)) { launchSingleTop = true } },
+                    onPractiseTopic = { testId, topic ->
+                        navController.navigate(Route.practiceTopic(testId, topic)) { launchSingleTop = true }
+                    }
+                )
+            }
+
+            composable(
+                route = Route.PRACTICE_TOPIC,
+                arguments = listOf(
+                    navArgument(Route.ARG_TEST) { type = NavType.StringType },
+                    navArgument(Route.ARG_TOPIC) { type = NavType.StringType }
+                )
+            ) {
+                // A topic drill is a normal practice run over a filtered question set, so it
+                // reuses the player and the normal result screen.
+                PlayerScreen(
+                    onExit = { navController.navigateUp() },
+                    onFinished = { attemptId ->
+                        navController.navigate(Route.result(attemptId)) {
+                            popUpTo(Route.PRACTICE_TOPIC) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
                 )
             }
 

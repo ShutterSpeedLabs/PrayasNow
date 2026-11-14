@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AssignmentTurnedIn
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
@@ -68,6 +69,7 @@ fun HomeScreen(
     onOpenTest: (String) -> Unit,
     onResume: (String, TestMode) -> Unit,
     onOpenAttempt: (String) -> Unit,
+    onOpenMistakes: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -97,7 +99,8 @@ fun HomeScreen(
                 onOpenBookmarks = onOpenBookmarks,
                 onOpenTest = onOpenTest,
                 onResume = onResume,
-                onOpenAttempt = onOpenAttempt
+                onOpenAttempt = onOpenAttempt,
+                onOpenMistakes = onOpenMistakes
             )
         }
     }
@@ -113,7 +116,8 @@ private fun HomeContent(
     onOpenBookmarks: () -> Unit,
     onOpenTest: (String) -> Unit,
     onResume: (String, TestMode) -> Unit,
-    onOpenAttempt: (String) -> Unit
+    onOpenAttempt: (String) -> Unit,
+    onOpenMistakes: () -> Unit
 ) {
     val name = displayName?.trim()?.substringBefore(' ').orEmpty()
     LazyColumn(
@@ -193,6 +197,16 @@ private fun HomeContent(
                 count = state.stats.bookmarked,
                 onClick = onOpenBookmarks
             )
+        }
+
+        // Only once there is something to revise: a "0 mistakes" card is a nag.
+        if (state.mistakeCount > 0) {
+            item {
+                MistakesCard(
+                    count = state.mistakeCount,
+                    onClick = onOpenMistakes
+                )
+            }
         }
 
         if (state.exams.isNotEmpty()) {
@@ -374,6 +388,53 @@ private fun DailyQuizCard(
                 Icons.Default.ChevronRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        }
+    }
+}
+
+/** Entry point to the mistake notebook, shown only once there is something to revise. */
+@Composable
+private fun MistakesCard(count: Int, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Default.ErrorOutline,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.mistakes_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = stringResource(R.string.home_mistakes_meta, count),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

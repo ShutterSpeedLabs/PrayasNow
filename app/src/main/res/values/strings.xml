@@ -228,6 +228,23 @@
     <string name="history_title">History</string>
     <string name="history_empty_title">No tests yet</string>
     <string name="history_empty_message">Finish a test and your scores will show up here.</string>
+
+    <!-- Mistakes -->
+    <string name="mistakes_title">Mistake notebook</string>
+    <string name="mistakes_empty_title">No mistakes yet</string>
+    <string name="mistakes_empty_message">Every question you answer incorrectly lands here, ready to revise.</string>
+    <string name="mistakes_weak_title">Focus next on</string>
+    <string name="mistakes_weak_hint">Weakest topics across all your attempts. Practise one to turn it around.</string>
+    <string name="mistakes_topic_accuracy">%1$d%% accuracy</string>
+    <string name="mistakes_topic_meta">%1$d correct • %2$d incorrect • %3$d skipped</string>
+    <string name="mistakes_practise">Practise</string>
+    <string name="mistakes_notebook_title">To revise</string>
+    <string name="mistakes_restore">Undo</string>
+    <string name="mistakes_wrong_count">wrong ×%1$d</string>
+    <string name="mistakes_meta">%1$s • %2$s</string>
+    <string name="home_mistakes_meta">%1$d questions to revise</string>
+    <string name="practice_topic_none">There are no questions on this topic in the offline bank yet.</string>
+    <string name="practice_topic_title">Practice a topic</string>
     <string name="history_explore">Explore tests</string>
     <string name="history_attempt_meta">%1$d of %2$d correct • %3$d%% accuracy</string>
     <string name="history_study_time">Study time</string>

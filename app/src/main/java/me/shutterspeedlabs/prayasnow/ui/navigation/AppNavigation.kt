@@ -48,6 +48,15 @@ object Route {
     const val PRIVACY = "privacy"
     const val LEADERBOARD = "leaderboard/{$ARG_EXAM}"
 
+    /** Wrong-answer notebook, derived from the student's own attempts. */
+    const val MISTAKES = "mistakes"
+
+    const val ARG_TOPIC = "topic"
+    const val PRACTICE_TOPIC = "practice_topic/{$ARG_TEST}/{$ARG_TOPIC}"
+
+    fun practiceTopic(testId: String, topic: String) =
+        "practice_topic/${Uri.encode(testId)}/${Uri.encode(topic)}"
+
     fun exam(examId: String) = "exam/${Uri.encode(examId)}"
 
     fun leaderboard(examId: String) = "leaderboard/${Uri.encode(examId)}"

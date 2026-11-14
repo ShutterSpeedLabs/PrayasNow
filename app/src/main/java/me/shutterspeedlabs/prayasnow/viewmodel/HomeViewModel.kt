@@ -8,6 +8,7 @@ import me.shutterspeedlabs.prayasnow.data.Test
 import me.shutterspeedlabs.prayasnow.data.TestMode
 import me.shutterspeedlabs.prayasnow.data.TestType
 import me.shutterspeedlabs.prayasnow.data.UserStats
+import me.shutterspeedlabs.prayasnow.data.mistakeNotebook
 import me.shutterspeedlabs.prayasnow.repository.AttemptRepository
 import me.shutterspeedlabs.prayasnow.repository.AuthRepository
 import me.shutterspeedlabs.prayasnow.repository.CatalogueSyncRepository
@@ -38,7 +39,9 @@ data class HomeUiState(
     val recentAttempts: List<Attempt> = emptyList(),
     val stats: UserStats = UserStats(),
     val testCountByExam: Map<String, Int> = emptyMap(),
-    val continueTest: ContinueTest? = null
+    val continueTest: ContinueTest? = null,
+    /** Distinct questions answered wrong, for the "mistakes to revise" card. */
+    val mistakeCount: Int = 0
 )
 
 @HiltViewModel
@@ -85,7 +88,8 @@ class HomeViewModel @Inject constructor(
                 recentAttempts = attempts.take(3),
                 stats = stats,
                 testCountByExam = tests.groupingBy { it.examId }.eachCount(),
-                continueTest = continueTest
+                continueTest = continueTest,
+                mistakeCount = mistakeNotebook(attempts).size
             )
         }.stateIn(
             viewModelScope,

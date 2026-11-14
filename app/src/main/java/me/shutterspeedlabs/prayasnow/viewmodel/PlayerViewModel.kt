@@ -65,6 +65,13 @@ class PlayerViewModel @Inject constructor(
     private val testId: String = savedStateHandle["testId"] ?: ""
     private val requestedMode: TestMode = TestMode.from(savedStateHandle.get<String>("mode"))
     private val restart: Boolean = savedStateHandle.get<String>("restart")?.toBoolean() == true
+
+    /**
+     * When set, the run is a topic practice built from this test's questions rather than the
+     * whole paper. Used by the mistake notebook's "Practise" action, so a weak topic can be
+     * drilled without authoring a separate test for it.
+     */
+    private val topic: String? = savedStateHandle.get<String>("topic")?.takeIf { it.isNotBlank() }
     private val uid = authRepository.currentUserId
 
     private val _uiState = MutableStateFlow(PlayerUiState())
@@ -110,9 +117,18 @@ class PlayerViewModel @Inject constructor(
             }
 
             val exam = contentRepository.exam(loadedTest.examId)
+            val requested = questions
+            val served = if (topic == null) {
+                requested
+            } else {
+                // A topic drill is untimed and unranked: it is revision, not an exam, so a
+                // running clock would only punish the student for looking things up.
+                requested.filter { it.topic.equals(topic, ignoreCase = true) }
+                    .ifEmpty { requested }
+            }
             if (restart) attemptRepository.resetSession(user, testId)
             val stored = if (restart) null else attemptRepository.session(user, testId)
-            val mode = stored?.mode ?: requestedMode
+            val mode = if (topic != null) TestMode.PRACTICE else stored?.mode ?: requestedMode
             val now = System.currentTimeMillis()
             val remaining = if (loadedTest.timed && mode == TestMode.EXAM) {
                 val elapsedSeconds = elapsedSecondsSince(stored?.updatedAtMs, now)
@@ -121,7 +137,7 @@ class PlayerViewModel @Inject constructor(
             } else {
                 0
             }
-            val index = (stored?.currentIndex ?: 0).coerceIn(0, questions.lastIndex)
+            val index = (stored?.currentIndex ?: 0).coerceIn(0, served.lastIndex)
             val base = stored ?: TestSession(
                 testId = testId,
                 examId = loadedTest.examId,
@@ -137,7 +153,7 @@ class PlayerViewModel @Inject constructor(
             // Responses for questions that are no longer active (removed or deactivated
             // since the run started) must not leak into the player: the palette counts
             // and the grading would count ghosts.
-            val allowedIds = questions.map { it.id }.toSet()
+            val allowedIds = served.map { it.id }.toSet()
             val resumed = base.copy(
                 testId = testId,
                 examId = loadedTest.examId,
@@ -150,20 +166,20 @@ class PlayerViewModel @Inject constructor(
             session = resumed
             test = loadedTest
             enteredAtElapsedMs = SystemClock.elapsedRealtime()
-            pendingQuestionId = questions[index].id
+            pendingQuestionId = served[index].id
 
             _uiState.value = PlayerUiState(
                 loading = false,
-                testTitle = loadedTest.title,
+                testTitle = if (topic != null) "$topic · ${loadedTest.title}" else loadedTest.title,
                 examName = exam?.name.orEmpty(),
                 mode = mode,
-                questions = questions,
+                questions = served,
                 responses = resumed.responses,
                 currentIndex = index,
                 remainingSeconds = remaining,
                 timed = loadedTest.timed && mode == TestMode.EXAM,
                 practiceFeedback = mode == TestMode.PRACTICE &&
-                    resumed.responses[questions[index].id]?.answered == true
+                    resumed.responses[served[index].id]?.answered == true
             )
             markVisited(index)
 

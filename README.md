@@ -217,6 +217,10 @@ pre-upload checklist are in [docs/RELEASE.md](docs/RELEASE.md). `keystore.proper
 - Sharing a result exports a PNG card through the system share sheet (no storage
   permission needed). The card is laid out offscreen at a fixed size, so the exported image
   is identical on every device.
+- A mistake notebook lists every question answered incorrectly, ranked by how often it went
+  wrong, plus the weakest topics across all attempts. Any weak topic can be practised
+  straight away as an untimed practice run. All of it is derived on the device from the
+  attempt history, so it works offline and needs no new Firestore collection.
 - English and Hindi UI; the in-app language switch (Profile) drives every screen's
   strings.
 - Legacy paths (`users/{uid}/progress`, `quiz_progress`, `quiz_attempts`,

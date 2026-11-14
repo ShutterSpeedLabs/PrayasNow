@@ -212,6 +212,23 @@
     <string name="history_title">इतिहास</string>
     <string name="history_empty_title">अभी कोई टेस्ट नहीं</string>
     <string name="history_empty_message">एक टेस्ट पूरा करें और आपके स्कोर यहाँ दिखाई देंगे।</string>
+
+    <!-- Mistakes -->
+    <string name="mistakes_title">गलतियों की डायरी</string>
+    <string name="mistakes_empty_title">अभी कोई गलती नहीं</string>
+    <string name="mistakes_empty_message">आपके द्वारा गलत किए गए हर प्रश्न यहाँ दोबारा के लिए आ जाते हैं।</string>
+    <string name="mistakes_weak_title">अब इन पर ध्यान दें</string>
+    <string name="mistakes_weak_hint">आपके सभी प्रयासों में सबसे कमज़ोर विषय। सुधार के लिए उनका अभ्यास करें।</string>
+    <string name="mistakes_topic_accuracy">%1$d%% सटीकता</string>
+    <string name="mistakes_topic_meta">%1$d सही • %2$d गलत • %3$d छोड़े गए</string>
+    <string name="mistakes_practise">अभ्यास करें</string>
+    <string name="mistakes_notebook_title">दोबारा देखें</string>
+    <string name="mistakes_restore">वापस लाएँ</string>
+    <string name="mistakes_wrong_count">%1$d बार गलत</string>
+    <string name="mistakes_meta">%1$s • %2$s</string>
+    <string name="home_mistakes_meta">%1$d प्रश्न दोबारा देखने हैं</string>
+    <string name="practice_topic_none">इस विषय पर ऑफ़लाइन बैंक में अभी कोई प्रश्न नहीं है।</string>
+    <string name="practice_topic_title">विषय का अभ्यास करें</string>
     <string name="history_explore">टेस्ट देखें</string>
     <string name="history_attempt_meta">%2$d में से %1$d सही • %3$d%% सटीकता</string>
     <string name="history_study_time">अध्ययन समय</string>

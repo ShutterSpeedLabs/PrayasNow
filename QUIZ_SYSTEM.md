@@ -144,6 +144,26 @@ The card's text comes from `data/ShareCard.kt`, which is unit-tested (`ShareCard
 PNG itself is verified on-device by `ShareCardExportTest`, which asserts a real PNG lands in
 the cache.
 
+## The learning loop
+
+`data/MistakeBook.kt` derives the mistake notebook and topic mastery from the attempt
+history. Everything is pure, so the rules are unit-tested (`MistakeBookTest`) rather than
+observed on a device, and none of it needs a new Firestore collection.
+
+- **Mistake notebook** (`mistakeNotebook`): every question answered incorrectly, newest
+  first, with the running count of how often it went wrong. A question wrong more than once
+  is the highest-value revision item, so the count is carried rather than recomputed.
+- **Topic mastery** (`topicMastery`): accuracy *and* coverage per topic. Coverage is measured
+  as questions attempted against a target of four, not `correct/attempted` — that ratio is
+  always 100% once every seen question was answered, so it would report full coverage after
+  one question and never rise again. A topic with no attempts is treated as unknown, not
+  mastered.
+- **Weak topics** (`weakestTopics`): sorted weakest first, established weaknesses ahead of
+  topics never attempted.
+- **Topic practice**: the notebook resolves a topic to the test whose questions best cover it,
+  then the player filters that test to the topic and runs it as untimed practice. No new
+  collection, no separate player, and the result screen and history keep working unchanged.
+
 ## Grading
 
 `data/AttemptGrading.kt` is the single source of truth, and it works in **hundredths of a
@@ -260,6 +280,8 @@ JVM (`app/src/test`, `./gradlew :app:testDebugUnitTest`):
   double-banking, a clock that appears to run backwards.
 - `ShareCardTest` — the share text: score, counts, rank present and absent, and that a
   result with no rank does not claim one.
+- `MistakeBookTest` — the learning loop: wrong-answer collection, wrong-count collapsing,
+  topic mastery (accuracy vs coverage), weakest-topic ordering, and practice selection.
 - `ContentPackTest` — bundled packs parse and validate, and malformed input reports errors
   instead of throwing.
 - `OutboxOrderingTest` — first write, same-millisecond ordering, backwards clock,
@@ -273,6 +295,8 @@ Instrumented (`app/src/androidTest`, run on a device with
 - `Phase1TimingAndDownloadTest` — an offline download flips the test to "Remove", and an
   answer plus the clock survive a trip through the background before the result loads.
 - `ShareCardExportTest` — the share action writes a real PNG into the cache.
+- `MistakesFlowTest` — a practice run answered "A" throughout produces wrong answers, and
+  the notebook then offers a weak topic to practise.
 - `PracticeFlowTest` — browse → test → 10 practice answers with feedback → submit →
   result summary/analysis/solutions → bookmark → history → profile → saved questions.
 - `ExamModeFlowTest` — timed test with negative marking: clock, mark for review, palette

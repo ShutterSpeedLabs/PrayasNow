@@ -133,6 +133,15 @@ class ContentRepository @Inject constructor(
         dao.question(questionId)?.toModel()
     }
 
+    /**
+     * Every active question in the offline mirror. Used by the weak-topic practice builder,
+     * which needs the whole bank to pick a set from; the bank is already cached locally, so
+     * this is a local read and works offline.
+     */
+    suspend fun allQuestions(): List<Question> = withContext(Dispatchers.IO) {
+        dao.allActiveQuestions().map { it.toModel() }
+    }
+
     /** Loads the bundled bank once so a fresh install has something to practise. */
     suspend fun seedIfEmpty(): Boolean = withContext(Dispatchers.IO) {
         if (dao.examCount() > 0) return@withContext false

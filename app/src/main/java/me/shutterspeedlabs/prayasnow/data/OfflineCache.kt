@@ -229,6 +229,9 @@ interface ContentDao {
     @Query("SELECT * FROM cached_questions WHERE id = :id")
     suspend fun question(id: String): CachedQuestion?
 
+    @Query("SELECT * FROM cached_questions WHERE isActive = 1")
+    suspend fun allActiveQuestions(): List<CachedQuestion>
+
     @Query("SELECT COUNT(*) FROM cached_questions WHERE testId = :testId AND isActive = 1")
     suspend fun activeQuestionCount(testId: String): Int
 
