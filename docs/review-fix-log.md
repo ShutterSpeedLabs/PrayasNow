@@ -90,8 +90,8 @@ Changes not staged for commit:
 | T5.1 | 2026-11-14 | ccfc887 | DONE | schema v9: 6 indices, names verified in 9.json |
 
 | T5.2 | 2026-11-14 | aeee9d2 | DONE | both enqueues through put(); tests=36 failures=0 |
-| T5.3 | 2026-11-14 | — | SKIPPED (FLAGGED) | needs on-device measurement per plan |
-| T5.4 | 2026-11-14 | — | SKIPPED (FLAGGED) | needs on-device measurement per plan |
+| T5.3 | 2026-11-14 | 6efc72a | DONE | on-device trace: firebase-analytics unused (zero logEvent calls) auto-initialized at startup; removed → Measurement/ScionFrontend threads gone, APK -533KB |
+| T5.4 | 2026-11-14 | 6efc72a | DONE | on-device trace: EmojiCompatInitializer ran per launch (19ms) for a Compose-only app; tools:node=remove → thread gone, cold start 1.47s→1.39s |
 
 | T6.1 | 2026-11-14 | c866dec | DONE | +10 tests: merge(5), decoders(3), pack round-trip(1), zero-max grading(1); 46 pass |
 | T6.2 | 2026-11-14 | f49a4c9 | DONE | emulator suite green after T1.13 (17/17 incl. retraction cases) |
