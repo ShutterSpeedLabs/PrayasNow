@@ -2,7 +2,7 @@
 
 | Task | Date | Commit | Result | Notes |
 |------|------|--------|--------|-------|
-| T0.1 | 2026-11-14 | (this commit) | DONE | baseline: assembleDebug + testDebugUnitTest green in 29s; 36 unit tests, 0 failures |
+| T0.1 | 2026-11-14 | c2e5d0c | DONE | baseline: assembleDebug + testDebugUnitTest green in 29s; 36 unit tests, 0 failures |
 | T1.1 | 2026-11-14 | 63921fe | DONE | anchors matched; runner id + RELEASE command fixed |
 | T1.2 | 2026-11-14 | 29a098f | DONE | LocalContext override added; verified in P1 compile gate |
 | T1.3 | 2026-11-14 | 0155602 | DONE | isBusy split: 6 fields/updates + LoginScreen gate |
@@ -13,7 +13,7 @@ Changes not staged for commit:
   (use "git restore <file>..." to discard changes in working directory)
 	modified:   docs/review-fix-log.md
 
-no changes added to commit (use "git add" and/or "git commit -a") | DONE | isAdmin falls back to cached row offline |
+| T1.5 | 2026-11-14 | b25d44b | DONE | isAdmin falls back to cached row offline (landed inside the T1.4 commit — same file) |
 | T1.6 | 2026-11-14 | f4f9b59 | DONE | deleteSessionWrites + 2 refresh guards + submit purge |
 | T1.7 | 2026-11-14 | d768f1d | DONE | empty-remote-tests guard added |
 | T1.8 | 2026-11-14 | e3a84e8 | DONE | formula fields carried through wire+packs+seed; js check ok |
@@ -24,7 +24,7 @@ Changes not staged for commit:
   (use "git restore <file>..." to discard changes in working directory)
 	modified:   docs/review-fix-log.md
 
-no changes added to commit (use "git add" and/or "git commit -a") | DONE | correctIndex re-mapped/cleared on option removal |
+| T1.10 | 2026-11-14 | 5dd8d40 | DONE | correctIndex re-mapped/cleared on option removal (landed inside the T1.9 commit — same file) |
 | T1.11 | 2026-11-14 | 0f680f3 | DONE | decoders fail-soft; drain drops undecodable entries |
 | T1.12 | 2026-11-14 | 8629a94 | DONE | reportSending guard + reporter-picked answer + sending state in dialog |
 | T1.13 | 2026-11-14 | — | SKIPPED (FLAGGED) | deferred per plan: needs screenshots/manual QA pass |
@@ -74,7 +74,7 @@ Changes not staged for commit:
   (use "git restore <file>..." to discard changes in working directory)
 	modified:   docs/review-fix-log.md
 
-no changes added to commit (use "git add" and/or "git commit -a") | DONE | ExampleInstrumentedTest deleted; com/ and utils/ empty dirs removed |
+| T4.4 | 2026-11-14 | 773302d | DONE | ExampleInstrumentedTest deleted (in the T4.3 commit — git rm staged); com/ and utils/ empty dirs removed |
 
 | T4.5 | 2026-11-14 | 0b9694e | DONE | stale com.example schemas git-rm-ed; assembleDebug unaffected |
 | T4.6 | 2026-11-14 | 10a9dfa | DONE | __pycache__/ + *.pyc ignored |
