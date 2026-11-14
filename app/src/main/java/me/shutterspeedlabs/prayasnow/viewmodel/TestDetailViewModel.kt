@@ -63,6 +63,14 @@ class TestDetailViewModel @Inject constructor(
                 )
             }
             if (uid != null) {
+                // The last-attempt card must follow new submissions live: reading it once
+                // went stale when the user returned to this screen after finishing the
+                // test again.
+                viewModelScope.launch {
+                    attemptRepository.attemptsForTest(uid, testId).collect { rows ->
+                        _uiState.update { it.copy(lastAttempt = rows.firstOrNull()) }
+                    }
+                }
                 // The mode buttons refuse a fresh start while a session is open, so that
                 // check has to follow the session live. Reading it once here went stale when
                 // the screen was re-shown from the backstack, and "Start practice" then
