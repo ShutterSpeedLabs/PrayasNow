@@ -125,6 +125,10 @@ class PlayerViewModel @Inject constructor(
                     0
                 }
             )
+            // Responses for questions that are no longer active (removed or deactivated
+            // since the run started) must not leak into the player: the palette counts
+            // and the grading would count ghosts.
+            val allowedIds = questions.map { it.id }.toSet()
             val resumed = base.copy(
                 testId = testId,
                 examId = loadedTest.examId,
@@ -132,7 +136,7 @@ class PlayerViewModel @Inject constructor(
                 currentIndex = index,
                 remainingSeconds = remaining,
                 updatedAtMs = now,
-                responses = base.responses
+                responses = base.responses.filterKeys { it in allowedIds }
             )
             session = resumed
             test = loadedTest
