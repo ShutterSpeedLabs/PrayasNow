@@ -1098,7 +1098,18 @@ private fun QuestionFormDialog(
             addAll(existing?.options ?: listOf("", "", "", ""))
         }
     }
-    val section = test.sections.firstOrNull() ?: TestSection("${test.id}-s1", "General")
+    val sections = test.sections.ifEmpty {
+        listOf(TestSection("${test.id}-s1", "General"))
+    }
+    var sectionIndex by remember {
+        mutableIntStateOf(
+            existing?.sectionId
+                ?.let { id -> sections.indexOfFirst { it.id == id } }
+                ?.takeIf { it >= 0 }
+                ?: 0
+        )
+    }
+    val section = sections[sectionIndex.coerceIn(sections.indices)]
     val canSave = text.isNotBlank() &&
         options.size >= 2 &&
         options.all { it.isNotBlank() } &&
@@ -1142,6 +1153,23 @@ private fun QuestionFormDialog(
                     minLines = 2,
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (sections.size > 1) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        sections.forEachIndexed { chipIndex, sectionItem ->
+                            FilterChip(
+                                selected = sectionIndex == chipIndex,
+                                onClick = { sectionIndex = chipIndex },
+                                label = { Text(sectionItem.name) }
+                            )
+                        }
+                    }
+                }
                 Text(
                     text = stringResource(R.string.admin_options_hint),
                     style = MaterialTheme.typography.labelMedium,
@@ -1168,7 +1196,15 @@ private fun QuestionFormDialog(
                         if (options.size > 2) {
                             IconButton(onClick = {
                                 options.removeAt(index)
-                                if (correctIndex >= options.size) correctIndex = options.lastIndex
+                                // Indexes above the removed option shift down; the
+                                // removed one leaves no correct answer at all (canSave
+                                // then forces the admin to re-pick one) instead of
+                                // silently marking a different option correct.
+                                correctIndex = when {
+                                    correctIndex > index -> correctIndex - 1
+                                    correctIndex == index -> -1
+                                    else -> correctIndex
+                                }
                             }) {
                                 Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.admin_remove_option))
                             }
