@@ -25,3 +25,4 @@ Changes not staged for commit:
 	modified:   docs/review-fix-log.md
 
 no changes added to commit (use "git add" and/or "git commit -a") | DONE | correctIndex re-mapped/cleared on option removal |
+| T1.11 | 2026-11-14 | 0f680f3 | DONE | decoders fail-soft; drain drops undecodable entries |
