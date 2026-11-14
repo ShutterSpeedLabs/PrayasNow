@@ -27,7 +27,7 @@ Changes not staged for commit:
 | T1.10 | 2026-11-14 | 5dd8d40 | DONE | correctIndex re-mapped/cleared on option removal (landed inside the T1.9 commit — same file) |
 | T1.11 | 2026-11-14 | 0f680f3 | DONE | decoders fail-soft; drain drops undecodable entries |
 | T1.12 | 2026-11-14 | 8629a94 | DONE | reportSending guard + reporter-picked answer + sending state in dialog |
-| T1.13 | 2026-11-14 | — | SKIPPED (FLAGGED) | deferred per plan: needs screenshots/manual QA pass |
+| T1.13 | 2026-11-14 | f49a4c9 | DONE | rules allow reporter self-delete; onProfileDeleted trigger cleans reports + leaderboard; emulator suite 17/17; rules deployed to prayasnow-app-c8a0b |
 | P1 gate | 2026-11-14 | 60d4607 | DONE | compileDebugKotlin green (fixed 2 type-inference errors in decodeSections/decodeStrings) |
 | T2.1 | 2026-11-14 | — | STOPPED (per plan rule) | FirebaseAuthNetworkException does not exist in firebase-auth 22.3.0 (BoM 32.7.0); verified classes inside the aar |
 | T2.2 | 2026-11-14 | 2e4f12c | DONE | read uses remoteCall; dead me*/myEntry fields + 2 extra reads dropped |
@@ -94,7 +94,7 @@ Changes not staged for commit:
 | T5.4 | 2026-11-14 | — | SKIPPED (FLAGGED) | needs on-device measurement per plan |
 
 | T6.1 | 2026-11-14 | c866dec | DONE | +10 tests: merge(5), decoders(3), pack round-trip(1), zero-max grading(1); 46 pass |
-| T6.2 | 2026-11-14 | — | SKIPPED (T1.13 not executed) |
+| T6.2 | 2026-11-14 | f49a4c9 | DONE | emulator suite green after T1.13 (17/17 incl. retraction cases) |
 | T6.3 | 2026-11-14 | — | SKIPPED (FLAGGED) | needs a connected device + deployed rules |
 
 ## Final summary (2026-11-14)
