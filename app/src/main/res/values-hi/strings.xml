@@ -195,6 +195,8 @@
     <string name="result_vs_previous_down">पिछले प्रयास से %1$d%% कम</string>
     <string name="result_vs_previous_same">पिछले प्रयास के समान स्कोर</string>
     <string name="result_vs_previous_meta">पिछला प्रयास %1$d%% → यह प्रयास %2$d%%</string>
+    <string name="result_rank">अखिल भारतीय रैंक %1$d • %2$dवाँ प्रतिशतक, %3$d में से</string>
+    <string name="result_rank_unavailable">रैंक की गणना हो रही है। थोड़ी देर बाद देखें।</string>
 
     <!-- Question images -->
     <string name="question_image_cd">प्रश्न चित्र</string>

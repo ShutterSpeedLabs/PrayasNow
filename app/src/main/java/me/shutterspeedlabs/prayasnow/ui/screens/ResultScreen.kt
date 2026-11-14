@@ -66,6 +66,7 @@ import me.shutterspeedlabs.prayasnow.data.DifficultyResult
 import me.shutterspeedlabs.prayasnow.data.QuestionTiming
 import me.shutterspeedlabs.prayasnow.data.SectionResult
 import me.shutterspeedlabs.prayasnow.data.TestMode
+import me.shutterspeedlabs.prayasnow.data.TestScore
 import me.shutterspeedlabs.prayasnow.data.TopicResult
 import me.shutterspeedlabs.prayasnow.data.difficultyBreakdown
 import me.shutterspeedlabs.prayasnow.data.hasQuestionTiming
@@ -150,7 +151,7 @@ private fun ResultContent(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
         ) {
-            ResultHeader(attempt)
+            ResultHeader(attempt, state.testScore)
             TabRow(
                 selectedTabIndex = tab,
                 modifier = Modifier.padding(top = 16.dp)
@@ -198,7 +199,7 @@ private fun ResultContent(
 }
 
 @Composable
-private fun ResultHeader(attempt: Attempt) {
+private fun ResultHeader(attempt: Attempt, testScore: TestScore?) {
     Column(modifier = Modifier.padding(top = 4.dp)) {
         Text(
             text = attempt.testTitle,
@@ -245,6 +246,23 @@ private fun ResultHeader(attempt: Attempt) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp)
                 )
+                // Rank only appears when the Cloud Function has written an entry. A freshly
+                // submitted attempt usually has none yet, and "not ranked" is a truthful
+                // state rather than a failure to hide.
+                testScore?.let { score ->
+                    Text(
+                        text = stringResource(
+                            R.string.result_rank,
+                            score.estimatedRank,
+                            score.percentile.toInt(),
+                            score.entrants
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
             }
         }
         Row(

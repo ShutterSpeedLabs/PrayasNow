@@ -6,8 +6,11 @@ import androidx.lifecycle.viewModelScope
 import me.shutterspeedlabs.prayasnow.data.Attempt
 import me.shutterspeedlabs.prayasnow.data.AttemptQuestion
 import me.shutterspeedlabs.prayasnow.data.Bookmark
+import me.shutterspeedlabs.prayasnow.data.TestMode
+import me.shutterspeedlabs.prayasnow.data.TestScore
 import me.shutterspeedlabs.prayasnow.repository.AttemptRepository
 import me.shutterspeedlabs.prayasnow.repository.AuthRepository
+import me.shutterspeedlabs.prayasnow.repository.LeaderboardRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
@@ -22,6 +25,11 @@ data class ResultUiState(
     val attempt: Attempt? = null,
     /** The attempt before this one on the same test, for the delta line. */
     val previousAttempt: Attempt? = null,
+    /**
+     * The student's ranked standing on this test, or null when the run does not qualify
+     * (practice mode is not ranked) or it has not reached the server yet.
+     */
+    val testScore: TestScore? = null,
     val bookmarkedIds: Set<String> = emptySet(),
     val error: String? = null
 )
@@ -30,7 +38,8 @@ data class ResultUiState(
 class ResultViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val authRepository: AuthRepository,
-    private val attemptRepository: AttemptRepository
+    private val attemptRepository: AttemptRepository,
+    private val leaderboardRepository: LeaderboardRepository
 ) : ViewModel() {
 
     val attemptId: String = savedStateHandle["attemptId"] ?: ""
@@ -59,6 +68,15 @@ class ResultViewModel @Inject constructor(
                         previousAttempt = previous,
                         error = if (attempt == null) "This result is not available offline." else null
                     )
+                }
+                // Rank is written by the Cloud Function when the attempt lands, so a
+                // freshly submitted run usually has no entry yet. That is a "not ranked
+                // yet", not an error: the result is fully readable without it.
+                if (attempt != null && attempt.mode == TestMode.EXAM) {
+                    val score = runCatching {
+                        leaderboardRepository.myTestScore(attempt.testId, uid)
+                    }.getOrNull()
+                    _uiState.update { it.copy(testScore = score) }
                 }
             }
             viewModelScope.launch {

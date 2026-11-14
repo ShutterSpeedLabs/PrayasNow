@@ -25,8 +25,9 @@ Every question is multiple choice. The app is free and shows no advertising.
 - Offline downloads: any test can be downloaded from its detail screen, so it opens and
   grades with no connection — including tests never opened while online.
 - Result screen with score ring, correct/incorrect/unattempted counts, section
-  performance, weakest-to-strongest topic analysis, and full solutions with saved-question
-  toggles.
+  performance and time, weakest-to-strongest topic analysis, difficulty-wise accuracy, a
+  time-per-question chart, a comparison against the previous attempt, all-India rank and
+  percentile for the test, and full solutions with saved-question toggles.
 - History, saved questions, profile statistics, in-app privacy policy, and in-app account
   deletion that clears the account and all of its data.
 - Admin panel: author exams, tests and questions, publish the starter bank, import a JSON
@@ -205,12 +206,14 @@ pre-upload checklist are in [docs/RELEASE.md](docs/RELEASE.md). `keystore.proper
 ## Known limitations
 
 - Single-choice questions only.
-- Per-question time is recorded and bucketed per section, but not yet drawn on the result
-  screen; the time-per-question chart is the next analytics step.
+- Per-question time is recorded, bucketed per section, and drawn as a chart; there is no
+  per-question timing on the result's solutions list yet.
 - Downloaded tests cache their questions, not their images. Images appear once the device
   has been online for that test at least once (Coil caches them on first view).
 - No analytics, notifications or reminders; leaderboards exist per exam (all-time and
-  weekly).
+  weekly) and per test (best score, percentile, field size). Rank appears only once the
+  Cloud Function has written it, so a just-submitted attempt shows no rank until the
+  trigger lands.
 - English and Hindi UI; the in-app language switch (Profile) drives every screen's
   strings.
 - Legacy paths (`users/{uid}/progress`, `quiz_progress`, `quiz_attempts`,

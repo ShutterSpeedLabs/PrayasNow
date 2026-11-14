@@ -113,6 +113,24 @@ The flow:
    navigates to the result — so a result screen always has data.
 4. If the clock runs out the same submit path runs automatically.
 
+## Per-test ranking
+
+`functions/index.js` writes two boards from each exam-mode attempt:
+
+| Path | Purpose |
+| --- | --- |
+| `testScores/{testId}/entries/{uid}` | That student's best score, best percentage, attempt count and percentile on one test |
+| `testScores/{testId}/meta/standing` | The field size, used as the percentile denominator |
+
+`percentile` is the share of the field a best score beat, from one `count()` over entries
+with a strictly higher `bestPercent`. Best-of merge: a worse retake never lowers a student's
+standing, so the board does not punish practice. `computePercentile` is exported and covered
+by `functions/percentile.test.js` (`npm test` in `functions/`).
+
+A test with one taker is the 100th percentile. The result screen shows rank only when the
+Cloud Function has written an entry, because a just-submitted attempt usually has none yet —
+that is "not ranked yet", not an error.
+
 ## Grading
 
 `data/AttemptGrading.kt` is the single source of truth, and it works in **hundredths of a
@@ -200,6 +218,11 @@ serves the mirror, instead of parking a screen on a spinner forever.
 
 - `admins/{uid}`: readable by its subject or an admin; never client-writable.
 - `exams`, `tests`, `questions`: read for any signed-in user, write for admins only.
+- `leaderboard/{examId}/entries/{uid}` and `weeklyLeaderboard/...`: signed-in read, every
+  client write refused; written only by `onAttemptSubmitted`.
+- `testScores/{testId}/entries/{uid}` and `testScores/{testId}/meta/{doc}`: signed-in read,
+  every client write refused; written only by `recomputeTest`. This is the per-test rank and
+  percentile, so a client that could write it could rank itself first.
 - `users/{uid}`: owner read/write with a create field allowlist; updates cannot touch `uid`,
   `createdAt`, `role` or `isAdmin`. Owner delete is allowed because Play requires in-app
   account deletion.
@@ -217,7 +240,11 @@ serves the mirror, instead of parking a screen on a spinner forever.
 JVM (`app/src/test`, `./gradlew :app:testDebugUnitTest`):
 
 - `AttemptGradingTest` — all-correct, partial, unanswered, negative marking, practice
-  override, id-keyed answers, empty test.
+  override, id-keyed answers, empty test, section time, legacy attempt with no time.
+- `ResultAnalyticsTest` — per-question timings, difficulty bands, accuracy excluding
+  unattempted, omitted bands, points scaling, percent delta.
+- `PlayerTimingTest` — the pure clock helpers: delta accumulation, skips, no
+  double-banking, a clock that appears to run backwards.
 - `ContentPackTest` — bundled packs parse and validate, and malformed input reports errors
   instead of throwing.
 - `OutboxOrderingTest` — first write, same-millisecond ordering, backwards clock,
@@ -237,7 +264,8 @@ Instrumented (`app/src/androidTest`, run on a device with
 - `AccountLifecycleTest` — sign up, sign out, sign back in, delete account, and confirm the
   deleted account can no longer sign in.
 - `FirestoreRulesTest` — exercises every path the client needs against the deployed rules
-  and asserts the negative cases stay denied.
+  and asserts the negative cases stay denied, including the leaderboard and per-test score
+  boards.
 
 The instrumented flows save a screenshot per step to
 `/sdcard/Android/data/<applicationId>/files/e2e/` for review.

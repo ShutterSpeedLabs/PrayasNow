@@ -182,6 +182,22 @@ class FirestoreRulesTest {
             firestore.collection("admins").document(user).set(mapOf("grantedAt" to 1)).await()
         }
 
+        // Per-test standing is written only by the Cloud Function, so a client read is the
+        // whole contract and any client write must be refused.
+        attempt("read test scores", true, problems) {
+            firestore.collection("testScores").document("probe-test")
+                .collection("entries").document(user).get().await()
+        }
+        attempt("read test score meta", true, problems) {
+            firestore.collection("testScores").document("probe-test")
+                .collection("meta").document("standing").get().await()
+        }
+        attempt("write a test score as a student", false, problems) {
+            firestore.collection("testScores").document("probe-test")
+                .collection("entries").document(user)
+                .set(mapOf("uid" to user, "bestPercent" to 100.0, "entrants" to 1)).await()
+        }
+
         // Documents the pre-remediation client wrote. Nothing may add to them, but
         // deleteAccount() has to be able to clear them or they outlive the account.
         val legacyDoc = userDoc.collection("progress").document("probe-quiz")

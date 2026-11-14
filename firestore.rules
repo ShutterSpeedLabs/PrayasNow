@@ -61,6 +61,23 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Per-test standing. Same rule as the exam boards: the function writes it from the
+    // user's own attempts, and no client may post to it. A writable board is a board
+    // ranked by whoever can forge a document best.
+    //
+    // The per-test meta is a document inside a `meta` collection: `testScores/{testId}`
+    // is a document, so its immediate child path cannot itself be a document. `meta`
+    // holds the field size used as the percentile denominator.
+    match /testScores/{testId}/entries/{uid} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /testScores/{testId}/meta/{metaDoc} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
     // ---------------- Question reports ----------------
     // Any member may flag a question, but only as themselves and only into OPEN. Moving a
     // report out of OPEN is an admin act, which is what makes the review step mean

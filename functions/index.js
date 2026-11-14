@@ -61,6 +61,85 @@ function percent(scoreHundredths, maxScoreHundredths) {
   return Math.round((scoreHundredths / maxScoreHundredths) * 10000) / 100;
 }
 
+/**
+ * Percentile for a best score against a field.
+ *
+ * `better` is how many entries scored strictly higher, `entrants` is the field size.
+ * Beating the whole field is the 100th percentile and the floor is 0, so a negative-marking
+ * score that sits below everyone still reads as 0 rather than a negative percentile.
+ *
+ * Pure and exported so it can be unit-tested without the emulator.
+ */
+function computePercentile(better, entrants) {
+  if (!entrants || entrants <= 0) return 0;
+  const share = (entrants - better) / entrants;
+  return Math.max(0, Math.min(100, Math.round(share * 10000) / 100));
+}
+
+/**
+ * Recomputes the per-test board entry for one user, and the test's meta counters.
+ *
+ * Per-test rank is what a student means by "rank": the standing among everyone who took
+ * this exact paper, not the exam as a whole.
+ *
+ * Percentile is the share of the field this best score beat. It is derived from the count of
+ * entries with a strictly higher best percentage — one `count()` over the entries rather
+ * than reading every entry — so the cost is bounded by Firestore's aggregation, not by how
+ * many students have taken the test.
+ *
+ * Best-of merge: a retake must not lower a student's standing, or the board would punish
+ * practice.
+ */
+async function recomputeTest(uid, testId, attempt) {
+  const entryRef = db.doc(`testScores/${testId}/entries/${uid}`);
+  const entries = db.collection(`testScores/${testId}/entries`);
+  // `testScores/{testId}` is a document, so its immediate child path cannot be a document
+  // too. The per-test meta lives in a `meta` collection.
+  const metaRef = db.doc(`testScores/${testId}/meta/standing`);
+
+  const score = attempt.scoreHundredths ?? 0;
+  const max = attempt.maxScoreHundredths ?? 0;
+  const pct = percent(score, max);
+
+  const [entrySnap, metaSnap] = await Promise.all([entryRef.get(), metaRef.get()]);
+  const entry = entrySnap.data() || {};
+  const previousBest = entry.bestPercent ?? -Infinity;
+  const isBest = pct > previousBest;
+
+  // The count of entries is the field size. Incremented when this is a student's first
+  // attempt; a retake changes the numerator (better/worse) but not the field.
+  const isFirstAttempt = !entrySnap.exists;
+  const entrants = Math.max(1, (metaSnap.data() || {}).total ?? 0) + (isFirstAttempt ? 1 : 0);
+
+  const betterSnap = await entries.where("bestPercent", ">", pct).count().get();
+  const percentile = computePercentile(betterSnap.data().count, entrants);
+
+  const batch = db.batch();
+  batch.set(
+    entryRef,
+    {
+      uid,
+      testId,
+      bestPercent: isBest ? pct : previousBest,
+      bestScoreHundredths: isBest ? score : (entry.bestScoreHundredths ?? 0),
+      bestMaxScoreHundredths: isBest ? max : (entry.bestMaxScoreHundredths ?? 0),
+      // Retakes are counted, but they never move the standing: that is what stops the board
+      // from rewarding whoever refreshed the most times.
+      attempts: (entry.attempts ?? 0) + 1,
+      lastAttemptAtMs: attempt.submittedAtMs ?? Date.now(),
+      percentile: Math.round(percentile * 100) / 100,
+      entrants,
+      updatedAtMs: Date.now(),
+    },
+    { merge: true }
+  );
+  batch.set(metaRef, { total: entrants, updatedAtMs: Date.now() }, { merge: true });
+  await batch.commit();
+}
+
+// Exported for the Node test suite; the triggers above are what actually run.
+module.exports.computePercentile = computePercentile;
+
 function aggregate(attempts) {
   let best = null;
   let correct = 0;
@@ -135,6 +214,11 @@ exports.onAttemptSubmitted = onDocumentCreated(
     const uid = event.params.uid;
     if (!attempt || !uid || attempt.mode !== "EXAM" || !attempt.examId) return;
     await recompute(uid, attempt.examId);
+    // Per-test standing is a separate board from the per-exam one, and only an exam-mode
+    // attempt on a real test belongs on it.
+    if (attempt.testId) {
+      await recomputeTest(uid, attempt.testId, attempt);
+    }
   }
 );
 

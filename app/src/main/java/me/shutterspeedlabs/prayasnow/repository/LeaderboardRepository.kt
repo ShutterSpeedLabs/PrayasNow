@@ -1,6 +1,7 @@
 package me.shutterspeedlabs.prayasnow.repository
 
 import me.shutterspeedlabs.prayasnow.data.LeaderboardEntry
+import me.shutterspeedlabs.prayasnow.data.TestScore
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
@@ -39,6 +40,26 @@ class LeaderboardRepository @Inject constructor(
     suspend fun weeklyBoard(weekKey: String, examId: String, limit: Long = PAGE_LIMIT) =
         read(weekly(weekKey, examId), limit)
 
+    /**
+     * The signed-in user's standing on one test, or null when they have not taken it in a
+     * ranked (exam) mode. Returns null rather than an empty entry so the caller can hide the
+     * rank chip instead of showing "not ranked" as if it were a score of zero.
+     */
+    suspend fun myTestScore(testId: String, uid: String): TestScore? =
+        withContext(Dispatchers.IO) {
+            remoteCall {
+                testScores(testId)
+                    .document(uid)
+                    .get()
+                    .await()
+                    .takeIf { it.exists() }
+                    ?.toTestScoreOrNull()
+            }
+        }
+
+    private fun testScores(testId: String) =
+        firestore.collection("testScores").document(testId).collection("entries")
+
     private suspend fun read(collection: CollectionReference, limit: Long) =
         withContext(Dispatchers.IO) {
             // remoteCall, not remote: a failed load must surface as an error state, not
@@ -73,6 +94,21 @@ internal fun DocumentSnapshot.toEntryOrNull(): LeaderboardEntry? {
         bestPercent = (get("bestPercent") as? Number)?.toDouble() ?: 0.0,
         attempts = (get("attempts") as? Number)?.toInt() ?: 0,
         accuracyPercent = (get("accuracyPercent") as? Number)?.toDouble() ?: 0.0,
+        updatedAtMs = (get("updatedAtMs") as? Number)?.toLong() ?: 0L
+    )
+}
+
+internal fun DocumentSnapshot.toTestScoreOrNull(): TestScore? {
+    val uid = getString("uid") ?: return null
+    return TestScore(
+        uid = uid,
+        testId = getString("testId") ?: id,
+        bestPercent = (get("bestPercent") as? Number)?.toDouble() ?: 0.0,
+        bestScoreHundredths = (get("bestScoreHundredths") as? Number)?.toInt() ?: 0,
+        bestMaxScoreHundredths = (get("bestMaxScoreHundredths") as? Number)?.toInt() ?: 0,
+        attempts = (get("attempts") as? Number)?.toInt() ?: 0,
+        percentile = (get("percentile") as? Number)?.toDouble() ?: 0.0,
+        entrants = (get("entrants") as? Number)?.toInt() ?: 0,
         updatedAtMs = (get("updatedAtMs") as? Number)?.toLong() ?: 0L
     )
 }
