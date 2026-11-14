@@ -125,6 +125,10 @@ class ContentRepository @Inject constructor(
         val remoteTests = network.remoteIfOnline {
             testsCollection.get().await().documents.mapNotNull { it.toTestOrNull() }
         } ?: return@withContext false
+        // An empty test list is not a catalogue to adopt: clearing the mirror here
+        // would leave the app test-less until content is republished. Bundled or
+        // previously synced content stays until real tests arrive.
+        if (remoteTests.isEmpty()) return@withContext false
 
         database.withTransaction {
             // Question caches for tests that no longer exist remotely would otherwise
