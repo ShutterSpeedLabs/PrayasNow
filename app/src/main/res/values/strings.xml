@@ -264,6 +264,11 @@
     <string name="review_done_meta">%1$d cards reviewed. The next ones are scheduled.</string>
     <string name="review_again_session">Go through again</string>
     <string name="review_due_count">%1$d to revise today</string>
+
+    <!-- Adaptive practice -->
+    <string name="adaptive_title">Practice at your level</string>
+    <string name="adaptive_message">We pick the difficulty from what you have already scored, so you are not shown questions you have mastered.</string>
+    <string name="adaptive_difficulty_label">Level: %1$s</string>
     <string name="action_done">Done</string>
     <string name="history_explore">Explore tests</string>
     <string name="history_attempt_meta">%1$d of %2$d correct • %3$d%% accuracy</string>

@@ -248,6 +248,11 @@
     <string name="review_done_meta">%1$d कार्ड दोबारा देखे गए। अगले कार्ड निर्धारित हो गए।</string>
     <string name="review_again_session">फिर से करें</string>
     <string name="review_due_count">आज %1$d दोबारा देखने हैं</string>
+
+    <!-- Adaptive practice -->
+    <string name="adaptive_title">अपने स्तर पर अभ्यास करें</string>
+    <string name="adaptive_message">हम आपके पहले के स्कोर के आधार पर कठिनाई चुनते हैं, ताकि आपको वे प्रश्न न मिलें जो आप जान चुके हैं।</string>
+    <string name="adaptive_difficulty_label">स्तर: %1$s</string>
     <string name="action_done">हो गया</string>
     <string name="history_explore">टेस्ट देखें</string>
     <string name="history_attempt_meta">%2$d में से %1$d सही • %3$d%% सटीकता</string>

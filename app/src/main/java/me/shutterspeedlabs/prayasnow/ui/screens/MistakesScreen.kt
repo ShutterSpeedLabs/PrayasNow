@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Warning
@@ -74,6 +75,7 @@ fun MistakesScreen(
     onBack: () -> Unit,
     onOpenAttempt: (String) -> Unit,
     onPractiseTopic: (testId: String, topic: String) -> Unit,
+    onPracticeAdaptive: (testId: String, difficulty: String) -> Unit,
     onOpenReview: () -> Unit,
     viewModel: MistakesViewModel = hiltViewModel()
 ) {
@@ -81,6 +83,7 @@ fun MistakesScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var starting by remember { mutableStateOf<String?>(null) }
+    var adaptiveStarting by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = { AppTopBar(title = stringResource(R.string.mistakes_title), onBack = onBack) },
@@ -103,6 +106,21 @@ fun MistakesScreen(
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                item {
+                    AdaptiveBanner(
+                        busy = adaptiveStarting,
+                        onStart = {
+                            adaptiveStarting = true
+                            scope.launch {
+                                val run = viewModel.adaptiveRun()
+                                adaptiveStarting = false
+                                if (run != null) {
+                                    onPracticeAdaptive(run.testId, run.difficulty)
+                                }
+                            }
+                        }
+                    )
+                }
                 item {
                     ReviewBanner(onOpen = onOpenReview)
                 }
@@ -247,6 +265,65 @@ private fun WeakTopicRow(topic: TopicMastery, busy: Boolean, onPractise: () -> U
                     Text(stringResource(R.string.mistakes_practise))
                 }
             }
+        }
+    }
+}
+
+/**
+ * Entry to an adaptive session: the level is chosen from the student's measured accuracy, not
+ * by the student. The point is that a mastered level is not repeated.
+ */
+@Composable
+private fun AdaptiveBanner(busy: Boolean, onStart: () -> Unit) {
+    Card(
+        onClick = onStart,
+        enabled = !busy,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (busy) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(22.dp),
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Icon(
+                    Icons.Default.TrendingUp,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.adaptive_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Text(
+                    text = stringResource(R.string.adaptive_message),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(
+                Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

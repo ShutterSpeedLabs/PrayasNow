@@ -181,6 +181,28 @@ it stays in the mirror and works with no connection.
   things a student most needs to see again. The card body reads the question from the attempt
   and question caches, so an edited question is always shown as it currently reads.
 
+## Adaptive practice
+
+`data/AdaptivePractice.kt` answers *at what level* to practise, which is the question the other
+two learning features do not: the notebook says *what*, spaced repetition says *when*.
+
+- `difficultyAccuracy(attempts)` — accuracy per EASY/MEDIUM/HARD, skipping bands with no
+  attempts. A band never seen is omitted, because "never shown a hard question" is a different
+  claim from "failed every hard question"; reporting it as 0% would make the engine refuse to
+  ever introduce harder material.
+- `targetDifficulty(attempts)` — the highest band mastered at 75%, and **one band above that if
+  every measured band is mastered**. A student at 100% on everything they have seen should not be
+  handed the same paper forever. If nothing is mastered, the target is the easiest band actually
+  met — a student failing everything is not served by the hardest paper.
+- `selectAdaptiveQuestions(...)` — nearest band first, then wrong before unseen before
+  already-correct, then bank order. Deterministic, so a session is reproducible and a student
+  can see whether the last one moved their accuracy.
+- `testIdForDifficulty(...)` — the richest test for the target band, so the session is full
+  rather than falling back to a different level.
+
+The player gains a `difficulty` route argument alongside the existing `topic` one; both produce
+an untimed, unranked practice run (`isGenerated`). No new collection, and no Firestore change.
+
 ## Grading
 
 `data/AttemptGrading.kt` is the single source of truth, and it works in **hundredths of a
@@ -301,6 +323,8 @@ JVM (`app/src/test`, `./gradlew :app:testDebugUnitTest`):
   topic mastery (accuracy vs coverage), weakest-topic ordering, and practice selection.
 - `ReviewSchedulingTest` — the SM-2 rules: interval growth, grade effects, lapse handling,
   and the ease and interval bounds.
+- `AdaptivePracticeTest` — accuracy per band, promotion to the band above, the no-history
+  default, demotion when nothing is mastered, and deterministic band-aware selection.
 - `ContentPackTest` — bundled packs parse and validate, and malformed input reports errors
   instead of throwing.
 - `OutboxOrderingTest` — first write, same-millisecond ordering, backwards clock,
@@ -318,6 +342,8 @@ Instrumented (`app/src/androidTest`, run on a device with
   the notebook then offers a weak topic to practise.
 - `ReviewFlowTest` — after a run with mistakes, the review session shows a card, reveals the
   answer, accepts a grade, and advances.
+- `AdaptivePracticeFlowTest` — the notebook offers the adaptive entry (or its honest empty
+  state for a new account), and starting a run reaches the player.
 - `PracticeFlowTest` — browse → test → 10 practice answers with feedback → submit →
   result summary/analysis/solutions → bookmark → history → profile → saved questions.
 - `ExamModeFlowTest` — timed test with negative marking: clock, mark for review, palette

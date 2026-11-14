@@ -60,6 +60,12 @@ object Route {
     fun practiceTopic(testId: String, topic: String) =
         "practice_topic/${Uri.encode(testId)}/${Uri.encode(topic)}"
 
+    const val ARG_DIFFICULTY = "difficulty"
+    const val PRACTICE_ADAPTIVE = "practice_adaptive/{$ARG_TEST}/{$ARG_DIFFICULTY}"
+
+    fun practiceAdaptive(testId: String, difficulty: String) =
+        "practice_adaptive/${Uri.encode(testId)}/${Uri.encode(difficulty)}"
+
     fun exam(examId: String) = "exam/${Uri.encode(examId)}"
 
     fun leaderboard(examId: String) = "leaderboard/${Uri.encode(examId)}"

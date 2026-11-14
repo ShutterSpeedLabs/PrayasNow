@@ -15,6 +15,9 @@ import me.shutterspeedlabs.prayasnow.data.MistakeEntry
 import me.shutterspeedlabs.prayasnow.data.Question
 import me.shutterspeedlabs.prayasnow.data.TopicMastery
 import me.shutterspeedlabs.prayasnow.data.mistakeNotebook
+import me.shutterspeedlabs.prayasnow.data.selectAdaptiveQuestions
+import me.shutterspeedlabs.prayasnow.data.targetDifficulty
+import me.shutterspeedlabs.prayasnow.data.testIdForDifficulty
 import me.shutterspeedlabs.prayasnow.data.weakestTopics
 import me.shutterspeedlabs.prayasnow.repository.AttemptRepository
 import me.shutterspeedlabs.prayasnow.repository.AuthRepository
@@ -88,4 +91,33 @@ class MistakesViewModel @Inject constructor(
             .maxByOrNull { it.value.size }
             ?.key
     }
+
+    /**
+     * The band and test for an adaptive session, or null when there is nothing to run.
+     *
+     * The band comes from the student's own measured accuracy, and the test is the one whose
+     * questions best cover it, so the session is full rather than falling back to a different
+     * level. Returns null only when the offline bank has no questions in the target band.
+     */
+    suspend fun adaptiveRun(limit: Int = 10): AdaptiveRun? {
+        val user = uid ?: return null
+        val attempts = attemptRepository.attempts(user).first()
+        val bank = contentRepository.allQuestions()
+
+        val target = targetDifficulty(attempts)
+        val testId = testIdForDifficulty(bank, target) ?: return null
+        val questions = selectAdaptiveQuestions(bank, attempts, limit = limit)
+        return AdaptiveRun(
+            testId = testId,
+            difficulty = target,
+            questionCount = questions.size
+        )
+    }
 }
+
+/** A resolved adaptive session: which test to run, and at what level. */
+data class AdaptiveRun(
+    val testId: String,
+    val difficulty: String,
+    val questionCount: Int
+)

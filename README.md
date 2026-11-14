@@ -224,6 +224,8 @@ pre-upload checklist are in [docs/RELEASE.md](docs/RELEASE.md). `keystore.proper
 - Spaced repetition over saved questions and past mistakes, scheduled on the device with a
   simplified SM-2. Cards come back just before they would be forgotten; the schedule never
   leaves the phone.
+- Difficulty-adaptive practice: the level is chosen from the student's own measured accuracy,
+  so a mastered level is promoted rather than repeated.
 - English and Hindi UI; the in-app language switch (Profile) drives every screen's
   strings.
 - Legacy paths (`users/{uid}/progress`, `quiz_progress`, `quiz_attempts`,

@@ -72,6 +72,17 @@ class PlayerViewModel @Inject constructor(
      * drilled without authoring a separate test for it.
      */
     private val topic: String? = savedStateHandle.get<String>("topic")?.takeIf { it.isNotBlank() }
+
+    /**
+     * When set, the run is an adaptive practice built from this test's questions filtered to
+     * one difficulty band. Used by the adaptive-practice entry point, so a student who has
+     * mastered a level is handed the next one rather than the same paper again.
+     */
+    private val difficulty: String? =
+        savedStateHandle.get<String>("difficulty")?.takeIf { it.isNotBlank() }
+
+    /** True for either generated run: both are revision, not a ranked exam attempt. */
+    private val isGenerated: Boolean get() = topic != null || difficulty != null
     private val uid = authRepository.currentUserId
 
     private val _uiState = MutableStateFlow(PlayerUiState())
@@ -118,17 +129,28 @@ class PlayerViewModel @Inject constructor(
 
             val exam = contentRepository.exam(loadedTest.examId)
             val requested = questions
-            val served = if (topic == null) {
-                requested
-            } else {
-                // A topic drill is untimed and unranked: it is revision, not an exam, so a
-                // running clock would only punish the student for looking things up.
-                requested.filter { it.topic.equals(topic, ignoreCase = true) }
-                    .ifEmpty { requested }
+            val served = when {
+                topic != null -> {
+                    // A topic drill is untimed and unranked: it is revision, not an exam, so
+                    // a running clock would only punish the student for looking things up.
+                    requested.filter { it.topic.equals(topic, ignoreCase = true) }
+                        .ifEmpty { requested }
+                }
+
+                difficulty != null -> {
+                    // An adaptive drill serves one band. Falling back to the whole test would
+                    // quietly defeat the point: the student would get the easy questions they
+                    // have already mastered mixed back in.
+                    requested.filter {
+                        it.difficulty.equals(difficulty, ignoreCase = true)
+                    }.ifEmpty { requested }
+                }
+
+                else -> requested
             }
             if (restart) attemptRepository.resetSession(user, testId)
             val stored = if (restart) null else attemptRepository.session(user, testId)
-            val mode = if (topic != null) TestMode.PRACTICE else stored?.mode ?: requestedMode
+            val mode = if (isGenerated) TestMode.PRACTICE else stored?.mode ?: requestedMode
             val now = System.currentTimeMillis()
             val remaining = if (loadedTest.timed && mode == TestMode.EXAM) {
                 val elapsedSeconds = elapsedSecondsSince(stored?.updatedAtMs, now)
@@ -170,7 +192,11 @@ class PlayerViewModel @Inject constructor(
 
             _uiState.value = PlayerUiState(
                 loading = false,
-                testTitle = if (topic != null) "$topic · ${loadedTest.title}" else loadedTest.title,
+                testTitle = when {
+                    topic != null -> "$topic · ${loadedTest.title}"
+                    difficulty != null -> "$difficulty · ${loadedTest.title}"
+                    else -> loadedTest.title
+                },
                 examName = exam?.name.orEmpty(),
                 mode = mode,
                 questions = served,

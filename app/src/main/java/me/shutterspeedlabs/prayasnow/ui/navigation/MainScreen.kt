@@ -215,6 +215,9 @@ fun MainScreen(authViewModel: AuthViewModel) {
                     onPractiseTopic = { testId, topic ->
                         navController.navigate(Route.practiceTopic(testId, topic)) { launchSingleTop = true }
                     },
+                    onPracticeAdaptive = { testId, difficulty ->
+                        navController.navigate(Route.practiceAdaptive(testId, difficulty)) { launchSingleTop = true }
+                    },
                     onOpenReview = { navController.navigate(Route.REVIEW) { launchSingleTop = true } }
                 )
             }
@@ -233,6 +236,26 @@ fun MainScreen(authViewModel: AuthViewModel) {
                     onFinished = { attemptId ->
                         navController.navigate(Route.result(attemptId)) {
                             popUpTo(Route.PRACTICE_TOPIC) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            }
+
+            composable(
+                route = Route.PRACTICE_ADAPTIVE,
+                arguments = listOf(
+                    navArgument(Route.ARG_TEST) { type = NavType.StringType },
+                    navArgument(Route.ARG_DIFFICULTY) { type = NavType.StringType }
+                )
+            ) {
+                // Same as a topic drill but filtered by difficulty: the target band comes from
+                // the student's own measured accuracy, so a mastered level is not repeated.
+                PlayerScreen(
+                    onExit = { navController.navigateUp() },
+                    onFinished = { attemptId ->
+                        navController.navigate(Route.result(attemptId)) {
+                            popUpTo(Route.PRACTICE_ADAPTIVE) { inclusive = true }
                             launchSingleTop = true
                         }
                     }
