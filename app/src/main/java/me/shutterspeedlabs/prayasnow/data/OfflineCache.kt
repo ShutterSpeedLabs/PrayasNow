@@ -163,12 +163,6 @@ interface ContentDao {
     )
     fun testsForExamAdminFlow(examId: String): Flow<List<CachedTest>>
 
-    @Query(
-        "SELECT * FROM cached_tests WHERE type IN ('PRACTICE', 'DAILY_QUIZ') " +
-            "AND isActive = 1 AND isPublished = 1 ORDER BY sortOrder ASC, title ASC"
-    )
-    fun practiceTestsFlow(): Flow<List<CachedTest>>
-
     @Query("SELECT * FROM cached_tests WHERE id = :id")
     suspend fun test(id: String): CachedTest?
 
@@ -255,9 +249,6 @@ interface UserDataDao {
     @Query("DELETE FROM sessions WHERE uid = :uid AND testId = :testId")
     suspend fun deleteSession(uid: String, testId: String)
 
-    @Query("DELETE FROM sessions WHERE uid = :uid AND testId = :testId AND state = :state")
-    suspend fun deleteSessionIfState(uid: String, testId: String, state: String)
-
     @Query("DELETE FROM sessions WHERE uid = :uid")
     suspend fun clearSessions(uid: String)
 
@@ -296,9 +287,6 @@ interface UserDataDao {
 
     @Query("SELECT * FROM bookmarks WHERE uid = :uid ORDER BY createdAtMs DESC")
     fun bookmarksFlow(uid: String): Flow<List<CachedBookmark>>
-
-    @Query("SELECT * FROM bookmarks WHERE uid = :uid AND questionId = :questionId")
-    suspend fun bookmark(uid: String, questionId: String): CachedBookmark?
 
     @Query("SELECT COUNT(*) FROM bookmarks WHERE uid = :uid")
     fun bookmarkCountFlow(uid: String): Flow<Int>

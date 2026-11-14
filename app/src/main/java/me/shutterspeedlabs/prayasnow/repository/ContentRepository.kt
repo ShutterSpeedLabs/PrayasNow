@@ -49,8 +49,6 @@ class ContentRepository @Inject constructor(
     val allExams: Flow<List<Exam>> = dao.examsAdminFlow().map { rows -> rows.map { it.toModel() } }
     val publishedTests: Flow<List<Test>> =
         dao.publishedTestsFlow().map { rows -> rows.map { it.toModel() } }
-    val practiceTests: Flow<List<Test>> =
-        dao.practiceTestsFlow().map { rows -> rows.map { it.toModel() } }
 
     fun testsForExam(examId: String): Flow<List<Test>> =
         dao.testsForExamFlow(examId).map { rows -> rows.map { it.toModel() } }

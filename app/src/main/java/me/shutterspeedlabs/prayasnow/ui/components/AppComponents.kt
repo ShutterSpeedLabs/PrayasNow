@@ -74,7 +74,6 @@ import me.shutterspeedlabs.prayasnow.data.titleFor
 import me.shutterspeedlabs.prayasnow.ui.LocalAppLanguage
 import me.shutterspeedlabs.prayasnow.ui.durationLabel
 import me.shutterspeedlabs.prayasnow.ui.label
-import me.shutterspeedlabs.prayasnow.ui.negativeLabel
 import coil.compose.SubcomposeAsyncImage
 
 @OptIn(ExperimentalMaterial3Api::class)

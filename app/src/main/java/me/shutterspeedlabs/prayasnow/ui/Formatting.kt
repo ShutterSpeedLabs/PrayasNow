@@ -93,5 +93,3 @@ fun TestType.label(): String = stringResource(
     }
 )
 
-fun Test.negativeLabel(): String =
-    if (hasNegativeMarking) "-${negativeMarkingPercent}% marking" else "No negative marking"

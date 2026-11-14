@@ -178,9 +178,6 @@ class AttemptRepository @Inject constructor(
             }
         }
 
-    suspend fun isBookmarked(uid: String, questionId: String): Boolean =
-        withContext(Dispatchers.IO) { userData.bookmark(uid, questionId) != null }
-
     suspend fun setBookmark(uid: String, bookmark: Bookmark, add: Boolean): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
@@ -307,15 +304,6 @@ class AttemptRepository @Inject constructor(
                 }
         }
         Unit
-    }
-
-    suspend fun clearLocalUserData(uid: String) = withContext(Dispatchers.IO) {
-        database.withTransaction {
-            userData.clearSessions(uid)
-            userData.clearAttempts(uid)
-            userData.clearBookmarks(uid)
-            database.outboxDao().clear(uid)
-        }
     }
 
     private fun sessionsCollection(uid: String) =
