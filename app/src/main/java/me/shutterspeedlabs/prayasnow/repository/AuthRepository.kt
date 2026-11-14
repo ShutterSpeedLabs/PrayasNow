@@ -72,6 +72,8 @@ class AuthRepository @Inject constructor(
 
     suspend fun sendPasswordReset(email: String): Result<Unit> = runCatching {
         withContext(Dispatchers.IO) { auth.sendPasswordResetEmail(email).await() }
+        // Task<Void> is Java void; coerce to Unit so recoverCatching's R is not Void.
+        Unit
     }.recoverCatching { throw it.toAuthFailure() }
 
     suspend fun signOut() = withContext(Dispatchers.IO) {
