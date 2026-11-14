@@ -79,3 +79,7 @@ no changes added to commit (use "git add" and/or "git commit -a") | DONE | Examp
 | T5.2 | 2026-11-14 | aeee9d2 | DONE | both enqueues through put(); tests=36 failures=0 |
 | T5.3 | 2026-11-14 | — | SKIPPED (FLAGGED) | needs on-device measurement per plan |
 | T5.4 | 2026-11-14 | — | SKIPPED (FLAGGED) | needs on-device measurement per plan |
+
+| T6.1 | 2026-11-14 | c866dec | DONE | +10 tests: merge(5), decoders(3), pack round-trip(1), zero-max grading(1); 46 pass |
+| T6.2 | 2026-11-14 | — | SKIPPED (T1.13 not executed) |
+| T6.3 | 2026-11-14 | — | SKIPPED (FLAGGED) | needs a connected device + deployed rules |
