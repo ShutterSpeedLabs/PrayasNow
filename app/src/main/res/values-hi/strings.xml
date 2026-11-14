@@ -119,7 +119,6 @@
     <string name="player_correct_answer">सही उत्तर: %1$s</string>
     <string name="player_no_explanation">इस प्रश्न के लिए कोई व्याख्या नहीं लिखी गई।</string>
     <string name="player_practice_hint">उत्तर और व्याख्या देखने के लिए एक विकल्प चुनें।</string>
-    <string name="player_finish">समाप्त करें और परिणाम देखें</string>
     <string name="player_next">अगला प्रश्न</string>
     <string name="player_leave_title">यह टेस्ट छोड़ें?</string>
     <string name="player_leave_message">अब तक के आपके उत्तर सहेजे गए हैं। आप बाद में टेस्ट पृष्ठ से जारी रख सकते हैं।</string>
@@ -219,7 +218,6 @@
 
     <!-- Language -->
     <string name="profile_language">भाषा</string>
-    <string name="profile_language_subtitle">प्रश्न और ऐप का पाठ</string>
     <string name="language_dialog_title">ऐप की भाषा</string>
     <string name="language_english">English</string>
     <string name="language_hindi">हिन्दी</string>
@@ -249,13 +247,11 @@
     <string name="login_password_required">कृपया अपना पासवर्ड दर्ज करें</string>
     <string name="login_password_length">पासवर्ड कम से कम 6 अक्षर का होना चाहिए</string>
     <string name="login_email_invalid">कृपया एक मान्य ईमेल पता दर्ज करें</string>
-    <string name="login_google_failed">Google साइन इन विफल: %1$s</string>
 
     <!-- Question references -->
     <string name="question_reference_label">संदर्भ</string>
 
     <!-- Reporting a question -->
-    <string name="player_report">इस प्रश्न की रिपोर्ट करें</string>
     <string name="report_title">इस प्रश्न की रिपोर्ट करें?</string>
     <string name="report_subtitle">हमें बताएँ कि क्या गलत है। रिपोर्ट व्यवस्थापक कतार में जाती है और जब तक कोई समीक्षा नहीं करता तब तक कुछ नहीं बदलता।</string>
     <string name="report_reason_wrong_answer">गलत या विवादित उत्तर</string>
@@ -289,7 +285,6 @@
     <string name="leaderboard_action">लीडरबोर्ड</string>
     <string name="profile_alias_label">लीडरबोर्ड उपनाम</string>
     <string name="profile_alias_hint">आपके नाम या ईमेल के बजाय लीडरबोर्ड पर दिखाया जाता है।</string>
-    <string name="profile_alias_saved">उपनाम अपडेट किया गया।</string>
     <string name="player_chapter_label">अध्याय: %1$s</string>
     <string name="question_image_url">चित्र URL</string>
     <string name="question_image_url_hint">https://example.com/image.png</string>
@@ -402,9 +397,6 @@
     <string name="ref_source_authored">स्वरचित</string>
     <string name="admin_reports_title">रिपोर्ट किए गए प्रश्न</string>
     <string name="admin_reports_empty">समीक्षा के लिए कुछ भी लंबित नहीं है।</string>
-    <string name="admin_reports_status_open">लंबित</string>
-    <string name="admin_reports_status_resolved">हल किया गया</string>
-    <string name="admin_reports_status_dismissed">खारिज</string>
     <string name="admin_report_question_label">प्रश्न</string>
     <string name="admin_report_answer_label">चिह्नित उत्तर</string>
     <string name="admin_report_comment_label">उपयोगकर्ता ने क्या कहा</string>

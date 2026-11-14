@@ -132,7 +132,6 @@
     <string name="player_no_explanation">No explanation was written for this question.</string>
     <string name="player_practice_hint">Choose an option to see the answer and explanation.</string>
     <string name="player_chapter_label">Chapter: %1$s</string>
-    <string name="player_finish">Finish and see result</string>
     <string name="player_next">Next question</string>
     <string name="player_leave_title">Leave this test?</string>
     <string name="player_leave_message">Your answers so far are saved. You can resume from the test page later.</string>
@@ -236,7 +235,6 @@
 
     <!-- Language -->
     <string name="profile_language">Language</string>
-    <string name="profile_language_subtitle">Questions and app text</string>
     <string name="language_dialog_title">App language</string>
     <string name="language_english">English</string>
     <string name="language_hindi">हिन्दी</string>
@@ -289,7 +287,6 @@ For privacy questions, contact shutterspeedlabs@gmail.com.</string>
     <string name="login_password_required">Please enter your password</string>
     <string name="login_password_length">Password must be at least 6 characters</string>
     <string name="login_email_invalid">Please enter a valid email address</string>
-    <string name="login_google_failed">Google sign in failed: %1$s</string>
 
     <!-- Admin panel -->
     <string name="admin_title">Admin panel</string>
@@ -371,7 +368,6 @@ For privacy questions, contact shutterspeedlabs@gmail.com.</string>
     <string name="ref_source_authored">Authored</string>
 
     <!-- Reporting a question -->
-    <string name="player_report">Report this question</string>
     <string name="report_title">Report this question?</string>
     <string name="report_subtitle">Tell us what is wrong. A report goes to the admin queue and nothing changes until someone reviews it.</string>
     <string name="report_reason_wrong_answer">Wrong or disputed answer</string>
@@ -390,9 +386,6 @@ For privacy questions, contact shutterspeedlabs@gmail.com.</string>
     <!-- Admin reports queue -->
     <string name="admin_reports_title">Reported questions</string>
     <string name="admin_reports_empty">Nothing is waiting for review.</string>
-    <string name="admin_reports_status_open">Pending</string>
-    <string name="admin_reports_status_resolved">Resolved</string>
-    <string name="admin_reports_status_dismissed">Dismissed</string>
     <string name="admin_report_question_label">Question</string>
     <string name="admin_report_answer_label">Marked answer</string>
     <string name="admin_report_comment_label">What the user said</string>
@@ -419,6 +412,5 @@ For privacy questions, contact shutterspeedlabs@gmail.com.</string>
     <string name="leaderboard_action">Leaderboard</string>
     <string name="profile_alias_label">Leaderboard alias</string>
     <string name="profile_alias_hint">Shown on the leaderboard instead of your name or email.</string>
-    <string name="profile_alias_saved">Alias updated.</string>
     <string name="profile_alias_on_board">On the leaderboard as %1$s</string>
 </resources>
