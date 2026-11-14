@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import me.shutterspeedlabs.prayasnow.repository.LanguageRepository
 import me.shutterspeedlabs.prayasnow.ui.LocalAppLanguage
 import me.shutterspeedlabs.prayasnow.ui.navigation.AppNavigation
@@ -59,15 +60,25 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            // Only override LocalConfiguration (layout direction), not LocalContext.
-            // Overriding LocalContext with a ConfigurationContext breaks HiltViewModel
-            // because it expects a real Activity context.
+            // stringResource() reads LocalContext.current.resources (Compose 1.6.1
+            // bytecode), so only a LocalContext override switches strings. The
+            // Configuration override stays for layout direction. hiltViewModel() reads
+            // LocalViewModelStoreOwner, not LocalContext, and both the ViewModel and the
+            // launcher are resolved above, so a ConfigurationContext is safe here.
             val localizedConfiguration = remember(language) {
                 Configuration(resources.configuration).also {
                     it.setLocale(Locale(language.tag))
                 }
             }
+            val localizedContext = remember(language) {
+                createConfigurationContext(
+                    Configuration(resources.configuration).also {
+                        it.setLocale(Locale(language.tag))
+                    }
+                )
+            }
             CompositionLocalProvider(
+                LocalContext provides localizedContext,
                 LocalConfiguration provides localizedConfiguration,
                 LocalAppLanguage provides language
             ) {
