@@ -1,5 +1,6 @@
 package me.shutterspeedlabs.prayasnow.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +24,9 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.TrendingDown
+import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,17 +50,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import me.shutterspeedlabs.prayasnow.R
 import me.shutterspeedlabs.prayasnow.data.Attempt
 import me.shutterspeedlabs.prayasnow.data.AttemptQuestion
+import me.shutterspeedlabs.prayasnow.data.AnswerOutcome
+import me.shutterspeedlabs.prayasnow.data.DifficultyResult
+import me.shutterspeedlabs.prayasnow.data.QuestionTiming
 import me.shutterspeedlabs.prayasnow.data.SectionResult
 import me.shutterspeedlabs.prayasnow.data.TestMode
 import me.shutterspeedlabs.prayasnow.data.TopicResult
+import me.shutterspeedlabs.prayasnow.data.difficultyBreakdown
+import me.shutterspeedlabs.prayasnow.data.hasQuestionTiming
+import me.shutterspeedlabs.prayasnow.data.percentDelta
+import me.shutterspeedlabs.prayasnow.data.questionTimings
 import me.shutterspeedlabs.prayasnow.ui.components.AppTopBar
 import me.shutterspeedlabs.prayasnow.ui.components.EmptyState
 import me.shutterspeedlabs.prayasnow.ui.components.LoadingBox
@@ -166,7 +180,7 @@ private fun ResultContent(
         ) {
             when (tab) {
                 0 -> summaryItems(attempt, onRetake, onHome)
-                1 -> analysisItems(attempt)
+                1 -> analysisItems(attempt, state.previousAttempt)
                 else -> {
                     itemsIndexed(attempt.questions, key = { _, question -> question.id }) { index, question ->
                         SolutionCard(
@@ -341,7 +355,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.summaryItems(
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.analysisItems(attempt: Attempt) {
+private fun androidx.compose.foundation.lazy.LazyListScope.analysisItems(
+    attempt: Attempt,
+    previousAttempt: Attempt?
+) {
     item {
         Text(
             text = stringResource(R.string.result_analysis_title),
@@ -356,9 +373,61 @@ private fun androidx.compose.foundation.lazy.LazyListScope.analysisItems(attempt
             modifier = Modifier.padding(bottom = 8.dp)
         )
     }
+
+    // Time per question: the chart students screenshot, and the one thing Oliveboard and
+    // PracticeMock both lead with. Skipped entirely for an attempt with no recorded time,
+    // because an empty grid would read as "you spent no time" rather than "not measured".
+    if (hasQuestionTiming(attempt)) {
+        item { TimeChartSection(attempt) }
+    }
+
+    item {
+        Text(
+            text = stringResource(R.string.result_difficulty_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
+        )
+    }
+    val difficulties = difficultyBreakdown(attempt)
+    if (difficulties.isEmpty()) {
+        item {
+            Text(
+                text = stringResource(R.string.result_no_topics),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    } else {
+        itemsIndexed(difficulties, key = { _, band -> band.difficulty }) { _, band ->
+            DifficultyRow(band)
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+    }
+
+    if (previousAttempt != null) {
+        item {
+            Text(
+                text = stringResource(R.string.result_vs_previous_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
+            )
+        }
+        item { VsPreviousCard(attempt, previousAttempt) }
+    }
+
     val ordered = attempt.topicResults.sortedWith(
         compareBy<TopicResult> { it.accuracyPercent }.thenBy { it.topic }
     )
+    item {
+        Text(
+            text = stringResource(R.string.result_topic_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
+        )
+    }
     if (ordered.isEmpty()) {
         item {
             Text(
@@ -371,6 +440,209 @@ private fun androidx.compose.foundation.lazy.LazyListScope.analysisItems(attempt
         itemsIndexed(ordered, key = { _, topic -> topic.topic }) { _, topic ->
             TopicAnalysisRow(topic)
             Spacer(modifier = Modifier.height(10.dp))
+        }
+    }
+}
+
+/**
+ * One bar per question: height is time spent, colour is the outcome. The dashed line is the
+ * run's average, so "which questions ate my clock" is visible without reading a table.
+ */
+@Composable
+private fun TimeChartSection(attempt: Attempt) {
+    val timings = questionTimings(attempt)
+    val chartColor = MaterialTheme.colorScheme.primary
+    val wrongColor = MaterialTheme.colorScheme.error
+    val blankColor = MaterialTheme.colorScheme.outlineVariant
+    val avgAverageColor = MaterialTheme.colorScheme.onSurfaceVariant
+
+    val maxMs = timings.maxOf { it.timeSpentMs }.coerceAtLeast(1L)
+    val averageMs = timings.filter { it.timeSpentMs > 0L }
+        .map { it.timeSpentMs }.average().toLong().coerceAtLeast(0L)
+    val averageFraction = (averageMs.toFloat() / maxMs).coerceIn(0f, 1f)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.result_time_chart_title),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            text = stringResource(R.string.result_time_chart_hint, formatSeconds((averageMs / 1000).toInt())),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp, bottom = 10.dp)
+        )
+
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(120.dp)
+        ) {
+            val gap = 2.dp.toPx()
+            val barWidth = ((size.width - gap * (timings.size - 1).coerceAtLeast(0)) / timings.size)
+                .coerceAtLeast(1f)
+            timings.forEachIndexed { index, timing ->
+                val fraction = (timing.timeSpentMs.toFloat() / maxMs).coerceIn(0f, 1f)
+                // A question with no recorded time still gets a stub, so the x-axis matches
+                // the question numbers instead of collapsing.
+                val barHeight = (size.height * fraction).coerceAtLeast(2.dp.toPx())
+                val top = size.height - barHeight
+                val left = index * (barWidth + gap)
+                drawRect(
+                    color = when (timing.outcome) {
+                        AnswerOutcome.CORRECT -> chartColor
+                        AnswerOutcome.INCORRECT -> wrongColor
+                        AnswerOutcome.UNATTEMPTED -> blankColor
+                    },
+                    topLeft = androidx.compose.ui.geometry.Offset(left, top),
+                    size = androidx.compose.ui.geometry.Size(barWidth, barHeight)
+                )
+            }
+            if (averageFraction > 0f) {
+                val y = size.height * (1f - averageFraction)
+                drawLine(
+                    color = avgAverageColor,
+                    start = androidx.compose.ui.geometry.Offset(0f, y),
+                    end = androidx.compose.ui.geometry.Offset(size.width, y),
+                    strokeWidth = 1.5.dp.toPx(),
+                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(
+                        floatArrayOf(8f, 6f)
+                    )
+                )
+            }
+        }
+
+        Row(modifier = Modifier.padding(top = 8.dp)) {
+            ChartLegend(chartColor, stringResource(R.string.result_time_correct))
+            ChartLegend(wrongColor, stringResource(R.string.result_time_incorrect))
+            ChartLegend(blankColor, stringResource(R.string.result_time_blank))
+        }
+    }
+}
+
+@Composable
+private fun ChartLegend(color: Color, label: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(end = 14.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(9.dp)
+                .background(color, RoundedCornerShape(2.dp))
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp)
+        )
+    }
+}
+
+@Composable
+private fun DifficultyRow(band: DifficultyResult) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = band.difficulty.uppercase(),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = stringResource(R.string.result_topic_accuracy, band.accuracyPercent),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (band.accuracyPercent >= 60) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.error
+                }
+            )
+        }
+        LinearProgressIndicator(
+            progress = { band.accuracyPercent / 100f },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 5.dp)
+                .height(5.dp),
+            color = if (band.accuracyPercent >= 60) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.error
+            },
+            trackColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+        Text(
+            text = stringResource(
+                R.string.result_topic_counts,
+                band.correct,
+                band.incorrect,
+                band.unattempted
+            ),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+    }
+}
+
+@Composable
+private fun VsPreviousCard(attempt: Attempt, previous: Attempt) {
+    val delta = percentDelta(attempt, previous)
+    val improving = delta > 0
+    val flat = delta == 0
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (flat) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+            else if (improving) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.errorContainer
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = if (flat) Icons.Default.Remove
+                else if (improving) Icons.Default.TrendingUp else Icons.Default.TrendingDown,
+                contentDescription = null,
+                tint = if (flat) MaterialTheme.colorScheme.onSurfaceVariant
+                else if (improving) MaterialTheme.colorScheme.onPrimaryContainer
+                else MaterialTheme.colorScheme.onErrorContainer
+            )
+            Column(modifier = Modifier.padding(start = 12.dp)) {
+                Text(
+                    text = stringResource(
+                        if (flat) R.string.result_vs_previous_same
+                        else if (improving) R.string.result_vs_previous_up
+                        else R.string.result_vs_previous_down,
+                        Math.abs(delta)
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (flat) MaterialTheme.colorScheme.onSurface
+                    else if (improving) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.onErrorContainer
+                )
+                Text(
+                    text = stringResource(
+                        R.string.result_vs_previous_meta,
+                        previous.percent,
+                        attempt.percent
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
         }
     }
 }
@@ -422,6 +694,16 @@ private fun SectionAnalysisRow(section: SectionResult) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp)
             )
+            if (section.timeSpentMs > 0L) {
+                Text(
+                    text = stringResource(
+                        R.string.result_section_time,
+                        formatSeconds((section.timeSpentMs / 1000).toInt())
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

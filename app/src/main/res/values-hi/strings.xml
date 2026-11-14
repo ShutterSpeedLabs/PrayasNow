@@ -181,6 +181,21 @@
     <string name="result_no_explanation">इस प्रश्न के लिए कोई व्याख्या नहीं लिखी गई।</string>
     <string name="result_retake">टेस्ट दोबारा दें</string>
 
+    <!-- Result: time, difficulty and comparison -->
+    <string name="result_time_chart_title">प्रति प्रश्न समय</string>
+    <string name="result_time_chart_hint">पट्टियाँ बिताए समय को दर्शाती हैं; बिंदीदार रेखा आपका औसत %1$s है।</string>
+    <string name="result_time_correct">सही</string>
+    <string name="result_time_incorrect">गलत</string>
+    <string name="result_time_blank">छोड़ा गया</string>
+    <string name="result_difficulty_title">कठिनाई के अनुसार सटीकता</string>
+    <string name="result_topic_title">विषय विश्लेषण</string>
+    <string name="result_section_time">समय: %1$s</string>
+    <string name="result_vs_previous_title">पिछले प्रयास की तुलना में</string>
+    <string name="result_vs_previous_up">पिछले प्रयास से %1$d%% बेहतर</string>
+    <string name="result_vs_previous_down">पिछले प्रयास से %1$d%% कम</string>
+    <string name="result_vs_previous_same">पिछले प्रयास के समान स्कोर</string>
+    <string name="result_vs_previous_meta">पिछला प्रयास %1$d%% → यह प्रयास %2$d%%</string>
+
     <!-- Question images -->
     <string name="question_image_cd">प्रश्न चित्र</string>
     <string name="question_image_failed">चित्र लोड नहीं हो सका</string>

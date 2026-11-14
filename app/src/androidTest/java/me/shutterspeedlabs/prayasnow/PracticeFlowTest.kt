@@ -141,6 +141,10 @@ class PracticeFlowTest {
 
         composeRule.onNodeWithText(text(R.string.result_tab_analysis)).performClick()
         waitForText(text(R.string.result_analysis_title))
+        // The phase-2 analysis blocks: difficulty ladder is always present (the bank tags
+        // every question), while the time chart appears only when time was recorded.
+        waitForText(text(R.string.result_difficulty_title))
+        waitForText(text(R.string.result_time_chart_title), 20_000)
         shot("08_result_analysis")
 
         composeRule.onNodeWithText(text(R.string.result_tab_solutions)).performClick()

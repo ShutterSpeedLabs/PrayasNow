@@ -10,6 +10,7 @@ import me.shutterspeedlabs.prayasnow.repository.AttemptRepository
 import me.shutterspeedlabs.prayasnow.repository.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +20,8 @@ import kotlinx.coroutines.launch
 data class ResultUiState(
     val loading: Boolean = true,
     val attempt: Attempt? = null,
+    /** The attempt before this one on the same test, for the delta line. */
+    val previousAttempt: Attempt? = null,
     val bookmarkedIds: Set<String> = emptySet(),
     val error: String? = null
 )
@@ -41,10 +44,19 @@ class ResultViewModel @Inject constructor(
         } else {
             viewModelScope.launch {
                 val attempt = attemptRepository.attempt(uid, attemptId)
+                // The previous run on the same test, so the result can say whether this
+                // attempt was better. Excluded by id: a retake of the same test produces a
+                // different attemptId, but the current one must never be compared to itself.
+                val previous = if (attempt == null) null else {
+                    attemptRepository.attemptsForTest(uid, attempt.testId)
+                        .first()
+                        .firstOrNull { it.attemptId != attempt.attemptId }
+                }
                 _uiState.update {
                     it.copy(
                         loading = false,
                         attempt = attempt,
+                        previousAttempt = previous,
                         error = if (attempt == null) "This result is not available offline." else null
                     )
                 }

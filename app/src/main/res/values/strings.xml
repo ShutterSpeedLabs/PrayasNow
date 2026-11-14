@@ -194,6 +194,21 @@
     <string name="result_no_explanation">No explanation was written for this question.</string>
     <string name="result_retake">Retake test</string>
 
+    <!-- Result: time, difficulty and comparison -->
+    <string name="result_time_chart_title">Time per question</string>
+    <string name="result_time_chart_hint">Bars are time spent; the dashed line is your average of %1$s.</string>
+    <string name="result_time_correct">Right</string>
+    <string name="result_time_incorrect">Wrong</string>
+    <string name="result_time_blank">Skipped</string>
+    <string name="result_difficulty_title">Accuracy by difficulty</string>
+    <string name="result_topic_title">Topic analysis</string>
+    <string name="result_section_time">Time: %1$s</string>
+    <string name="result_vs_previous_title">Compared to your last attempt</string>
+    <string name="result_vs_previous_up">Up %1$d%% on your last attempt</string>
+    <string name="result_vs_previous_down">Down %1$d%% on your last attempt</string>
+    <string name="result_vs_previous_same">Same score as your last attempt</string>
+    <string name="result_vs_previous_meta">Last attempt %1$d%% → this attempt %2$d%%</string>
+
     <!-- Question images -->
     <string name="question_image_cd">Question image</string>
     <string name="question_image_failed">Could not load the image</string>
