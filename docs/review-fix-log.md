@@ -17,3 +17,11 @@ no changes added to commit (use "git add" and/or "git commit -a") | DONE | isAdm
 | T1.6 | 2026-11-14 | f4f9b59 | DONE | deleteSessionWrites + 2 refresh guards + submit purge |
 | T1.7 | 2026-11-14 | d768f1d | DONE | empty-remote-tests guard added |
 | T1.8 | 2026-11-14 | e3a84e8 | DONE | formula fields carried through wire+packs+seed; js check ok |
+| T1.9 | 2026-11-14 | 5dd8d40 | DONE | section chip selector added; selection preserved for edits |
+| T1.10 | 2026-11-14 | On branch feature/complete-implementations
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   docs/review-fix-log.md
+
+no changes added to commit (use "git add" and/or "git commit -a") | DONE | correctIndex re-mapped/cleared on option removal |
