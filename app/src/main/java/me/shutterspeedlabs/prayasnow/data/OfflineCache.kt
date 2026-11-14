@@ -356,7 +356,11 @@ internal object OfflineJson {
     private val stringListType = object : TypeToken<List<String>>() {}.type
 
     fun encodeSession(session: TestSession): String = gson.toJson(session)
-    fun decodeSession(json: String): TestSession = gson.fromJson(json, TestSession::class.java)
+    /** A payload that will not decode is a dropped row, not a crashed drain loop. */
+    fun decodeSession(json: String): TestSession? = when {
+        json.isBlank() -> null
+        else -> runCatching { gson.fromJson(json, TestSession::class.java) }.getOrNull()
+    }
 
     fun encodeAttempt(attempt: Attempt): String = gson.toJson(attempt)
     fun decodeAttempt(json: String): Attempt = gson.fromJson(json, Attempt::class.java)
@@ -366,11 +370,11 @@ internal object OfflineJson {
 
     fun encodeSections(sections: List<TestSection>): String = gson.toJson(sections)
     fun decodeSections(json: String): List<TestSection> =
-        gson.fromJson(json, sectionListType) ?: emptyList()
+        runCatching { gson.fromJson(json, sectionListType) }.getOrNull().orEmpty()
 
     fun encodeStrings(values: List<String>): String = gson.toJson(values)
     fun decodeStrings(json: String): List<String> =
-        gson.fromJson(json, stringListType) ?: emptyList()
+        runCatching { gson.fromJson(json, stringListType) }.getOrNull().orEmpty()
 
     fun encodeReference(reference: QuestionReference): String = gson.toJson(reference)
 

@@ -152,7 +152,13 @@ class OutboxSync @Inject constructor(
     private suspend fun apply(entry: OutboxEntry) {
         when (OutboxKind.valueOf(entry.kind)) {
             OutboxKind.SESSION -> {
+                // A payload that will not decode can never be delivered; drop the entry
+                // instead of crashing the drain loop (and every later sync with it).
                 val session = OfflineJson.decodeSession(entry.payloadJson)
+                if (session == null) {
+                    database.outboxDao().delete(entry.id)
+                    return
+                }
                 remoteCall {
                     sessions(entry.uid)
                         .document(session.testId)
