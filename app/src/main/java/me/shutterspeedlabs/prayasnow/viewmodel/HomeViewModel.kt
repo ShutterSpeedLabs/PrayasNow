@@ -62,13 +62,15 @@ class HomeViewModel @Inject constructor(
                 ?: tests.firstOrNull { it.type == TestType.PRACTICE }
                 ?: tests.firstOrNull()
             val continueTest = session?.let { active ->
-                val test = tests.firstOrNull { it.id == active.testId }
+                // A session whose test has been deactivated or deleted must not produce
+                // a "continue" card for a test that cannot be opened.
+                val test = tests.firstOrNull { it.id == active.testId } ?: return@let null
                 ContinueTest(
                     testId = active.testId,
-                    testTitle = test?.title.orEmpty(),
+                    testTitle = test.title,
                     mode = active.mode,
                     answered = active.answeredCount,
-                    total = test?.questionCount ?: 0
+                    total = test.questionCount
                 )
             }
             HomeUiState(
