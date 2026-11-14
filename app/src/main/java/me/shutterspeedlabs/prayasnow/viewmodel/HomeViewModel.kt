@@ -10,6 +10,7 @@ import me.shutterspeedlabs.prayasnow.data.TestType
 import me.shutterspeedlabs.prayasnow.data.UserStats
 import me.shutterspeedlabs.prayasnow.repository.AttemptRepository
 import me.shutterspeedlabs.prayasnow.repository.AuthRepository
+import me.shutterspeedlabs.prayasnow.repository.CatalogueSyncRepository
 import me.shutterspeedlabs.prayasnow.repository.ContentRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -44,7 +45,8 @@ data class HomeUiState(
 class HomeViewModel @Inject constructor(
     authRepository: AuthRepository,
     contentRepository: ContentRepository,
-    attemptRepository: AttemptRepository
+    attemptRepository: AttemptRepository,
+    catalogueSyncRepository: CatalogueSyncRepository
 ) : ViewModel() {
 
     private val uid = authRepository.currentUserId
@@ -96,7 +98,13 @@ class HomeViewModel @Inject constructor(
         if (uid != null) {
             viewModelScope.launch {
                 contentRepository.seedIfEmpty()
-                contentRepository.syncCatalogue()
+                // A cold start used to re-read the whole catalogue from Firestore on every
+                // launch; the persisted timestamp keeps that to at most once per window.
+                if (catalogueSyncRepository.isStale()) {
+                    if (contentRepository.syncCatalogue()) {
+                        catalogueSyncRepository.markSynced()
+                    }
+                }
                 attemptRepository.refresh(uid)
             }
         }

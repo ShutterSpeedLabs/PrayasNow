@@ -111,6 +111,9 @@ dependencies {
 
     // Background sync of offline quiz data
     implementation(libs.androidx.work.runtime.ktx)
+
+    // DataStore — persisted "last synced" timestamp gating catalogue sync
+    implementation(libs.androidx.datastore.preferences)
     
     // ViewModel
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0")
