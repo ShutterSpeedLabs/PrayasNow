@@ -72,7 +72,7 @@ class AuthRepository @Inject constructor(
 
     suspend fun sendPasswordReset(email: String): Result<Unit> = runCatching {
         withContext(Dispatchers.IO) { auth.sendPasswordResetEmail(email).await() }
-    }
+    }.recoverCatching { throw it.toAuthFailure() }
 
     suspend fun signOut() = withContext(Dispatchers.IO) {
         auth.signOut()
