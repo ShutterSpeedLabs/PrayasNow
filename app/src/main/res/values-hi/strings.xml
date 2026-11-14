@@ -290,5 +290,127 @@
     <string name="profile_alias_label">लीडरबोर्ड उपनाम</string>
     <string name="profile_alias_hint">आपके नाम या ईमेल के बजाय लीडरबोर्ड पर दिखाया जाता है।</string>
     <string name="profile_alias_saved">उपनाम अपडेट किया गया।</string>
+    <string name="player_chapter_label">अध्याय: %1$s</string>
+    <string name="question_image_url">चित्र URL</string>
+    <string name="question_image_url_hint">https://example.com/image.png</string>
+    <string name="question_image_url_invalid">चित्र का URL http:// या https:// से शुरू होना चाहिए।</string>
+    <string name="history_avg_score">औसत स्कोर</string>
+    <string name="home_daily_meta_untimed">%1$d प्रश्न • बिना समय</string>
+    <string name="date_today">आज</string>
+    <string name="date_yesterday">कल</string>
+    <string name="duration_minutes">%1$d मिनट</string>
+    <string name="duration_untimed">बिना समय</string>
+    <string name="mode_practice">अभ्यास</string>
+    <string name="mode_exam">परीक्षा</string>
+    <string name="test_type_full_mock">फ़ुल मॉक</string>
+    <string name="test_type_sectional">सेक्शनल</string>
+    <string name="test_type_previous_year">PYQ पैटर्न</string>
+    <string name="test_type_daily_quiz">डेली क्विज़</string>
+    <string name="test_type_practice">अभ्यास</string>
+    <string name="privacy_policy_body">PrayasNow वस्तुनिष्ठ परीक्षाओं की तैयारी के लिए एक अभ्यास ऐप है। यह नीति बताती है कि ऐप कौन-सा डेटा इकट्ठा करता है और उसे कैसे संभाला जाता है।
+
+हम कौन-सा डेटा इकट्ठा करते हैं
+• खाता विवरण: आपका नाम, ईमेल पता, और Google से साइन इन करने पर आपकी प्रोफ़ाइल फ़ोटो का URL।
+• अभ्यास डेटा: आपके द्वारा दिए गए टेस्ट, उत्तर, स्कोर, सेव किए गए प्रश्न और बिताया गया समय।
+• डिवाइस डेटा: Firebase सेवाएँ बुनियादी डायग्नोस्टिक्स और ऐप इंस्टेंस पहचानकर्ता रिकॉर्ड कर सकती हैं।
+
+डेटा का उपयोग कैसे होता है
+आपका डेटा केवल आपको साइन इन कराने, आपकी प्रगति सिंक करने, आपका इतिहास और आँकड़े दिखाने, और ऐप चलाने के लिए उपयोग होता है। हम व्यक्तिगत डेटा नहीं बेचते और विज्ञापन नहीं दिखाते।
+
+डेटा कहाँ संग्रहित होता है
+खाता और अभ्यास डेटा Google Firebase (Authentication और Cloud Firestore) में संग्रहित होता है। ऐप ऑफ़लाइन भी चले, इसके लिए आपके अभ्यास डेटा की एक प्रति आपके डिवाइस पर रखी जाती है।
+
+अपना डेटा मिटाना
+आप प्रोफ़ाइल से खाता हटा सकते हैं — खाता हटाएँ। इससे आपकी प्रोफ़ाइल, टेस्ट इतिहास, सेव किए गए प्रश्न और लंबित ऑफ़लाइन राइट, सर्वर और डिवाइस दोनों से हट जाते हैं।
+
+बच्चे
+13 साल से कम उम्र के छात्र ऐप का उपयोग माता-पिता, अभिभावक या शिक्षक की सहमति से करें।
+
+संपर्क
+गोपनीयता से जुड़े प्रश्नों के लिए shutterspeedlabs@gmail.com पर संपर्क करें।</string>
+    <string name="admin_title">एडमिन पैनल</string>
+    <string name="admin_access_required">एडमिन एक्सेस आवश्यक है</string>
+    <string name="admin_access_explanation">यह खाता एडमिन नहीं है। एक्सेस ऐप की सेटिंग से नहीं, बल्कि admins/{uid} डॉक्यूमेंट से मिलता है।</string>
+    <string name="admin_go_back">वापस जाएँ</string>
+    <string name="admin_tab_content">कंटेंट</string>
+    <string name="admin_tab_import">इंपोर्ट</string>
+    <string name="admin_exams_count">परीक्षाएँ (%1$d)</string>
+    <string name="admin_add_exam">परीक्षा जोड़ें</string>
+    <string name="admin_edit_exam">परीक्षा संपादित करें</string>
+    <string name="admin_no_exams">अभी कोई परीक्षा नहीं है। एक जोड़ें या JSON पैक इंपोर्ट करें।</string>
+    <string name="admin_tests_in_exam">%1$s में टेस्ट (%2$d)</string>
+    <string name="admin_add_test">टेस्ट जोड़ें</string>
+    <string name="admin_edit_test">टेस्ट संपादित करें</string>
+    <string name="admin_no_tests">इस परीक्षा में अभी कोई टेस्ट नहीं है।</string>
+    <string name="admin_questions_in_test">%1$s में प्रश्न (%2$d)</string>
+    <string name="admin_add_question">प्रश्न जोड़ें</string>
+    <string name="admin_edit_question">प्रश्न संपादित करें</string>
+    <string name="admin_no_questions">इस टेस्ट में कोई सक्रिय प्रश्न नहीं है।</string>
+    <string name="admin_inactive">निष्क्रिय</string>
+    <string name="admin_deactivate_exam_cd">परीक्षा निष्क्रिय करें</string>
+    <string name="admin_deactivate_test_cd">टेस्ट निष्क्रिय करें</string>
+    <string name="admin_remove_question_cd">प्रश्न हटाएँ</string>
+    <string name="admin_exam_meta">%1$s • %2$s • %3$s</string>
+    <string name="admin_test_meta">" • %1$d प्रश्न • %2$s"</string>
+    <string name="admin_answer_meta">उत्तर: %1$s • %2$s</string>
+    <string name="admin_deactivate_exam_title">परीक्षा निष्क्रिय करें?</string>
+    <string name="admin_deactivate_exam_message">\"%1$s\" और उसके टेस्ट छात्रों से छिप जाएँगे। कुछ भी स्थायी रूप से नहीं हटाया जाता।</string>
+    <string name="admin_deactivate_test_title">टेस्ट निष्क्रिय करें?</string>
+    <string name="admin_deactivate_test_message">\"%1$s\" छिप जाएगा। पहले के प्रयास सुरक्षित रहते हैं।</string>
+    <string name="admin_deactivate">निष्क्रिय करें</string>
+    <string name="admin_remove_question_title">प्रश्न हटाएँ?</string>
+    <string name="admin_remove_question_message">प्रश्न नए प्रयासों में नहीं दिखेगा। पुराने प्रयासों का स्नैपशॉट सुरक्षित रहता है।</string>
+    <string name="admin_remove">हटाएँ</string>
+    <string name="admin_bulk_import">बल्क इंपोर्ट</string>
+    <string name="admin_bulk_import_desc">परीक्षाओं, टेस्ट और प्रश्नों वाला JSON पैक चुनें। समान id मौजूदा कंटेंट को अपडेट करती है, इसलिए दोबारा इंपोर्ट करने से कुछ दोहराया नहीं जाता।</string>
+    <string name="admin_choose_file">JSON फ़ाइल चुनें</string>
+    <string name="admin_chars_loaded">%1$d अक्षर लोड हुए</string>
+    <string name="admin_import_button">Firestore में इंपोर्ट करें</string>
+    <string name="admin_problems_found">समस्याएँ मिलीं</string>
+    <string name="admin_error_bullet">• %1$s</string>
+    <string name="admin_starter_content">स्टार्टर कंटेंट</string>
+    <string name="admin_starter_desc">बंडल किए गए 187 प्रश्नों के सैंपल बैंक को Firestore पर प्रकाशित करें ताकि हर डिवाइस उसे सिंक कर सके। इसे एक बार चलाएँ; वही पैक दोबारा इंपोर्ट करना सुरक्षित है।</string>
+    <string name="admin_publish_starter">स्टार्टर कंटेंट प्रकाशित करें</string>
+    <string name="admin_exam_name">परीक्षा का नाम</string>
+    <string name="admin_short_name">संक्षिप्त नाम</string>
+    <string name="admin_group">समूह (जैसे CBSE, UPSC)</string>
+    <string name="admin_description">विवरण</string>
+    <string name="admin_id_label">ID: %1$s</string>
+    <string name="admin_test_title">टेस्ट का शीर्षक</string>
+    <string name="admin_type">प्रकार</string>
+    <string name="admin_minutes">मिनट (0 = बिना समय)</string>
+    <string name="admin_negative_percent">ऋणात्मक %</string>
+    <string name="admin_section_name">सेक्शन का नाम</string>
+    <string name="admin_question_label">प्रश्न</string>
+    <string name="admin_options_hint">विकल्प — सही विकल्प चुनें</string>
+    <string name="admin_option_number">विकल्प %1$d</string>
+    <string name="admin_remove_option">विकल्प हटाएँ</string>
+    <string name="admin_add_option">विकल्प जोड़ें</string>
+    <string name="admin_explanation">व्याख्या</string>
+    <string name="admin_topic">विषय</string>
+    <string name="admin_points">अंक</string>
+    <string name="admin_ref_source_type">संदर्भ स्रोत</string>
+    <string name="admin_ref_source">किताब, बोर्ड या परीक्षा</string>
+    <string name="admin_ref_detail">अध्याय, सेक्शन या पेपर</string>
+    <string name="admin_ref_locator">पृष्ठ या प्रश्न संख्या</string>
+    <string name="admin_ref_year">वर्ष</string>
+    <string name="admin_ref_url">लिंक</string>
+    <string name="ref_source_ncert">NCERT</string>
+    <string name="ref_source_previous_year">पिछला वर्ष</string>
+    <string name="ref_source_book">किताब</string>
+    <string name="ref_source_web">वेब</string>
+    <string name="ref_source_authored">स्वरचित</string>
+    <string name="admin_reports_title">रिपोर्ट किए गए प्रश्न</string>
+    <string name="admin_reports_empty">समीक्षा के लिए कुछ भी लंबित नहीं है।</string>
+    <string name="admin_reports_status_open">लंबित</string>
+    <string name="admin_reports_status_resolved">हल किया गया</string>
+    <string name="admin_reports_status_dismissed">खारिज</string>
+    <string name="admin_report_question_label">प्रश्न</string>
+    <string name="admin_report_answer_label">चिह्नित उत्तर</string>
+    <string name="admin_report_comment_label">उपयोगकर्ता ने क्या कहा</string>
+    <string name="admin_report_no_comment">कोई विवरण नहीं दिया गया।</string>
+    <string name="admin_report_resolve">हल किया गया चिह्नित करें</string>
+    <string name="admin_report_dismiss">खारिज करें</string>
+    <string name="admin_ref_date">घटना की तारीख (yyyy-MM-dd)</string>
     <string name="profile_alias_on_board">लीडरबोर्ड पर %1$s के रूप में</string>
 </resources>
