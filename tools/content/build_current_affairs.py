@@ -9,8 +9,9 @@ carries an explicit date, so no question ships with a date nobody sourced.
 """
 import json, os, re, html, sys
 
-BASE = ("/home/kisna/.qoder/tmp/-run-media-kisna-AutoData-codes-AndroidProjects-PrayasNow/"
-        "tool-outputs/session-3dfe7930-ea67-4066-81d4-7c48809f2133")
+# Source files (the SATHEE webfetch_call_*.txt captures) must be placed in BASE.
+# Defaults to this script's directory; override with PRAYASNOW_CA_BASE.
+BASE = os.environ.get("PRAYASNOW_CA_BASE", os.path.dirname(os.path.abspath(__file__)))
 MONTHS = {
     "may": ("May", "webfetch_call_bd4b55610ab9430aa534f9dd.txt"),
     "june": ("June", "webfetch_call_7c97dc73768a489db12d1dc4.txt"),
@@ -96,20 +97,6 @@ def _fmt(m, kind):
         day, month, year = int(m.group(1)), m.group(2), m.group(3)
     mm = MONTH_ABBR[month[:3].lower()]
     return f"{year}-{mm:02d}-{day:02d}"
-
-
-def _find_date_legacy(text):
-    for rx, kind in DATE_PATTERNS:
-        m = rx.search(text)
-        if not m:
-            continue
-        if kind == 3:
-            month, day, year = m.group(1), int(m.group(2)), m.group(3)
-        else:
-            day, month, year = int(m.group(1)), m.group(2), m.group(3)
-        mm = MONTH_ABBR[month[:3].lower()]
-        return f"{year}-{mm:02d}-{day:02d}"
-    return None
 
 
 def pick(options, correct, n=4):
