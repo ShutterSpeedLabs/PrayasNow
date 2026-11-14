@@ -1,0 +1,5 @@
+# Review fix log
+
+| Task | Date | Commit | Result | Notes |
+|------|------|--------|--------|-------|
+| T0.1 | 2026-11-14 | (this commit) | DONE | baseline: assembleDebug + testDebugUnitTest green in 29s; 36 unit tests, 0 failures |
