@@ -75,3 +75,7 @@ no changes added to commit (use "git add" and/or "git commit -a") | DONE | Examp
 | P4 gate | 2026-11-14 | (no code change) | DONE | assembleDebug + testDebugUnitTest green after P4 cleanup |
 
 | T5.1 | 2026-11-14 | ccfc887 | DONE | schema v9: 6 indices, names verified in 9.json |
+
+| T5.2 | 2026-11-14 | aeee9d2 | DONE | both enqueues through put(); tests=36 failures=0 |
+| T5.3 | 2026-11-14 | — | SKIPPED (FLAGGED) | needs on-device measurement per plan |
+| T5.4 | 2026-11-14 | — | SKIPPED (FLAGGED) | needs on-device measurement per plan |
