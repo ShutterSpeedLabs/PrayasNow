@@ -19,7 +19,7 @@ import javax.inject.Singleton
         CachedBookmark::class,
         OutboxEntry::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = true
 )
 @Singleton
@@ -92,6 +92,42 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /**
+         * Version 9 adds the indices the hot queries were missing (mirrored by the @Index
+         * annotations in OfflineCache.kt). Names follow Room's own default
+         * `index_<table>_<cols>` convention so schema validation passes. The migration
+         * only covers databases upgrading 8 → 9; devices at ≤ 7 take the destructive
+         * reset and get the indices from the entity schema.
+         */
+        private val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_attempts_uid_submittedAtMs " +
+                        "ON attempts(uid, submittedAtMs)"
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_attempts_uid_testId_submittedAtMs " +
+                        "ON attempts(uid, testId, submittedAtMs)"
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_sessions_uid_state_updatedAtMs " +
+                        "ON sessions(uid, state, updatedAtMs)"
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_outbox_uid_createdAtMs " +
+                        "ON outbox(uid, createdAtMs)"
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_cached_tests_examId_isActive_isPublished_sortOrder " +
+                        "ON cached_tests(examId, isActive, isPublished, sortOrder)"
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_cached_questions_testId_isActive_orderIndex " +
+                        "ON cached_questions(testId, isActive, orderIndex)"
+                )
+            }
+        }
+
+        /**
          * Version 4 replaces the old single-question quiz tables. There is no released
          * build with user data, so a destructive upgrade is safe; the catalogue is
          * re-seeded and the user's Firestore history is pulled back on next launch.
@@ -106,7 +142,7 @@ abstract class AppDatabase : RoomDatabase() {
                     // MIGRATION_7_8 was removed: it only duplicated MIGRATION_6_7's
                     // columns. Devices still at version 7 take the destructive reset and
                     // re-pull their data from Firestore.
-                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_8_9)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

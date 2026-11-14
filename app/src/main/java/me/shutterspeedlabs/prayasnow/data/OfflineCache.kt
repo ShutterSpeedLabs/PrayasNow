@@ -32,7 +32,10 @@ data class CachedExam(
     val isActive: Boolean
 )
 
-@Entity(tableName = "cached_tests", indices = [Index("examId")])
+@Entity(
+    tableName = "cached_tests",
+    indices = [Index("examId"), Index("examId", "isActive", "isPublished", "sortOrder")]
+)
 data class CachedTest(
     @PrimaryKey val id: String,
     val examId: String,
@@ -53,7 +56,10 @@ data class CachedTest(
     val descriptionHi: String
 )
 
-@Entity(tableName = "cached_questions", indices = [Index("testId"), Index("examId")])
+@Entity(
+    tableName = "cached_questions",
+    indices = [Index("testId"), Index("examId"), Index("testId", "isActive", "orderIndex")]
+)
 data class CachedQuestion(
     @PrimaryKey val id: String,
     val testId: String,
@@ -78,7 +84,11 @@ data class CachedQuestion(
     val formulaDisplay: String = ""
 )
 
-@Entity(tableName = "sessions", primaryKeys = ["uid", "testId"], indices = [Index("uid")])
+@Entity(
+    tableName = "sessions",
+    primaryKeys = ["uid", "testId"],
+    indices = [Index("uid"), Index("uid", "state", "updatedAtMs")]
+)
 data class CachedSession(
     val uid: String,
     val testId: String,
@@ -89,7 +99,15 @@ data class CachedSession(
     val payloadJson: String
 )
 
-@Entity(tableName = "attempts", indices = [Index("uid"), Index("uid", "testId")])
+@Entity(
+    tableName = "attempts",
+    indices = [
+        Index("uid"),
+        Index("uid", "testId"),
+        Index("uid", "submittedAtMs"),
+        Index("uid", "testId", "submittedAtMs")
+    ]
+)
 data class CachedAttempt(
     @PrimaryKey val attemptId: String,
     val uid: String,
@@ -112,7 +130,7 @@ data class CachedBookmark(
  * One pending write. The key is `kind|uid|docId`, so queueing the same logical write
  * again replaces the payload instead of growing the queue while a user works offline.
  */
-@Entity(tableName = "outbox", indices = [Index("uid")])
+@Entity(tableName = "outbox", indices = [Index("uid"), Index("uid", "createdAtMs")])
 data class OutboxEntry(
     @PrimaryKey val id: String,
     val uid: String,
