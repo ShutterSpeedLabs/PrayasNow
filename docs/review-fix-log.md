@@ -45,3 +45,5 @@ no changes added to commit (use "git add" and/or "git commit -a") | DONE | corre
 | T3.9 | 2026-11-14 | 0387808 | DONE | STOP check printed 187 (60+95+32); string updated |
 
 | T3.10 | 2026-11-14 | fbe36d9 | DONE | dates/durations/type+mode labels localized; property label() calls fixed; reported leftovers: AdminScreen:466 exam.category + ContentPack:256 reference text (outside task scope) |
+
+| T3.11 | 2026-11-14 | 3be056b | DONE | EN-HI diff: missing 0 (345=345); processDebugResources green |
