@@ -66,7 +66,7 @@ fun TestDetailScreen(
     viewModel: TestDetailViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
-    var pendingRestart by remember { mutableStateOf<TestMode?>(null) }
+    var pendingRestart by rememberSaveable { mutableStateOf<TestMode?>(null) }
 
     pendingRestart?.let { mode ->
         ConfirmDialog(

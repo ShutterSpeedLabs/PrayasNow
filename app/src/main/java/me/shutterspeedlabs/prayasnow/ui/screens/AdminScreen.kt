@@ -698,8 +698,8 @@ private fun ImportTab(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var importText by remember { mutableStateOf("") }
-    var importName by remember { mutableStateOf("") }
+    var importText by rememberSaveable { mutableStateOf("") }
+    var importName by rememberSaveable { mutableStateOf("") }
 
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()

@@ -388,8 +388,8 @@ private fun EditNameDialog(
     onSave: (String, String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var name by remember { mutableStateOf(initialName) }
-    var alias by remember { mutableStateOf(initialAlias) }
+    var name by rememberSaveable { mutableStateOf(initialName) }
+    var alias by rememberSaveable { mutableStateOf(initialAlias) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.profile_edit_name)) },
@@ -479,7 +479,9 @@ private fun DeleteAccountDialog(
     onConfirm: (String?) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var password by rememberSaveable { mutableStateOf("") }
+    // Plain remember: a password must never be written to the saved-instance-state
+    // bundle.
+    var password by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = { if (!state.isDeleting) onDismiss() },
         title = { Text(stringResource(R.string.profile_delete_title)) },

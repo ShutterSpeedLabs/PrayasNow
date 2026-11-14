@@ -77,7 +77,9 @@ fun LoginScreen(
 
     var name by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+    // Plain remember: a password must never be written to the saved-instance-state
+    // bundle. The field is cleared on rotation, which is the safe behavior.
+    var password by remember { mutableStateOf("") }
     var isSignUp by rememberSaveable { mutableStateOf(false) }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var validationError by remember { mutableStateOf<String?>(null) }
