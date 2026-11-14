@@ -67,3 +67,5 @@ no changes added to commit (use "git add" and/or "git commit -a") | DONE | Examp
 | T4.6 | 2026-11-14 | 10a9dfa | DONE | __pycache__/ + *.pyc ignored |
 
 | T4.7 | 2026-11-14 | db7b536 | DONE | README/QUIZ_SYSTEM/RELEASE synced; com.example gone from docs |
+
+| T4.8 | 2026-11-14 | 147b4e3 | DONE | dead plugins block + duplicate mirror removed; assembleDebug green |
