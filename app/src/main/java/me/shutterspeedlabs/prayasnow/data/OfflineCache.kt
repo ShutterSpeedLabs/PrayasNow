@@ -370,11 +370,11 @@ internal object OfflineJson {
 
     fun encodeSections(sections: List<TestSection>): String = gson.toJson(sections)
     fun decodeSections(json: String): List<TestSection> =
-        runCatching { gson.fromJson(json, sectionListType) }.getOrNull().orEmpty()
+        runCatching { gson.fromJson<List<TestSection>>(json, sectionListType) }.getOrNull().orEmpty()
 
     fun encodeStrings(values: List<String>): String = gson.toJson(values)
     fun decodeStrings(json: String): List<String> =
-        runCatching { gson.fromJson(json, stringListType) }.getOrNull().orEmpty()
+        runCatching { gson.fromJson<List<String>>(json, stringListType) }.getOrNull().orEmpty()
 
     fun encodeReference(reference: QuestionReference): String = gson.toJson(reference)
 
