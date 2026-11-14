@@ -205,11 +205,25 @@ class AttemptRepository @Inject constructor(
      */
     suspend fun refresh(uid: String): Unit = withContext(Dispatchers.IO) {
         network.remoteIfOnline {
-            attemptsCollection(uid).orderBy("submittedAtMs", Query.Direction.DESCENDING).get().await()
+            val remoteAttempts = attemptsCollection(uid)
+                .orderBy("submittedAtMs", Query.Direction.DESCENDING).get().await()
                 .documents
                 .mapNotNull { it.toAttemptOrNull() }
-                .takeIf { it.isNotEmpty() }
-                ?.let { rows -> userData.upsertAttempts(rows.map { it.toCacheRow(uid) }) }
+            if (remoteAttempts.isNotEmpty()) {
+                userData.upsertAttempts(remoteAttempts.map { it.toCacheRow(uid) })
+            }
+            // A submission removed remotely is authoritative once this device has
+            // nothing queued for it; otherwise a cross-device cleanup would never
+            // reach the mirror.
+            val remoteAttemptIds = remoteAttempts.map { it.attemptId }.toSet()
+            userData.attempts(uid)
+                .filter { it.attemptId !in remoteAttemptIds }
+                .forEach { stale ->
+                    val pending = database.outboxDao().pendingCount(
+                        uid, OutboxKind.ATTEMPT.name, stale.attemptId
+                    )
+                    if (pending == 0) userData.deleteAttempt(uid, stale.attemptId)
+                }
         }
 
         network.remoteIfOnline {
@@ -273,9 +287,24 @@ class AttemptRepository @Inject constructor(
         }
 
         network.remoteIfOnline {
-            bookmarksCollection(uid).get().await().documents.mapNotNull { it.toBookmarkOrNull() }
-                .takeIf { it.isNotEmpty() }
-                ?.let { rows -> userData.upsertBookmarks(rows.map { it.toCacheRow(uid) }) }
+            val remoteBookmarks = bookmarksCollection(uid).get().await().documents
+                .mapNotNull { it.toBookmarkOrNull() }
+            if (remoteBookmarks.isNotEmpty()) {
+                userData.upsertBookmarks(remoteBookmarks.map { it.toCacheRow(uid) })
+            }
+            // Same rule as attempts: a bookmark deleted on another device is
+            // authoritative once no add/remove for it is queued here.
+            val remoteBookmarkIds = remoteBookmarks.map { it.questionId }.toSet()
+            userData.bookmarks(uid)
+                .filter { it.questionId !in remoteBookmarkIds }
+                .forEach { stale ->
+                    val pending = database.outboxDao().pendingCountForDoc(
+                        uid,
+                        stale.questionId,
+                        listOf(OutboxKind.BOOKMARK_ADD.name, OutboxKind.BOOKMARK_REMOVE.name)
+                    )
+                    if (pending == 0) userData.deleteBookmark(uid, stale.questionId)
+                }
         }
         Unit
     }

@@ -291,6 +291,9 @@ interface UserDataDao {
     @Query("DELETE FROM attempts WHERE uid = :uid")
     suspend fun clearAttempts(uid: String)
 
+    @Query("DELETE FROM attempts WHERE uid = :uid AND attemptId = :attemptId")
+    suspend fun deleteAttempt(uid: String, attemptId: String)
+
     @Query("SELECT * FROM bookmarks WHERE uid = :uid ORDER BY createdAtMs DESC")
     fun bookmarksFlow(uid: String): Flow<List<CachedBookmark>>
 
@@ -311,6 +314,9 @@ interface UserDataDao {
 
     @Query("DELETE FROM bookmarks WHERE uid = :uid")
     suspend fun clearBookmarks(uid: String)
+
+    @Query("SELECT * FROM bookmarks WHERE uid = :uid ORDER BY createdAtMs DESC")
+    suspend fun bookmarks(uid: String): List<CachedBookmark>
 }
 
 @Dao
@@ -347,6 +353,10 @@ interface OutboxDao {
     /** Deletes queued session writes for one test; used when a run is finished locally. */
     @Query("DELETE FROM outbox WHERE uid = :uid AND kind = :kind AND docId = :testId")
     suspend fun deleteSessionWrites(uid: String, kind: String, testId: String)
+
+    /** Any queued write for a document, restricted to the given kinds. */
+    @Query("SELECT COUNT(*) FROM outbox WHERE uid = :uid AND docId = :docId AND kind IN (:kinds)")
+    suspend fun pendingCountForDoc(uid: String, docId: String, kinds: List<String>): Int
 }
 
 /** JSON encoding for mirror rows and outbox payloads. */
