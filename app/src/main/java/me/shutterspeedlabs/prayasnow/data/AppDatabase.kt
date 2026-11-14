@@ -91,14 +91,6 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        /** Unicode formula display text, kept beside the LaTeX source of a question. */
-        private val MIGRATION_7_8 = object : Migration(7, 8) {
-            override fun migrate(database: SupportSQLiteDatabase) {
-                addColumnIfMissing(database, "cached_questions", "latexFormula", "TEXT NOT NULL DEFAULT ''")
-                addColumnIfMissing(database, "cached_questions", "formulaDisplay", "TEXT NOT NULL DEFAULT ''")
-            }
-        }
-
         /**
          * Version 4 replaces the old single-question quiz tables. There is no released
          * build with user data, so a destructive upgrade is safe; the catalogue is
@@ -111,7 +103,10 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DB_NAME
                 )
-                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                    // MIGRATION_7_8 was removed: it only duplicated MIGRATION_6_7's
+                    // columns. Devices still at version 7 take the destructive reset and
+                    // re-pull their data from Firestore.
+                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }
