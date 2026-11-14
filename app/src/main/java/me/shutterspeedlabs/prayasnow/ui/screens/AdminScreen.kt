@@ -80,6 +80,7 @@ import me.shutterspeedlabs.prayasnow.data.TestSection
 import me.shutterspeedlabs.prayasnow.data.TestType
 import me.shutterspeedlabs.prayasnow.ui.components.AppTopBar
 import me.shutterspeedlabs.prayasnow.ui.components.ConfirmDialog
+import me.shutterspeedlabs.prayasnow.ui.label
 import me.shutterspeedlabs.prayasnow.ui.components.EmptyState
 import me.shutterspeedlabs.prayasnow.ui.components.LoadingBox
 import me.shutterspeedlabs.prayasnow.ui.formatDate
@@ -982,7 +983,7 @@ private fun TestFormDialog(
                         FilterChip(
                             selected = type == entry,
                             onClick = { type = entry },
-                            label = { Text(entry.label) }
+                            label = { Text(entry.label()) }
                         )
                     }
                 }

@@ -51,6 +51,7 @@ import me.shutterspeedlabs.prayasnow.data.titleFor
 import me.shutterspeedlabs.prayasnow.ui.components.AppTopBar
 import me.shutterspeedlabs.prayasnow.ui.components.ConfirmDialog
 import me.shutterspeedlabs.prayasnow.ui.components.LoadingBox
+import me.shutterspeedlabs.prayasnow.ui.label
 import me.shutterspeedlabs.prayasnow.ui.components.TypeBadge
 import me.shutterspeedlabs.prayasnow.ui.LocalAppLanguage
 import me.shutterspeedlabs.prayasnow.ui.formatDate
@@ -222,7 +223,7 @@ fun TestDetailScreen(
                                 text = stringResource(
                                     R.string.test_resume_meta,
                                     session.answeredCount,
-                                    session.mode.name.lowercase()
+                                    session.mode.label()
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f),

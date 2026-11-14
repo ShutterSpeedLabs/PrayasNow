@@ -39,15 +39,6 @@ enum class TestType {
     DAILY_QUIZ,
     PRACTICE;
 
-    val label: String
-        get() = when (this) {
-            FULL_MOCK -> "Full mock"
-            SECTIONAL -> "Sectional"
-            PREVIOUS_YEAR -> "PYQ pattern"
-            DAILY_QUIZ -> "Daily quiz"
-            PRACTICE -> "Practice"
-        }
-
     companion object {
         fun from(value: String?): TestType =
             entries.firstOrNull { it.name == value?.uppercase() } ?: PRACTICE

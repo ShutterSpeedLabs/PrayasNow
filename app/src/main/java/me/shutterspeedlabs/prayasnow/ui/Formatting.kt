@@ -1,6 +1,11 @@
 package me.shutterspeedlabs.prayasnow.ui
 
 import me.shutterspeedlabs.prayasnow.data.Test
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import me.shutterspeedlabs.prayasnow.R
+import me.shutterspeedlabs.prayasnow.data.TestMode
+import me.shutterspeedlabs.prayasnow.data.TestType
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -45,12 +50,13 @@ fun formatDate(epochMs: Long): String {
     return date.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH))
 }
 
+@Composable
 fun formatShortDate(epochMs: Long): String {
     val date = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalDate()
     val today = LocalDate.now()
     return when {
-        date == today -> "Today"
-        date == today.minusDays(1) -> "Yesterday"
+        date == today -> stringResource(R.string.date_today)
+        date == today.minusDays(1) -> stringResource(R.string.date_yesterday)
         else -> date.format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH))
     }
 }
@@ -66,7 +72,26 @@ fun formatSeconds(seconds: Int): String {
     }
 }
 
-fun Test.durationLabel(): String = if (timed) "${durationMinutes} min" else "Untimed"
+@Composable
+fun Test.durationLabel(): String =
+    if (timed) stringResource(R.string.duration_minutes, durationMinutes)
+    else stringResource(R.string.duration_untimed)
+
+@Composable
+fun TestMode.label(): String = stringResource(
+    if (this == TestMode.EXAM) R.string.mode_exam else R.string.mode_practice
+)
+
+@Composable
+fun TestType.label(): String = stringResource(
+    when (this) {
+        TestType.FULL_MOCK -> R.string.test_type_full_mock
+        TestType.SECTIONAL -> R.string.test_type_sectional
+        TestType.PREVIOUS_YEAR -> R.string.test_type_previous_year
+        TestType.DAILY_QUIZ -> R.string.test_type_daily_quiz
+        TestType.PRACTICE -> R.string.test_type_practice
+    }
+)
 
 fun Test.negativeLabel(): String =
     if (hasNegativeMarking) "-${negativeMarkingPercent}% marking" else "No negative marking"

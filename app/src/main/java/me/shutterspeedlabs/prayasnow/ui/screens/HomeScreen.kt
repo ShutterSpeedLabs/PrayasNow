@@ -54,6 +54,7 @@ import me.shutterspeedlabs.prayasnow.ui.components.SectionHeader
 import me.shutterspeedlabs.prayasnow.ui.components.StatTile
 import me.shutterspeedlabs.prayasnow.ui.components.TestCard
 import me.shutterspeedlabs.prayasnow.ui.formatShortDate
+import me.shutterspeedlabs.prayasnow.ui.label
 import me.shutterspeedlabs.prayasnow.viewmodel.HomeUiState
 import me.shutterspeedlabs.prayasnow.viewmodel.HomeViewModel
 
@@ -246,7 +247,7 @@ private fun HomeContent(
             items(state.recentAttempts, key = { it.attemptId }) { attempt ->
                 RecentAttemptRow(
                     title = attempt.testTitle,
-                    meta = "${formatShortDate(attempt.submittedAtMs)} • ${attempt.mode.name.lowercase()}",
+                    meta = "${formatShortDate(attempt.submittedAtMs)} • ${attempt.mode.label()}",
                     score = "${attempt.percent}%",
                     onClick = { onOpenAttempt(attempt.attemptId) }
                 )

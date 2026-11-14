@@ -37,6 +37,17 @@
     <string name="home_daily_label">Daily quiz</string>
     <string name="home_daily_meta">%1$d questions • %2$d min</string>
     <string name="home_daily_meta_untimed">%1$d questions • Untimed</string>
+    <string name="date_today">Today</string>
+    <string name="date_yesterday">Yesterday</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_untimed">Untimed</string>
+    <string name="mode_practice">Practice</string>
+    <string name="mode_exam">Exam</string>
+    <string name="test_type_full_mock">Full mock</string>
+    <string name="test_type_sectional">Sectional</string>
+    <string name="test_type_previous_year">PYQ pattern</string>
+    <string name="test_type_daily_quiz">Daily quiz</string>
+    <string name="test_type_practice">Practice</string>
     <string name="home_saved_title">Saved questions</string>
     <string name="home_saved_meta">%1$d saved for revision</string>
     <string name="home_exams_title">Exams</string>

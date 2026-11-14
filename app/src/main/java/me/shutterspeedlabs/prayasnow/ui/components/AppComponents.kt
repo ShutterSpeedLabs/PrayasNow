@@ -73,6 +73,7 @@ import me.shutterspeedlabs.prayasnow.data.descriptionFor
 import me.shutterspeedlabs.prayasnow.data.titleFor
 import me.shutterspeedlabs.prayasnow.ui.LocalAppLanguage
 import me.shutterspeedlabs.prayasnow.ui.durationLabel
+import me.shutterspeedlabs.prayasnow.ui.label
 import me.shutterspeedlabs.prayasnow.ui.negativeLabel
 import coil.compose.SubcomposeAsyncImage
 
@@ -460,7 +461,7 @@ fun TypeBadge(type: TestType, modifier: Modifier = Modifier) {
         color = color.copy(alpha = 0.12f)
     ) {
         Text(
-            text = type.label,
+            text = type.label(),
             style = MaterialTheme.typography.labelSmall,
             color = color,
             fontWeight = FontWeight.Medium,
