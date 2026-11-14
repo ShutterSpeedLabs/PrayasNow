@@ -151,6 +151,7 @@ class ContentRepository @Inject constructor(
 
     suspend fun publishStarterContent(): Result<ContentPack> = withContext(Dispatchers.IO) {
         runCatching {
+            requireOnline()
             val pack = readSamplePacks().merge()
             publishPack(pack)
             syncCatalogue()
@@ -161,6 +162,7 @@ class ContentRepository @Inject constructor(
     /** Imports a validated pack into Firestore, then mirrors it locally. */
     suspend fun importContent(json: String): Result<ContentPack> = withContext(Dispatchers.IO) {
         runCatching {
+            requireOnline()
             val parsed = parseContentPack(json)
             val pack = parsed.pack
                 ?: throw ContentException(parsed.errors.take(8).joinToString("\n"))
@@ -181,6 +183,7 @@ class ContentRepository @Inject constructor(
 
     suspend fun saveExam(exam: Exam): Result<Exam> = withContext(Dispatchers.IO) {
         runCatching {
+            requireOnline()
             require(exam.id.isNotBlank()) { "Exam id is missing." }
             remoteCall { examsCollection.document(exam.id).set(exam.toWire()).await() }
             dao.upsertExams(listOf(exam.toCache()))
@@ -190,6 +193,7 @@ class ContentRepository @Inject constructor(
 
     suspend fun deleteExam(examId: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
+            requireOnline()
             val batch = firestore.batch()
             // set+merge, not update: a document that exists in the mirror but not
             // remotely (seeded locally, never published) must deactivate locally instead
@@ -215,6 +219,7 @@ class ContentRepository @Inject constructor(
 
     suspend fun saveTest(test: Test): Result<Test> = withContext(Dispatchers.IO) {
         runCatching {
+            requireOnline()
             require(test.id.isNotBlank()) { "Test id is missing." }
             require(test.examId.isNotBlank()) { "Choose an exam for this test." }
             remoteCall { testsCollection.document(test.id).set(test.toWire()).await() }
@@ -225,6 +230,7 @@ class ContentRepository @Inject constructor(
 
     suspend fun deleteTest(testId: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
+            requireOnline()
             remoteCall {
                 testsCollection.document(testId)
                     .set(mapOf("isActive" to false), SetOptions.merge())
@@ -237,6 +243,7 @@ class ContentRepository @Inject constructor(
 
     suspend fun saveQuestion(question: Question): Result<Question> = withContext(Dispatchers.IO) {
         runCatching {
+            requireOnline()
             require(question.id.isNotBlank()) { "Question id is missing." }
             require(question.testId.isNotBlank()) { "Choose a test for this question." }
             require(question.isTakeable) { "Mark one of at least two options as correct." }
@@ -252,6 +259,7 @@ class ContentRepository @Inject constructor(
 
     suspend fun deleteQuestion(question: Question): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
+            requireOnline()
             remoteCall {
                 questionsCollection.document(question.id)
                     .set(mapOf("isActive" to false), SetOptions.merge())
@@ -261,6 +269,13 @@ class ContentRepository @Inject constructor(
                 dao.upsertQuestions(listOf(it.copy(isActive = false)))
             }
             refreshTestAggregates(question.testId)
+        }
+    }
+
+    /** Admin writes must not park for ten seconds on a dead network. */
+    private fun requireOnline() {
+        if (!network.isOnline) {
+            throw ContentException("You are offline. Reconnect to publish changes.")
         }
     }
 
