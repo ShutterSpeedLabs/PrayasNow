@@ -53,3 +53,12 @@ no changes added to commit (use "git add" and/or "git commit -a") | DONE | corre
 | T4.1 | 2026-11-14 | 609a72a | DONE | 6 dead APIs removed; attemptsForTest kept (T2.7) |
 
 | T4.2 | 2026-11-14 | bff6087 | DONE | 8 dead strings removed from EN+HI; report_sending kept |
+
+| T4.3 | 2026-11-14 | 773302d | DONE | 2 unused imports dropped |
+| T4.4 | 2026-11-14 | On branch feature/complete-implementations
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   docs/review-fix-log.md
+
+no changes added to commit (use "git add" and/or "git commit -a") | DONE | ExampleInstrumentedTest deleted; com/ and utils/ empty dirs removed |
