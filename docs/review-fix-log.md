@@ -27,3 +27,4 @@ Changes not staged for commit:
 no changes added to commit (use "git add" and/or "git commit -a") | DONE | correctIndex re-mapped/cleared on option removal |
 | T1.11 | 2026-11-14 | 0f680f3 | DONE | decoders fail-soft; drain drops undecodable entries |
 | T1.12 | 2026-11-14 | 8629a94 | DONE | reportSending guard + reporter-picked answer + sending state in dialog |\n| T1.13 | 2026-11-14 | — | SKIPPED (FLAGGED) | deferred per plan: needs screenshots/manual QA pass |
+| P1 gate | 2026-11-14 | 60d4607 | DONE | compileDebugKotlin green (fixed 2 type-inference errors in decodeSections/decodeStrings) |
