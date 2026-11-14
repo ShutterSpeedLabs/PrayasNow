@@ -24,12 +24,9 @@ data class LeaderboardUiState(
     val weekKey: String = "",
     val allTime: List<LeaderboardEntry> = emptyList(),
     val weekly: List<LeaderboardEntry> = emptyList(),
-    val meAllTime: LeaderboardEntry? = null,
-    val meWeekly: LeaderboardEntry? = null,
     val error: String? = null
 ) {
     val entries: List<LeaderboardEntry> get() = if (showWeekly) weekly else allTime
-    val myEntry: LeaderboardEntry? get() = if (showWeekly) meWeekly else meAllTime
 }
 
 /**
@@ -62,18 +59,12 @@ class LeaderboardViewModel @Inject constructor(
         viewModelScope.launch {
             val exam = contentRepository.exam(examId)
             val boards = runCatching {
-                Triple(
+                Pair(
                     leaderboardRepository.allTimeBoard(examId),
-                    leaderboardRepository.weeklyBoard(weekKey, examId),
-                    uid?.let {
-                        Pair(
-                            leaderboardRepository.myAllTime(examId, it),
-                            leaderboardRepository.myWeekly(weekKey, examId, it)
-                        )
-                    }
+                    leaderboardRepository.weeklyBoard(weekKey, examId)
                 )
             }
-            boards.onSuccess { (allTime, weeklyRows, mine) ->
+            boards.onSuccess { (allTime, weeklyRows) ->
                 _uiState.update {
                     it.copy(
                         loading = false,
@@ -81,9 +72,7 @@ class LeaderboardViewModel @Inject constructor(
                         myUid = uid,
                         weekKey = weekKey,
                         allTime = allTime,
-                        weekly = weeklyRows,
-                        meAllTime = mine?.first,
-                        meWeekly = mine?.second
+                        weekly = weeklyRows
                     )
                 }
             }.onFailure {

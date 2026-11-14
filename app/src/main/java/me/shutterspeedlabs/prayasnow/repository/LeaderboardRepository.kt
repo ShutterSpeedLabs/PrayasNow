@@ -39,20 +39,11 @@ class LeaderboardRepository @Inject constructor(
     suspend fun weeklyBoard(weekKey: String, examId: String, limit: Long = PAGE_LIMIT) =
         read(weekly(weekKey, examId), limit)
 
-    /**
-     * The signed-in user's own row, which may sit outside the page the board returns. The
-     * rank shown for it is the position within that page or, below it, "not in the top N"
-     * rather than a number nobody counted.
-     */
-    suspend fun myAllTime(examId: String, uid: String): LeaderboardEntry? =
-        readOne(allTime(examId).document(uid))
-
-    suspend fun myWeekly(weekKey: String, examId: String, uid: String): LeaderboardEntry? =
-        readOne(weekly(weekKey, examId).document(uid))
-
     private suspend fun read(collection: CollectionReference, limit: Long) =
         withContext(Dispatchers.IO) {
-            remote {
+            // remoteCall, not remote: a failed load must surface as an error state, not
+            // as an empty board that reads like "nobody has attempted this exam".
+            remoteCall {
                 collection
                     .orderBy("bestPercent", Query.Direction.DESCENDING)
                     .limit(limit)
@@ -60,12 +51,7 @@ class LeaderboardRepository @Inject constructor(
                     .await()
                     .documents
                     .mapNotNull { it.toEntryOrNull() }
-            }.orEmpty()
-        }
-
-    private suspend fun readOne(document: com.google.firebase.firestore.DocumentReference) =
-        withContext(Dispatchers.IO) {
-            remote { document.get().await() }?.toEntryOrNull()
+            }
         }
 
     private companion object {
