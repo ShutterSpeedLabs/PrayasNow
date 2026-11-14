@@ -140,7 +140,11 @@ class AuthRepository @Inject constructor(
      * Admin status comes from the existence of `admins/{uid}`, never from the profile.
      */
     suspend fun isAdmin(uid: String): Boolean = withContext(Dispatchers.IO) {
-        network.remoteIfOnline { admins.document(uid).get().await() }?.exists() == true
+        val remote = network.remoteIfOnline { admins.document(uid).get().await() }
+        // Offline: fall back to the cached profile's admin flag instead of demoting the
+        // user for the duration of the outage. sync() rebuilds the profile with whatever
+        // this returns and would otherwise insert isAdmin = false over a real admin.
+        remote?.exists() ?: (database.userDao().getUserById(uid)?.isAdmin == true)
     }
 
     /**
@@ -222,7 +226,21 @@ class AuthRepository @Inject constructor(
             val admin = isAdmin(uid)
             val now = System.currentTimeMillis()
 
-            val stored = if (snapshot?.exists() == true) snapshot.data.orEmpty() else emptyMap()
+            // When the profile document could not be read (offline), seed the field map
+            // from the cached row instead of empty: the rebuilt profile below would
+            // otherwise overwrite the user's alias, username, display name and photo
+            // with defaults, and insertUser would replace the good cached row.
+            val cachedUser = database.userDao().getUserById(uid)
+            val stored = when {
+                snapshot?.exists() == true -> snapshot.data.orEmpty()
+                cachedUser != null -> buildMap<String, Any?> {
+                    cachedUser.username.takeIf { it.isNotEmpty() }?.let { put("username", it) }
+                    cachedUser.displayName?.let { put("displayName", it) }
+                    cachedUser.photoUrl?.let { put("photoUrl", it) }
+                    cachedUser.alias.takeIf { it.isNotEmpty() }?.let { put("alias", it) }
+                }
+                else -> emptyMap()
+            }
             val resolvedUsername = stored["username"] as? String
                 ?: firebaseUser.displayName
                 ?: firebaseUser.email?.substringBefore('@').orEmpty()
