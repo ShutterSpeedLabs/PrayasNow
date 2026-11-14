@@ -57,18 +57,12 @@ class OutboxSync @Inject constructor(
         payload = OfflineJson.encodeSession(session)
     )
 
-    suspend fun enqueueSessionReset(uid: String, testId: String) {
-        database.outboxDao().put(
-            OutboxEntry(
-                id = "${OutboxKind.SESSION_RESET.name}|$uid|$testId",
-                uid = uid,
-                kind = OutboxKind.SESSION_RESET.name,
-                docId = testId,
-                payloadJson = "",
-                createdAtMs = nextTimestamp(uid)
-            )
-        )
-    }
+    suspend fun enqueueSessionReset(uid: String, testId: String) = put(
+        uid = uid,
+        kind = OutboxKind.SESSION_RESET,
+        docId = testId,
+        payload = ""
+    )
 
     suspend fun enqueueAttempt(uid: String, attempt: Attempt) = put(
         uid = uid,
@@ -84,18 +78,12 @@ class OutboxSync @Inject constructor(
         payload = OfflineJson.encodeBookmark(bookmark)
     )
 
-    suspend fun enqueueBookmarkRemove(uid: String, questionId: String) {
-        database.outboxDao().put(
-            OutboxEntry(
-                id = "${OutboxKind.BOOKMARK_REMOVE.name}|$uid|$questionId",
-                uid = uid,
-                kind = OutboxKind.BOOKMARK_REMOVE.name,
-                docId = questionId,
-                payloadJson = "",
-                createdAtMs = nextTimestamp(uid)
-            )
-        )
-    }
+    suspend fun enqueueBookmarkRemove(uid: String, questionId: String) = put(
+        uid = uid,
+        kind = OutboxKind.BOOKMARK_REMOVE,
+        docId = questionId,
+        payload = ""
+    )
 
     /** Adds a connected worker, appending after any flush that is already in flight. */
     fun schedule() {
