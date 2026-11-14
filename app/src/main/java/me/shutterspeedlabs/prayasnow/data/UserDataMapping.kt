@@ -88,7 +88,9 @@ internal fun AttemptQuestion.toWire(): Map<String, Any> = mapOf(
     "topic" to topic,
     "difficulty" to difficulty,
     "reference" to (reference?.toWire() ?: emptyMap<String, Any>()),
-    "imageUrl" to imageUrl
+    "imageUrl" to imageUrl,
+    "latexFormula" to latexFormula,
+    "formulaDisplay" to formulaDisplay
 )
 
 internal fun SectionResult.toWire(): Map<String, Any> = mapOf(
@@ -218,6 +220,8 @@ internal fun Bookmark.toWire(): Map<String, Any> = mapOf(
     "explanation" to explanation,
     "reference" to (reference?.toWire() ?: emptyMap<String, Any>()),
     "imageUrl" to imageUrl,
+    "latexFormula" to latexFormula,
+    "formulaDisplay" to formulaDisplay,
     "createdAtMs" to createdAtMs
 )
 
@@ -241,6 +245,8 @@ internal fun DocumentSnapshot.toBookmarkOrNull(): Bookmark? {
         explanation = getString("explanation").orEmpty(),
         reference = (get("reference") as? Map<*, *>).toReferenceOrNull(),
         imageUrl = getString("imageUrl").orEmpty(),
+        latexFormula = getString("latexFormula").orEmpty(),
+        formulaDisplay = getString("formulaDisplay").orEmpty(),
         createdAtMs = (get("createdAtMs") as? Number)?.toLong() ?: System.currentTimeMillis()
     )
 }

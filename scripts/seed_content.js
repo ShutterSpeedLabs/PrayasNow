@@ -45,6 +45,7 @@ const BATCH_LIMIT = 400;
 const defaultPacks = [
   '../app/src/main/assets/sample_content_school.json',
   '../app/src/main/assets/sample_content_competitive.json',
+  '../app/src/main/assets/current_affairs_2026.json',
 ].map((relative) => path.join(__dirname, relative));
 
 function readPack(file) {
@@ -118,6 +119,10 @@ function flatten(pack) {
           textHi: question.textHi || '',
           optionsHi: question.optionsHi || [],
           explanationHi: question.explanationHi || '',
+          reference: question.reference || {},
+          imageUrl: question.imageUrl || '',
+          latexFormula: question.latexFormula || '',
+          formulaDisplay: question.formulaDisplay || '',
           updatedAtMs: Date.now(),
         };
       });

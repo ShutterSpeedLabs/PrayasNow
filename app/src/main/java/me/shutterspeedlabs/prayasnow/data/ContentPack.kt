@@ -94,7 +94,9 @@ private data class QuestionDto(
     val optionsHi: List<String?>? = null,
     val explanationHi: String? = null,
     val reference: ReferenceDto? = null,
-    val imageUrl: String? = null
+    val imageUrl: String? = null,
+    val latexFormula: String? = null,
+    val formulaDisplay: String? = null
 )
 
 private val gson = Gson()
@@ -310,7 +312,9 @@ fun parseContentPack(json: String): PackParseResult {
                     optionsHi = questionDto.optionsHi.orEmpty().map { it?.trim().orEmpty() },
                     explanationHi = questionDto.explanationHi?.trim().orEmpty(),
                     reference = reference,
-                    imageUrl = imageUrl
+                    imageUrl = imageUrl,
+                    latexFormula = questionDto.latexFormula?.trim().orEmpty(),
+                    formulaDisplay = questionDto.formulaDisplay?.trim().orEmpty()
                 )
             }
 
