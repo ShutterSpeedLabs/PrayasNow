@@ -49,3 +49,5 @@ no changes added to commit (use "git add" and/or "git commit -a") | DONE | corre
 | T3.11 | 2026-11-14 | 3be056b | DONE | EN-HI diff: missing 0 (345=345); processDebugResources green |
 
 | P3 gate | 2026-11-14 | (no code change) | DONE | assembleDebug + testDebugUnitTest green; tests=36 failures=0 |
+
+| T4.1 | 2026-11-14 | 609a72a | DONE | 6 dead APIs removed; attemptsForTest kept (T2.7) |
