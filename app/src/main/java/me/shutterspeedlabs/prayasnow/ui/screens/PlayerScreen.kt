@@ -545,11 +545,9 @@ private fun PlayerBottomBar(
     onSubmit: () -> Unit
 ) {
     val marked = state.currentQuestion?.let { state.responses[it.id]?.markedForReview == true } == true
-    // Practice mode only reveals the answer and explanation once a choice is made, so
-    // Next waits for one. Moving on before that hid the explanation and left the
-    // question count jumping over questions the student never saw answered.
-    val answered = state.currentQuestion?.let { state.responses[it.id]?.answered == true } == true
-    val canAdvance = state.mode != TestMode.PRACTICE || answered
+    // Next is always active in both modes: students may skip a question and come back
+    // via the palette (skipped questions stay visible there as visited). The explanation
+    // still only appears after a choice is made — skipping just defers it, not hides it.
     Surface(tonalElevation = 3.dp) {
         Row(
             modifier = Modifier
@@ -598,7 +596,7 @@ private fun PlayerBottomBar(
                 }
             }
             if (state.mode == TestMode.PRACTICE || state.currentIndex < state.total - 1) {
-                Button(onClick = onNext, enabled = canAdvance) {
+                Button(onClick = onNext) {
                     Text(stringResource(R.string.action_next))
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowForward,
