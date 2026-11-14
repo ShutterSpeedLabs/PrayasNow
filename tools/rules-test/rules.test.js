@@ -274,6 +274,11 @@ async function main() {
       await assertFails(getDoc(doc(other, 'questionReports/x5')));
       await assertSucceeds(updateDoc(doc(admin, 'questionReports/x5'), { status: 'DISMISSED' }));
       await assertFails(deleteDoc(doc(admin, 'questionReports/x5')));
+      // A reporter may retract their own report (and account cleanup relies on reports
+      // being deletable), but nobody else may delete one.
+      await assertSucceeds(deleteDoc(doc(student, 'questionReports/x5')));
+      await setDoc(doc(student, 'questionReports/x6'), { ...base, uid: 'student-1' });
+      await assertFails(deleteDoc(doc(other, 'questionReports/x6')));
     }],
     ['the leaderboard is read-only for every client', async () => {
       const seeded = {

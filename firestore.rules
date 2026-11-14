@@ -65,6 +65,8 @@ service cloud.firestore {
     // Any member may flag a question, but only as themselves and only into OPEN. Moving a
     // report out of OPEN is an admin act, which is what makes the review step mean
     // something rather than being a button any reporter can press on their own flag.
+    // Retracting is different: the reporter may delete their own report, which is also
+    // what keeps a deleted account from leaving reports behind.
     match /questionReports/{reportId} {
       allow read: if isSelf(resource.data.uid) || isAdmin();
       allow create: if isSignedIn()
@@ -77,7 +79,7 @@ service cloud.firestore {
         && request.resource.data.comment is string
         && request.resource.data.comment.size() <= 2000;
       allow update: if isAdmin();
-      allow delete: if false;
+      allow delete: if isSelf(resource.data.uid);
     }
 
     // ---------------- Legacy collections ----------------

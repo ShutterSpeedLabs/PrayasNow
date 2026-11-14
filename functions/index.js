@@ -8,7 +8,7 @@
  * Only EXAM-mode attempts count. Practice has no negative marking and can be retried, so
  * ranking on it would reward whoever retook a test the most times rather than the strongest.
  */
-const { onDocumentCreated, onDocumentUpdated } = require("firebase-functions/v2/firestore");
+const { onDocumentCreated, onDocumentDeleted, onDocumentUpdated } = require("firebase-functions/v2/firestore");
 const { setGlobalOptions } = require("firebase-functions/v2");
 const admin = require("firebase-admin");
 
@@ -157,4 +157,29 @@ exports.onProfileChanged = onDocumentUpdated("users/{uid}", async (event) => {
   for (const examId of exams) {
     await recompute(uid, examId);
   }
+});
+
+/**
+ * The profile document is the last thing deleteAccount() removes, so its delete is
+ * the "account is gone" signal. Clean up the residue the client cannot reach:
+ * question reports and every leaderboard entry the onAttemptSubmitted trigger wrote.
+ * Weekly boards are intentionally left: old weeks age out of use, and sweeping every
+ * past week is not worth a collection walk.
+ */
+exports.onProfileDeleted = onDocumentDeleted("users/{uid}", async (event) => {
+  const uid = event.params.uid;
+  const batch = db.batch();
+
+  const reports = await db
+    .collection("questionReports")
+    .where("uid", "==", uid)
+    .get();
+  reports.forEach((report) => batch.delete(report.ref));
+
+  const exams = await db.collection("exams").get();
+  exams.forEach((exam) => {
+    batch.delete(db.doc(`leaderboard/${exam.id}/entries/${uid}`));
+  });
+
+  await batch.commit();
 });
