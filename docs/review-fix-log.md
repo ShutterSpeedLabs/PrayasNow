@@ -6,3 +6,11 @@
 | T1.1 | 2026-11-14 | 63921fe | DONE | anchors matched; runner id + RELEASE command fixed |
 | T1.2 | 2026-11-14 | 29a098f | DONE | LocalContext override added; verified in P1 compile gate |
 | T1.3 | 2026-11-14 | 0155602 | DONE | isBusy split: 6 fields/updates + LoginScreen gate |
+| T1.4 | 2026-11-14 | b25d44b | DONE | cached profile seeds stored map when offline |
+| T1.5 | 2026-11-14 | On branch feature/complete-implementations
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   docs/review-fix-log.md
+
+no changes added to commit (use "git add" and/or "git commit -a") | DONE | isAdmin falls back to cached row offline |
