@@ -177,7 +177,8 @@ private fun HomeContent(
                 DailyQuizCard(
                     title = daily.title,
                     subtitle = stringResource(
-                        R.string.home_daily_meta,
+                        if (daily.timed) R.string.home_daily_meta
+                        else R.string.home_daily_meta_untimed,
                         daily.questionCount,
                         daily.durationMinutes
                     ),
