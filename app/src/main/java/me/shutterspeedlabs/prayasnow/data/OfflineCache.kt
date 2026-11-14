@@ -142,6 +142,36 @@ data class CachedDownload(
 )
 
 /**
+ * One question in the spaced-repetition queue.
+ *
+ * The schedule is a simplified SM-2: an ease factor (how hard the student finds it) and an
+ * interval in days, both adjusted on each review. The question itself is *not* copied here —
+ * the notebook reads it from the attempt and question caches, so an edited question is always
+ * shown as it currently reads rather than as a frozen snapshot.
+ */
+@Entity(
+    tableName = "review_items",
+    primaryKeys = ["uid", "questionId"],
+    indices = [Index("uid", "dueAtMs")]
+)
+data class ReviewItem(
+    val uid: String,
+    val questionId: String,
+    val testId: String,
+    /** SM-2 ease factor; starts at [INITIAL_EASE] and drifts with recall quality. */
+    val ease: Double = INITIAL_EASE,
+    val intervalDays: Int = 0,
+    val dueAtMs: Long = 0L,
+    val lastReviewedAtMs: Long = 0L,
+    /** How many times the student failed to recall this item. */
+    val lapses: Int = 0
+) {
+    companion object {
+        const val INITIAL_EASE = 2.5
+    }
+}
+
+/**
  * One pending write. The key is `kind|uid|docId`, so queueing the same logical write
  * again replaces the payload instead of growing the queue while a user works offline.
  */
@@ -399,6 +429,30 @@ interface DownloadDao {
 
     @Query("DELETE FROM cached_downloads")
     suspend fun clear()
+}
+
+@Dao
+interface ReviewDao {
+    @Query("SELECT * FROM review_items WHERE uid = :uid ORDER BY dueAtMs ASC")
+    fun itemsFlow(uid: String): Flow<List<ReviewItem>>
+
+    @Query("SELECT * FROM review_items WHERE uid = :uid AND dueAtMs <= :now ORDER BY dueAtMs ASC")
+    suspend fun due(uid: String, now: Long): List<ReviewItem>
+
+    @Query("SELECT * FROM review_items WHERE uid = :uid AND questionId = :questionId")
+    suspend fun item(uid: String, questionId: String): ReviewItem?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(item: ReviewItem)
+
+    @Query("DELETE FROM review_items WHERE uid = :uid AND questionId = :questionId")
+    suspend fun delete(uid: String, questionId: String)
+
+    @Query("DELETE FROM review_items WHERE uid = :uid")
+    suspend fun clear(uid: String)
+
+    @Query("SELECT COUNT(*) FROM review_items WHERE uid = :uid AND dueAtMs <= :now")
+    fun dueCountFlow(uid: String, now: Long): Flow<Int>
 }
 
 /** JSON encoding for mirror rows and outbox payloads. */

@@ -164,6 +164,23 @@ observed on a device, and none of it needs a new Firestore collection.
   then the player filters that test to the topic and runs it as untimed practice. No new
   collection, no separate player, and the result screen and history keep working unchanged.
 
+### Spaced repetition
+
+`data/ReviewScheduling.kt` is a simplified SM-2, pure so the rules are unit-tested
+(`ReviewSchedulingTest`) rather than observed over weeks. `review_items` (Room v11) holds the
+schedule; **the schedule is never uploaded** — it is a study aid, not an assessment record, so
+it stays in the mirror and works with no connection.
+
+- **AGAIN** drops the ease factor, counts a lapse, and brings the card back in ten minutes
+  (same sitting), because a forgotten item must be seen again now to have any effect.
+- The first successful recall uses a fixed base day; after that the interval is multiplied by
+  ease, then adjusted by grade (HARD ×0.6, EASY ×1.3).
+- Ease is clamped to 1.3–2.8 and the interval to 1–365 days, so a bad run cannot make an item
+  come back every minute and a good run cannot push it past a year.
+- The queue is built from saved questions **and** past mistakes, because those are the two
+  things a student most needs to see again. The card body reads the question from the attempt
+  and question caches, so an edited question is always shown as it currently reads.
+
 ## Grading
 
 `data/AttemptGrading.kt` is the single source of truth, and it works in **hundredths of a
@@ -222,8 +239,8 @@ then writes the marker; the test detail screen offers the action and flips to "R
 
 ## Offline mirror and outbox
 
-Room (schema v10, exported to `app/schemas/`) mirrors the profile, the catalogue, offline
-downloads, sessions, attempts, bookmarks and an `outbox` queue.
+Room (schema v11, exported to `app/schemas/`) mirrors the profile, the catalogue, offline
+downloads, the spaced-repetition queue, sessions, attempts, bookmarks and an `outbox` queue.
 
 - Every per-user write puts the row and its outbox entry in the same transaction, then
   schedules a connected WorkManager job.
@@ -282,6 +299,8 @@ JVM (`app/src/test`, `./gradlew :app:testDebugUnitTest`):
   result with no rank does not claim one.
 - `MistakeBookTest` — the learning loop: wrong-answer collection, wrong-count collapsing,
   topic mastery (accuracy vs coverage), weakest-topic ordering, and practice selection.
+- `ReviewSchedulingTest` — the SM-2 rules: interval growth, grade effects, lapse handling,
+  and the ease and interval bounds.
 - `ContentPackTest` — bundled packs parse and validate, and malformed input reports errors
   instead of throwing.
 - `OutboxOrderingTest` — first write, same-millisecond ordering, backwards clock,
@@ -297,6 +316,8 @@ Instrumented (`app/src/androidTest`, run on a device with
 - `ShareCardExportTest` — the share action writes a real PNG into the cache.
 - `MistakesFlowTest` — a practice run answered "A" throughout produces wrong answers, and
   the notebook then offers a weak topic to practise.
+- `ReviewFlowTest` — after a run with mistakes, the review session shows a card, reveals the
+  answer, accepts a grade, and advances.
 - `PracticeFlowTest` — browse → test → 10 practice answers with feedback → submit →
   result summary/analysis/solutions → bookmark → history → profile → saved questions.
 - `ExamModeFlowTest` — timed test with negative marking: clock, mark for review, palette

@@ -18,9 +18,10 @@ import javax.inject.Singleton
         CachedAttempt::class,
         CachedBookmark::class,
         CachedDownload::class,
+        ReviewItem::class,
         OutboxEntry::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = true
 )
 @Singleton
@@ -30,6 +31,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun userDataDao(): UserDataDao
     abstract fun outboxDao(): OutboxDao
     abstract fun downloadDao(): DownloadDao
+    abstract fun reviewDao(): ReviewDao
 
     companion object {
         private const val DB_NAME = "prayasnow"
@@ -148,6 +150,32 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /**
+         * Version 11 adds the spaced-repetition queue. A real migration, for the same
+         * reason as 9→10: the mirror holds the student's offline work, and a destructive
+         * reset would drop the outbox with it.
+         */
+        private val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS review_items (" +
+                        "`uid` TEXT NOT NULL, " +
+                        "`questionId` TEXT NOT NULL, " +
+                        "`testId` TEXT NOT NULL, " +
+                        "`ease` REAL NOT NULL, " +
+                        "`intervalDays` INTEGER NOT NULL, " +
+                        "`dueAtMs` INTEGER NOT NULL, " +
+                        "`lastReviewedAtMs` INTEGER NOT NULL, " +
+                        "`lapses` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`uid`, `questionId`))"
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_review_items_uid_dueAtMs " +
+                        "ON review_items(uid, dueAtMs)"
+                )
+            }
+        }
+
+        /**
          * Version 4 replaces the old single-question quiz tables. There is no released
          * build with user data, so a destructive upgrade is safe; the catalogue is
          * re-seeded and the user's Firestore history is pulled back on next launch.
@@ -163,7 +191,8 @@ abstract class AppDatabase : RoomDatabase() {
                     // columns. Devices still at version 7 take the destructive reset and
                     // re-pull their data from Firestore.
                     .addMigrations(
-                        MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_8_9, MIGRATION_9_10
+                        MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_8_9,
+                        MIGRATION_9_10, MIGRATION_10_11
                     )
                     .fallbackToDestructiveMigration()
                     .build()

@@ -221,6 +221,9 @@ pre-upload checklist are in [docs/RELEASE.md](docs/RELEASE.md). `keystore.proper
   wrong, plus the weakest topics across all attempts. Any weak topic can be practised
   straight away as an untimed practice run. All of it is derived on the device from the
   attempt history, so it works offline and needs no new Firestore collection.
+- Spaced repetition over saved questions and past mistakes, scheduled on the device with a
+  simplified SM-2. Cards come back just before they would be forgotten; the schedule never
+  leaves the phone.
 - English and Hindi UI; the in-app language switch (Profile) drives every screen's
   strings.
 - Legacy paths (`users/{uid}/progress`, `quiz_progress`, `quiz_attempts`,

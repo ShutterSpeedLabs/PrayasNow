@@ -245,6 +245,26 @@
     <string name="home_mistakes_meta">%1$d questions to revise</string>
     <string name="practice_topic_none">There are no questions on this topic in the offline bank yet.</string>
     <string name="practice_topic_title">Practice a topic</string>
+
+    <!-- Spaced repetition -->
+    <string name="review_title">Revise</string>
+    <string name="review_empty_title">Nothing to revise yet</string>
+    <string name="review_empty_message">Save a question or get one wrong and it will come back here when it is about to slip.</string>
+    <string name="review_progress">Card %1$d of %2$d</string>
+    <string name="review_lapses">missed %1$d×</string>
+    <string name="review_reveal">Show answer</string>
+    <string name="review_explanation">Explanation</string>
+    <string name="review_no_explanation">No explanation was written for this question.</string>
+    <string name="review_grade_hint">How well did you recall it?</string>
+    <string name="review_again">Again</string>
+    <string name="review_hard">Hard</string>
+    <string name="review_good">Good</string>
+    <string name="review_easy">Easy</string>
+    <string name="review_done_title">Session done</string>
+    <string name="review_done_meta">%1$d cards reviewed. The next ones are scheduled.</string>
+    <string name="review_again_session">Go through again</string>
+    <string name="review_due_count">%1$d to revise today</string>
+    <string name="action_done">Done</string>
     <string name="history_explore">Explore tests</string>
     <string name="history_attempt_meta">%1$d of %2$d correct • %3$d%% accuracy</string>
     <string name="history_study_time">Study time</string>
@@ -267,6 +287,7 @@
     <string name="profile_member_since">Member since %1$s</string>
     <string name="profile_menu_title">Your account</string>
     <string name="profile_bookmarks_count">%1$d saved</string>
+    <string name="profile_mistakes_subtitle">Questions to revise</string>
     <string name="profile_privacy">Privacy policy</string>
     <string name="profile_privacy_subtitle">How your data is stored and deleted</string>
     <string name="profile_admin_subtitle">Manage exams, tests, and questions</string>

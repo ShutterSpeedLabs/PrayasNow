@@ -12,6 +12,8 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -149,6 +151,13 @@ class AccountLifecycleTest {
 
         clickNav(text(R.string.nav_profile))
         waitForValue(text(R.string.profile_menu_title))
+        // The menu is a scrolling list and now has one more row than before (the mistake
+        // notebook), so the destructive action at the bottom may need a scroll.
+        composeRule.onAllNodesWithText(text(R.string.profile_delete_account)).fetchSemanticsNodes()
+        if (composeRule.onAllNodesWithText(text(R.string.profile_delete_account)).fetchSemanticsNodes().isEmpty()) {
+            composeRule.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(6)
+            composeRule.waitForIdle()
+        }
         composeRule.onAllNodesWithText(text(R.string.profile_delete_account)).onFirst().performClick()
         waitForValue(text(R.string.profile_delete_title))
         composeRule.waitUntil(10_000) {

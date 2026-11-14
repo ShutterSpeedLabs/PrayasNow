@@ -37,6 +37,7 @@ import me.shutterspeedlabs.prayasnow.ui.screens.LeaderboardScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.MistakesScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.PlayerScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.PrivacyPolicyScreen
+import me.shutterspeedlabs.prayasnow.ui.screens.ReviewScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.ProfileScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.ResultScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.TestDetailScreen
@@ -120,6 +121,7 @@ fun MainScreen(authViewModel: AuthViewModel) {
                 ProfileScreen(
                     authViewModel = authViewModel,
                     onOpenBookmarks = { navController.navigate(Route.BOOKMARKS) { launchSingleTop = true } },
+                    onOpenMistakes = { navController.navigate(Route.MISTAKES) { launchSingleTop = true } },
                     onOpenAdmin = { navController.navigate(Route.ADMIN) { launchSingleTop = true } },
                     onOpenPrivacy = { navController.navigate(Route.PRIVACY) { launchSingleTop = true } }
                 )
@@ -212,7 +214,8 @@ fun MainScreen(authViewModel: AuthViewModel) {
                     onOpenAttempt = { navController.navigate(Route.result(it)) { launchSingleTop = true } },
                     onPractiseTopic = { testId, topic ->
                         navController.navigate(Route.practiceTopic(testId, topic)) { launchSingleTop = true }
-                    }
+                    },
+                    onOpenReview = { navController.navigate(Route.REVIEW) { launchSingleTop = true } }
                 )
             }
 
@@ -234,6 +237,10 @@ fun MainScreen(authViewModel: AuthViewModel) {
                         }
                     }
                 )
+            }
+
+            composable(Route.REVIEW) {
+                ReviewScreen(onBack = { navController.navigateUp() })
             }
 
             composable(Route.ADMIN) {

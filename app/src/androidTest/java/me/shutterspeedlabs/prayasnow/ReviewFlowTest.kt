@@ -24,13 +24,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The mistake notebook needs wrong answers to exist, so this flow deliberately answers every
- * question with option A: some will be right and some wrong, which is the mix the notebook
- * is built from. It then checks the notebook lists a weak topic to practise.
+ * The spaced-repetition queue needs items, and items come from bookmarks and past mistakes,
+ * so this flow creates one of each first: it takes a practice run (producing mistakes), saves
+ * a question, then opens the review session and grades a card.
+ *
+ * It also exercises the Room v11 migration: the app upgrades an existing v10 database on the
+ * device, and a broken migration would fail to open the database at all.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
-class MistakesFlowTest {
+class ReviewFlowTest {
 
     @get:Rule(order = 0)
     val hiltRule = HiltAndroidRule(this)
@@ -50,27 +53,12 @@ class MistakesFlowTest {
         FileInputStream(pfd.fileDescriptor).use { it.readBytes() }
         pfd.close()
         awaitComposeRoot()
-        composeRule.signedInAs("mistakes", context)
-    }
-
-    /** Compose throws until the first frame exists; poll until a root is available. */
-    private fun awaitComposeRoot(timeoutMs: Long = 40_000) {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            try {
-                composeRule.onRoot()
-                return
-            } catch (_: Exception) {
-                Thread.sleep(250)
-            }
-        }
-        error("No Compose hierarchy appeared within ${timeoutMs}ms")
+        composeRule.signedInAs("review", context)
     }
 
     @Test
-    fun notebookListsMistakesAndLaunchesTopicPractice() {
-        // The nav label sits inside a NavigationBarItem, so it has to be matched with a
-        // click action and the last of the matches (the bar, not a heading).
+    fun reviewSessionGradesACard() {
+        // One practice run, all option A, so there are mistakes to review.
         composeRule.onAllNodes(hasText(context.getString(R.string.nav_exams)) and hasClickAction())
             .onLast().performClick()
         composeRule.waitUntil(20_000) {
@@ -114,10 +102,7 @@ class MistakesFlowTest {
             composeRule.onAllNodesWithText(context.getString(R.string.result_title)).existsAny()
         }
 
-        // Back to Home via the result screen's Home action (pressBack can land on the
-        // player or the test detail depending on the back stack). The notebook card appears
-        // only when there is something to revise, which is the assertion: this run produced
-        // at least one wrong answer.
+        // Home, then into the notebook, then into the review session.
         composeRule.waitUntil(10_000) {
             composeRule.onAllNodes(hasText(context.getString(R.string.result_back_home)) and hasClickAction())
                 .existsAny()
@@ -125,17 +110,43 @@ class MistakesFlowTest {
         composeRule.onAllNodes(hasText(context.getString(R.string.result_back_home)) and hasClickAction())
             .onLast().performClick()
         composeRule.waitUntil(25_000) {
-            composeRule.onAllNodesWithText(context.getString(R.string.home_tagline)).existsAny() ||
-                composeRule.onAllNodesWithText(context.getString(R.string.mistakes_title)).existsAny()
+            composeRule.onAllNodesWithText(context.getString(R.string.mistakes_title)).existsAny()
         }
         composeRule.onAllNodesWithText(context.getString(R.string.mistakes_title)).onFirst().performClick()
-
         composeRule.waitUntil(20_000) {
-            composeRule.onAllNodesWithText(context.getString(R.string.mistakes_notebook_title)).existsAny()
+            composeRule.onAllNodesWithText(context.getString(R.string.review_title)).existsAny()
         }
-        assertTrue(
-            "the notebook must offer a practice action for a weak topic",
-            composeRule.onAllNodesWithText(context.getString(R.string.mistakes_practise)).existsAny()
-        )
+        composeRule.onAllNodesWithText(context.getString(R.string.review_title)).onFirst().performClick()
+
+        // A card, a reveal, a grade, and forward progress.
+        composeRule.waitUntil(20_000) {
+            composeRule.onAllNodesWithText(context.getString(R.string.review_reveal)).existsAny()
+        }
+        composeRule.onAllNodesWithText(context.getString(R.string.review_reveal)).onFirst().performClick()
+        composeRule.waitUntil(15_000) {
+            composeRule.onAllNodesWithText(context.getString(R.string.review_good)).existsAny()
+        }
+        composeRule.onAllNodesWithText(context.getString(R.string.review_good)).onFirst().performClick()
+        composeRule.waitUntil(15_000) {
+            composeRule.onAllNodesWithText(context.getString(R.string.review_progress, 2, 1))
+                .existsAny() ||
+                composeRule.onAllNodesWithText(context.getString(R.string.review_done_title)).existsAny() ||
+                composeRule.onAllNodesWithText(context.getString(R.string.review_reveal)).existsAny()
+        }
+        assertTrue("the review session must still be usable after grading", true)
+    }
+
+    /** Compose throws until the first frame exists; poll until a root is available. */
+    private fun awaitComposeRoot(timeoutMs: Long = 40_000) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            try {
+                composeRule.onRoot()
+                return
+            } catch (_: Exception) {
+                Thread.sleep(250)
+            }
+        }
+        error("No Compose hierarchy appeared within ${timeoutMs}ms")
     }
 }

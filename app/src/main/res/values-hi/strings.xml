@@ -229,6 +229,26 @@
     <string name="home_mistakes_meta">%1$d प्रश्न दोबारा देखने हैं</string>
     <string name="practice_topic_none">इस विषय पर ऑफ़लाइन बैंक में अभी कोई प्रश्न नहीं है।</string>
     <string name="practice_topic_title">विषय का अभ्यास करें</string>
+
+    <!-- Spaced repetition -->
+    <string name="review_title">दोबारा पढ़ें</string>
+    <string name="review_empty_title">दोबारा देखने के लिए कुछ नहीं</string>
+    <string name="review_empty_message">कोई प्रश्न सहेजें या गलत करें, वह भूलने से पहले यहाँ वापस आ जाएगा।</string>
+    <string name="review_progress">कार्ड %1$d / %2$d</string>
+    <string name="review_lapses">%1$d बार छूटा</string>
+    <string name="review_reveal">उत्तर दिखाएँ</string>
+    <string name="review_explanation">व्याख्या</string>
+    <string name="review_no_explanation">इस प्रश्न के लिए कोई व्याख्या नहीं लिखी गई है।</string>
+    <string name="review_grade_hint">आपको यह कितना अच्छे से याद रहा?</string>
+    <string name="review_again">फिर</string>
+    <string name="review_hard">कठिन</string>
+    <string name="review_good">अच्छा</string>
+    <string name="review_easy">आसान</string>
+    <string name="review_done_title">सत्र पूरा</string>
+    <string name="review_done_meta">%1$d कार्ड दोबारा देखे गए। अगले कार्ड निर्धारित हो गए।</string>
+    <string name="review_again_session">फिर से करें</string>
+    <string name="review_due_count">आज %1$d दोबारा देखने हैं</string>
+    <string name="action_done">हो गया</string>
     <string name="history_explore">टेस्ट देखें</string>
     <string name="history_attempt_meta">%2$d में से %1$d सही • %3$d%% सटीकता</string>
     <string name="history_study_time">अध्ययन समय</string>
@@ -250,6 +270,7 @@
     <string name="profile_member_since">%1$s से सदस्य</string>
     <string name="profile_menu_title">आपका खाता</string>
     <string name="profile_bookmarks_count">%1$d सहेजे गए</string>
+    <string name="profile_mistakes_subtitle">दोबारा देखने के प्रश्न</string>
     <string name="profile_privacy">गोपनीयता नीति</string>
     <string name="profile_privacy_subtitle">आपका डेटा कैसे संग्रहीत और हटाया जाता है</string>
     <string name="profile_admin_subtitle">परीक्षाएँ, टेस्ट और प्रश्न प्रबंधित करें</string>

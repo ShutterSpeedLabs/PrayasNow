@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Language
@@ -70,6 +71,7 @@ import me.shutterspeedlabs.prayasnow.viewmodel.ProfileViewModel
 fun ProfileScreen(
     authViewModel: AuthViewModel,
     onOpenBookmarks: () -> Unit,
+    onOpenMistakes: () -> Unit,
     onOpenAdmin: () -> Unit,
     onOpenPrivacy: () -> Unit,
     viewModel: ProfileViewModel = hiltViewModel()
@@ -189,6 +191,14 @@ fun ProfileScreen(
                     title = stringResource(R.string.bookmarks_title),
                     subtitle = stringResource(R.string.profile_bookmarks_count, stats.bookmarked),
                     onClick = onOpenBookmarks
+                )
+            }
+            item {
+                MenuRow(
+                    icon = Icons.Default.ErrorOutline,
+                    title = stringResource(R.string.mistakes_title),
+                    subtitle = stringResource(R.string.profile_mistakes_subtitle),
+                    onClick = onOpenMistakes
                 )
             }
             if (authState.isAdmin) {

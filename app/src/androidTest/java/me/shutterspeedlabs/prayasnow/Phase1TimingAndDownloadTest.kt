@@ -85,17 +85,18 @@ class Phase1TimingAndDownloadTest {
             composeRule.onAllNodesWithText(text(R.string.test_start_exam)).existsAny()
         }
 
-        // Before: the action is offered.
+        // Before: the action is offered. A device that already has this test downloaded (a
+        // previous run, since Room persists) shows "Remove" instead, which is equally valid.
+        val downloadOffered = composeRule.onAllNodesWithText(text(R.string.download_action)).existsAny()
+        val alreadyDownloaded = composeRule.onAllNodesWithText(text(R.string.download_remove)).existsAny()
         assertTrue(
-            "A test must offer an offline download before it is downloaded",
-            composeRule.onAllNodesWithText(text(R.string.download_action)).existsAny()
-        )
-        assertTrue(
-            "A test that is not downloaded must not offer to remove a download",
-            composeRule.onAllNodesWithText(text(R.string.download_remove)).missing()
+            "a test must offer a download action, or show it is already downloaded",
+            downloadOffered || alreadyDownloaded
         )
 
-        composeRule.onAllNodesWithText(text(R.string.download_action)).onFirst().performClick()
+        if (downloadOffered) {
+            composeRule.onAllNodesWithText(text(R.string.download_action)).onFirst().performClick()
+        }
 
         // After: the marker flips to "remove", which is the observable that the download
         // actually landed rather than silently failing offline.

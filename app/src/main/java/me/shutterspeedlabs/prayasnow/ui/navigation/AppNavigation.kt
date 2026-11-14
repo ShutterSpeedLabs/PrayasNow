@@ -51,6 +51,9 @@ object Route {
     /** Wrong-answer notebook, derived from the student's own attempts. */
     const val MISTAKES = "mistakes"
 
+    /** Spaced-repetition queue over saved questions and past mistakes. */
+    const val REVIEW = "review"
+
     const val ARG_TOPIC = "topic"
     const val PRACTICE_TOPIC = "practice_topic/{$ARG_TEST}/{$ARG_TOPIC}"
 
