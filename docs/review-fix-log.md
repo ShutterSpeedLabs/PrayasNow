@@ -39,3 +39,5 @@ no changes added to commit (use "git add" and/or "git commit -a") | DONE | corre
 | T3.5 | 2026-11-14 | 80501fb | DONE | formula+image render on result/bookmarks; player half in 8328902 |
 | T3.6 | 2026-11-14 | 8328902 | DONE | OptionRow Role.RadioButton + selected semantics (landed inside the T3.4 commit — same file) |
 | T3.7 | 2026-11-14 | 1e0a97c | DONE | header + TabRow pinned above the list |
+
+| T3.8 | 2026-11-14 | b0c2144 | DONE | 5 edits: dialog state saveable, passwords plain remember |
