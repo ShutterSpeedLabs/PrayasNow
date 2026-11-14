@@ -95,7 +95,7 @@ Changes not staged for commit:
 
 | T6.1 | 2026-11-14 | c866dec | DONE | +10 tests: merge(5), decoders(3), pack round-trip(1), zero-max grading(1); 46 pass |
 | T6.2 | 2026-11-14 | f49a4c9 | DONE | emulator suite green after T1.13 (17/17 incl. retraction cases) |
-| T6.3 | 2026-11-14 | — | SKIPPED (FLAGGED) | needs a connected device + deployed rules |
+| T6.3 | 2026-11-14 | 72992fc,867cfef | DONE | connected suite on 29e5206: 6/6 pass (Login/Practice/Exam×2/Account/FirestoreRules); surfaced 2 bugs — LocalContext override broke hiltViewModel (72992fc), off-screen LazyColumn item (867cfef) |
 
 ## Final summary (2026-11-14)
 
