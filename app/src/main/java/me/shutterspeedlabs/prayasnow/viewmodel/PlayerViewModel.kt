@@ -42,6 +42,7 @@ data class PlayerUiState(
     val submitError: String? = null,
     val reportSent: Boolean = false,
     val reportFailed: Boolean = false,
+    val reportSending: Boolean = false,
     val practiceFeedback: Boolean = false
 ) {
     val currentQuestion: Question? get() = questions.getOrNull(currentIndex)
@@ -282,9 +283,15 @@ class PlayerViewModel @Inject constructor(
      * the catalogue entry has been edited or retired.
      */
     fun reportQuestion(reason: ReportReason, comment: String) {
-        val question = _uiState.value.currentQuestion ?: return
+        val state = _uiState.value
+        val question = state.currentQuestion ?: return
         val user = uid ?: return
-        _uiState.update { it.copy(reportSent = false, reportFailed = false) }
+        // One report per question view: an in-flight send cannot be double-fired.
+        if (state.reportSending) return
+        val selectedIndex = state.responses[question.id]?.selectedIndex ?: -1
+        _uiState.update {
+            it.copy(reportSending = true, reportSent = false, reportFailed = false)
+        }
         viewModelScope.launch {
             val outcome = reportRepository.submit(
                 QuestionReport(
@@ -295,11 +302,17 @@ class PlayerViewModel @Inject constructor(
                     reason = reason,
                     comment = comment.trim(),
                     questionText = question.text,
-                    markedAnswer = question.options.getOrElse(question.correctIndex) { "" }
+                    // What the reporter picked, not the answer key: the admin triaging a
+                    // wrong-answer flag needs to see the answer being complained about.
+                    markedAnswer = question.options.getOrElse(selectedIndex) { "" }
                 )
             )
             _uiState.update {
-                it.copy(reportSent = outcome.isSuccess, reportFailed = outcome.isFailure)
+                it.copy(
+                    reportSending = false,
+                    reportSent = outcome.isSuccess,
+                    reportFailed = outcome.isFailure
+                )
             }
         }
     }

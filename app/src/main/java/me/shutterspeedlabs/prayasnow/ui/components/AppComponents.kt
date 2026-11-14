@@ -130,6 +130,7 @@ fun AppTopBar(
 fun ReportQuestionDialog(
     sent: Boolean,
     failed: Boolean,
+    sending: Boolean = false,
     onDismiss: () -> Unit,
     onSend: (ReportReason, String) -> Unit
 ) {
@@ -203,9 +204,13 @@ fun ReportQuestionDialog(
             } else {
                 TextButton(
                     onClick = { reason?.let { onSend(it, comment) } },
-                    enabled = reason != null
+                    enabled = reason != null && !sending
                 ) {
-                    Text(stringResource(R.string.report_submit))
+                    Text(
+                        stringResource(
+                            if (sending) R.string.report_sending else R.string.report_submit
+                        )
+                    )
                 }
             }
         },

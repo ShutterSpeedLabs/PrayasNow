@@ -148,6 +148,7 @@ fun PlayerScreen(
         ReportQuestionDialog(
             sent = state.reportSent,
             failed = state.reportFailed,
+            sending = state.reportSending,
             onSend = { reason, comment -> viewModel.reportQuestion(reason, comment) },
             onDismiss = {
                 showReportDialog = false
