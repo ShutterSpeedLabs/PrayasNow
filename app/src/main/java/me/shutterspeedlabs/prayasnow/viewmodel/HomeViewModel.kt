@@ -36,6 +36,7 @@ data class HomeUiState(
     val recommended: List<Test> = emptyList(),
     val recentAttempts: List<Attempt> = emptyList(),
     val stats: UserStats = UserStats(),
+    val testCountByExam: Map<String, Int> = emptyMap(),
     val continueTest: ContinueTest? = null
 )
 
@@ -81,6 +82,7 @@ class HomeViewModel @Inject constructor(
                 recommended = tests.filter { it.id != daily?.id }.take(4),
                 recentAttempts = attempts.take(3),
                 stats = stats,
+                testCountByExam = tests.groupingBy { it.examId }.eachCount(),
                 continueTest = continueTest
             )
         }.stateIn(

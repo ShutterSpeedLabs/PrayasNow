@@ -62,6 +62,7 @@ fun HomeScreen(
     displayName: String?,
     onOpenProfile: () -> Unit,
     onOpenExams: () -> Unit,
+    onOpenExam: (String) -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenTest: (String) -> Unit,
     onResume: (String, TestMode) -> Unit,
@@ -91,6 +92,7 @@ fun HomeScreen(
                 displayName = displayName,
                 padding = padding,
                 onOpenExams = onOpenExams,
+                onOpenExam = onOpenExam,
                 onOpenBookmarks = onOpenBookmarks,
                 onOpenTest = onOpenTest,
                 onResume = onResume,
@@ -106,6 +108,7 @@ private fun HomeContent(
     displayName: String?,
     padding: PaddingValues,
     onOpenExams: () -> Unit,
+    onOpenExam: (String) -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenTest: (String) -> Unit,
     onResume: (String, TestMode) -> Unit,
@@ -201,11 +204,10 @@ private fun HomeContent(
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(state.exams, key = { it.id }) { exam ->
-                        val count = state.tests.count { it.examId == exam.id }
                         ExamCard(
                             exam = exam,
-                            testCount = count,
-                            onClick = onOpenExams,
+                            testCount = state.testCountByExam[exam.id] ?: 0,
+                            onClick = { onOpenExam(exam.id) },
                             modifier = Modifier.width(250.dp)
                         )
                     }

@@ -91,6 +91,7 @@ fun MainScreen(authViewModel: AuthViewModel) {
                     displayName = authState.user?.displayName ?: authState.user?.username,
                     onOpenProfile = { navController.navigateTab(Route.PROFILE) },
                     onOpenExams = { navController.navigateTab(Route.EXAMS) },
+                    onOpenExam = { navController.navigate(Route.exam(it)) { launchSingleTop = true } },
                     onOpenBookmarks = { navController.navigate(Route.BOOKMARKS) { launchSingleTop = true } },
                     onOpenTest = { navController.navigate(Route.test(it)) { launchSingleTop = true } },
                     onResume = { testId, mode ->
