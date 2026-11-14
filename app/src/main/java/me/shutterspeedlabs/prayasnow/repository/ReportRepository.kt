@@ -40,7 +40,9 @@ class ReportRepository @Inject constructor(
      */
     suspend fun pending(limit: Long = PENDING_LIMIT): List<QuestionReport> =
         withContext(Dispatchers.IO) {
-            remote {
+            // remoteCall, not remote: an empty queue and a failed load must not look
+            // the same. A network error throws so the admin sees an error message.
+            remoteCall {
                 reports
                     .whereEqualTo("status", ReportStatus.OPEN.name)
                     .limit(limit)
@@ -48,7 +50,7 @@ class ReportRepository @Inject constructor(
                     .await()
                     .documents
                     .mapNotNull { it.toReportOrNull() }
-            }.orEmpty().sortedByDescending { it.createdAtMs }
+            }.sortedByDescending { it.createdAtMs }
         }
 
     /** Admin-only. The rules refuse this for anyone without an `admins/{uid}` document. */

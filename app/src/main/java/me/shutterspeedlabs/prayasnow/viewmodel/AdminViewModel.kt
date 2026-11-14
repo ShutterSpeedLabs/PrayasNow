@@ -86,8 +86,21 @@ class AdminViewModel @Inject constructor(
     fun loadReports() {
         viewModelScope.launch {
             _uiState.update { it.copy(reportsLoading = true) }
-            val loaded = runCatching { reportRepository.pending() }.getOrDefault(emptyList())
-            _uiState.update { it.copy(reports = loaded, reportsLoading = false) }
+            // pending() throws on failure (remoteCall); an empty queue and a failed
+            // load must not look identical to the admin.
+            runCatching { reportRepository.pending() }
+                .onSuccess { loaded ->
+                    _uiState.update { it.copy(reports = loaded, reportsLoading = false) }
+                }
+                .onFailure {
+                    _uiState.update {
+                        it.copy(
+                            reports = emptyList(),
+                            reportsLoading = false,
+                            error = "Could not load the report queue. Check your connection and try again."
+                        )
+                    }
+                }
         }
     }
 
