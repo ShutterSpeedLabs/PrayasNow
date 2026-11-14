@@ -324,7 +324,7 @@ For privacy questions, contact shutterspeedlabs@gmail.com.</string>
     <string name="admin_problems_found">Problems found</string>
     <string name="admin_error_bullet">• %1$s</string>
     <string name="admin_starter_content">Starter content</string>
-    <string name="admin_starter_desc">Publish the bundled 155-question sample bank to Firestore so every device can sync it. Run this once; importing the same pack again is safe.</string>
+    <string name="admin_starter_desc">Publish the bundled 187-question sample bank to Firestore so every device can sync it. Run this once; importing the same pack again is safe.</string>
     <string name="admin_publish_starter">Publish starter content</string>
     <string name="admin_exam_name">Exam name</string>
     <string name="admin_short_name">Short name</string>
