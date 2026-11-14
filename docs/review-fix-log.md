@@ -32,10 +32,9 @@ no changes added to commit (use "git add" and/or "git commit -a") | DONE | corre
 | T2.2 | 2026-11-14 | 2e4f12c | DONE | read uses remoteCall; dead me*/myEntry fields + 2 extra reads dropped |\n| T2.3 | 2026-11-14 | 597d9db | DONE | deleteExam/Test/Question use set+merge |\n| T2.4 | 2026-11-14 | bde3a89 | DONE | deleteAttempt + bookmarks() + pendingCountForDoc + refresh sweeps |\n| T2.5 | 2026-11-14 | 898fcf9 | DONE | continue card null when test missing from catalogue |\n| T2.6 | 2026-11-14 | 517b979 | DONE | responses filtered to active question ids |\n| T2.7 | 2026-11-14 | bff9a6c | DONE | attemptsForTest collector keeps last-attempt card live |\n| T2.8 | 2026-11-14 | 3e74b81 | DONE | requireOnline() guard in 8 admin write paths (9 occurrences incl. helper) |\n| T2.9 | 2026-11-14 | — | SKIPPED (verified already correct) | importContent already groups per test; plan says no edit, no commit |
 | T2.10 | 2026-11-14 | 4c7515f | DONE | testCountByExam map; exam cards open Route.exam detail |\n| T2.11 | 2026-11-14 | aff8a68 | DONE | duplicate MIGRATION_7_8 removed; version stays 8 |\n| T2.12 | 2026-11-14 | 4e1e20c | DONE | reset errors mapped through toAuthFailure |\n| T2.13 | 2026-11-14 | 0cd1c5b | DONE | launcher catch reports via onGoogleSignInFailed |\n| T2.14 | 2026-11-14 | 8c1b38e | DONE | pending() throws via remoteCall; AdminViewModel surfaces load error |\n| T2.15 | 2026-11-14 | — | SKIPPED (FLAGGED) | deferred per plan |
 | P2 gate | 2026-11-14 | 2232b64 | DONE | compileDebugKotlin green (T2.12: coerced Task<Void> to Unit for recoverCatching inference) |
-| T3.1 | 2026-11-14 | 7779e00 | DONE | chips row horizontally scrollable |\n| T3.2 | 2026-11-14 | a03e124 | DONE | history_avg_score key added and used |\n| T3.3 | 2026-11-14 | 7b6e173 | DONE | untimed daily quizzes labeled untimed |\n| T3.4 | 2026-11-14 | 8328902 | DONE | bordered dot draws real outline border |\n| T3.5 | 2026-11-14 | 80501fb | DONE | formula+image render on player/result/bookmarks |\n| T3.6 | 2026-11-14 | On branch feature/complete-implementations
-Changes not staged for commit:
-  (use "git add <file>..." to update what will be committed)
-  (use "git restore <file>..." to discard changes in working directory)
-	modified:   docs/review-fix-log.md
-
-no changes added to commit (use "git add" and/or "git commit -a") | DONE | OptionRow Role.RadioButton + selected semantics |\n
+| T3.1 | 2026-11-14 | 7779e00 | DONE | chips row horizontally scrollable |
+| T3.2 | 2026-11-14 | a03e124 | DONE | history_avg_score key added and used |
+| T3.3 | 2026-11-14 | 7b6e173 | DONE | untimed daily quizzes labeled untimed |
+| T3.4 | 2026-11-14 | 8328902 | DONE | bordered dot draws real outline border (commit also carries the PlayerScreen halves of T3.5/T3.6, which share the file) |
+| T3.5 | 2026-11-14 | 80501fb | DONE | formula+image render on result/bookmarks; player half in 8328902 |
+| T3.6 | 2026-11-14 | 8328902 | DONE | OptionRow Role.RadioButton + selected semantics (landed inside the T3.4 commit — same file) |
