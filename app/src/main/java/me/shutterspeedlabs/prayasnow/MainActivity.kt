@@ -1,7 +1,9 @@
 package me.shutterspeedlabs.prayasnow
 
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -63,21 +65,22 @@ class MainActivity : ComponentActivity() {
             }
 
             // stringResource() reads LocalContext.current.resources (Compose 1.6.1
-            // bytecode), so only a LocalContext override switches strings. The
-            // Configuration override stays for layout direction. hiltViewModel() reads
-            // LocalViewModelStoreOwner, not LocalContext, and both the ViewModel and the
-            // launcher are resolved above, so a ConfigurationContext is safe here.
+            // bytecode), so only a LocalContext override switches strings. The override
+            // wraps the Activity (rather than being a bare ConfigurationContext) because
+            // hiltViewModel() resolves its factory through LocalContext and calls
+            // findActivity() on it — a detached ContextImpl makes every screen's
+            // `hiltViewModel()` throw. The Configuration override stays for layout
+            // direction.
             val localizedConfiguration = remember(language) {
                 Configuration(resources.configuration).also {
                     it.setLocale(Locale(language.tag))
                 }
             }
             val localizedContext = remember(language) {
-                createConfigurationContext(
-                    Configuration(resources.configuration).also {
-                        it.setLocale(Locale(language.tag))
-                    }
-                )
+                val localizedResources = createConfigurationContext(localizedConfiguration).resources
+                object : ContextWrapper(this) {
+                    override fun getResources(): Resources = localizedResources
+                }
             }
             CompositionLocalProvider(
                 LocalContext provides localizedContext,
