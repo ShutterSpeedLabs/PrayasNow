@@ -86,7 +86,7 @@ fun LoginScreen(
     var forgotPasswordEmail by rememberSaveable { mutableStateOf("") }
     var forgotPasswordMessage by remember { mutableStateOf<String?>(null) }
 
-    val isLoading = authState.isLoading
+    val isLoading = authState.isLoading || authState.isBusy
 
     LaunchedEffect(authState.isLoggedIn) {
         if (authState.isLoggedIn) {

@@ -15,6 +15,10 @@ import kotlinx.coroutines.launch
 
 data class AuthState(
     val isLoading: Boolean = true,
+    // True while an auth call is in flight (sign-in, reset, profile save). Kept
+    // separate from isLoading so the AppNavigation restore gate never fires
+    // mid-session; LoginScreen enables/disables on `isLoading || isBusy`.
+    val isBusy: Boolean = false,
     val user: User? = null,
     val error: String? = null,
     val notice: String? = null,
@@ -58,14 +62,14 @@ class AuthViewModel @Inject constructor(
     fun signInWithGoogle(idToken: String) = handle { authRepository.signInWithGoogle(idToken) }
 
     fun resetPassword(email: String) {
-        _authState.update { it.copy(isLoading = true, error = null, notice = null) }
+        _authState.update { it.copy(isBusy = true, error = null, notice = null) }
         viewModelScope.launch {
             authRepository.sendPasswordReset(email)
                 .onSuccess {
-                    _authState.update { it.copy(isLoading = false, notice = NOTICE_RESET_SENT) }
+                    _authState.update { it.copy(isBusy = false, notice = NOTICE_RESET_SENT) }
                 }
                 .onFailure { e ->
-                    _authState.update { it.copy(isLoading = false, error = e.message) }
+                    _authState.update { it.copy(isBusy = false, error = e.message) }
                 }
         }
     }
@@ -104,15 +108,15 @@ class AuthViewModel @Inject constructor(
         alias: String? = null
     ) {
         val uid = _authState.value.user?.uid ?: return
-        _authState.update { it.copy(isLoading = true, error = null) }
+        _authState.update { it.copy(isBusy = true, error = null) }
         viewModelScope.launch {
             authRepository.updateProfile(uid, displayName, photoUrl, alias)
                 .onSuccess {
                     val profile = authRepository.refreshProfile()
-                    _authState.update { it.copy(isLoading = false, user = profile) }
+                    _authState.update { it.copy(isBusy = false, user = profile) }
                 }
                 .onFailure { e ->
-                    _authState.update { it.copy(isLoading = false, error = e.message) }
+                    _authState.update { it.copy(isBusy = false, error = e.message) }
                 }
         }
     }
@@ -122,13 +126,13 @@ class AuthViewModel @Inject constructor(
     private fun handle(call: suspend () -> Result<User>) {
         // accountDeleted cleared here too: it is a one-shot message for the login
         // screen and would otherwise keep showing after the next sign-in.
-        _authState.update { it.copy(isLoading = true, error = null, notice = null, accountDeleted = false) }
+        _authState.update { it.copy(isBusy = true, error = null, notice = null, accountDeleted = false) }
         viewModelScope.launch {
             call()
                 .onSuccess { user ->
                     _authState.update {
                         it.copy(
-                            isLoading = false,
+                            isBusy = false,
                             user = user,
                             isPasswordAccount = authRepository.isPasswordAccount
                         )
@@ -137,7 +141,7 @@ class AuthViewModel @Inject constructor(
                     outboxSync.schedule()
                 }
                 .onFailure { e ->
-                    _authState.update { it.copy(isLoading = false, error = e.message) }
+                    _authState.update { it.copy(isBusy = false, error = e.message) }
                 }
         }
     }
