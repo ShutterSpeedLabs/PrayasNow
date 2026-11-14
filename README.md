@@ -20,7 +20,10 @@ Every question is multiple choice. The app is free and shows no advertising.
 - **Practice mode**: instant correct/incorrect feedback with the explanation, answers can
   be changed, no penalty.
 - Resumable sessions: leaving mid-test keeps every answer, and the test detail screen
-  offers Resume or Start over.
+  offers Resume or Start over. The countdown is monotonic, so a device clock change cannot
+  speed it up or slow it down.
+- Offline downloads: any test can be downloaded from its detail screen, so it opens and
+  grades with no connection — including tests never opened while online.
 - Result screen with score ring, correct/incorrect/unattempted counts, section
   performance, weakest-to-strongest topic analysis, and full solutions with saved-question
   toggles.
@@ -202,6 +205,10 @@ pre-upload checklist are in [docs/RELEASE.md](docs/RELEASE.md). `keystore.proper
 ## Known limitations
 
 - Single-choice questions only.
+- Per-question time is recorded and bucketed per section, but not yet drawn on the result
+  screen; the time-per-question chart is the next analytics step.
+- Downloaded tests cache their questions, not their images. Images appear once the device
+  has been online for that test at least once (Coil caches them on first view).
 - No analytics, notifications or reminders; leaderboards exist per exam (all-time and
   weekly).
 - English and Hindi UI; the in-app language switch (Profile) drives every screen's

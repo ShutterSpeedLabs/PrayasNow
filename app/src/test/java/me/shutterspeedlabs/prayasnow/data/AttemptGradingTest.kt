@@ -292,4 +292,73 @@ class AttemptGradingTest {
 
     private fun response(id: String, selectedIndex: Int) =
         QuestionResponse(questionId = id, selectedIndex = selectedIndex, visited = true)
+
+    // ==================== Section time ====================
+
+    @JUnitTest
+    fun `section time is accumulated per section from response time`() {
+        val questions = listOf(
+            question("q1", "s1", "Maths", correct = 0),
+            question("q2", "s2", "Reasoning", correct = 1),
+            question("q3", "s1", "Maths", correct = 2)
+        )
+        val responses = mapOf(
+            "q1" to QuestionResponse("q1", selectedIndex = 0, timeSpentMs = 4_000L),
+            "q2" to QuestionResponse("q2", selectedIndex = 1, timeSpentMs = 9_000L),
+            "q3" to QuestionResponse("q3", selectedIndex = 2, timeSpentMs = 1_500L)
+        )
+
+        val graded = gradeAttempt(test, questions, responses, TestMode.EXAM)
+
+        val maths = graded.sectionResults.first { it.sectionId == "s1" }
+        val reasoning = graded.sectionResults.first { it.sectionId == "s2" }
+        assertEquals(5_500L, maths.timeSpentMs)
+        assertEquals(9_000L, reasoning.timeSpentMs)
+    }
+
+    @JUnitTest
+    fun `section time is zero for a question nobody reached`() {
+        val questions = listOf(question("q1", "s1", "Maths", correct = 0))
+
+        val graded = gradeAttempt(test, questions, emptyMap(), TestMode.EXAM)
+
+        assertEquals(0L, graded.sectionResults.single().timeSpentMs)
+    }
+
+    @JUnitTest
+    fun `createAttempt carries section time into the frozen attempt`() {
+        val questions = listOf(question("q1", "s1", "Maths", correct = 0))
+        val responses = mapOf("q1" to QuestionResponse("q1", selectedIndex = 0, timeSpentMs = 2_000L))
+
+        val attempt = createAttempt(
+            test = test,
+            examName = "Exam",
+            questions = questions,
+            responses = responses,
+            mode = TestMode.EXAM,
+            startedAtMs = 0L,
+            submittedAtMs = 120_000L
+        )
+
+        assertEquals(2_000L, attempt.sectionResults.single().timeSpentMs)
+    }
+
+    @JUnitTest
+    fun `a section result without time decodes as zero`() {
+        // Rows written before the field existed must still load.
+        val decoded = OfflineJson.decodeAttempt(
+            """
+            {"attemptId":"a1","testId":"t1","examId":"e1","examName":"E","testTitle":"T",
+             "testType":"SECTIONAL","mode":"EXAM","startedAtMs":0,"submittedAtMs":1,
+             "timeSpentSeconds":1,"totalQuestions":1,"correctCount":1,"incorrectCount":0,
+             "unattemptedCount":0,"scoreHundredths":100,"maxScoreHundredths":100,
+             "accuracyPercent":100,"responses":{},"questions":[],
+             "sectionResults":[{"sectionId":"s1","name":"Maths","correct":1,"incorrect":0,
+             "unattempted":0,"scoreHundredths":100,"maxScoreHundredths":100}],
+             "topicResults":[]}
+            """.trimIndent()
+        )
+
+        assertEquals(0L, decoded.sectionResults.single().timeSpentMs)
+    }
 }

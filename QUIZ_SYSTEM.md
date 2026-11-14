@@ -125,8 +125,22 @@ mark** so a −0.33 penalty is exact rather than a rounded float.
 - `scoreHundredths` can therefore be negative, and the rules allow it.
 - Section and topic results are accumulated in the same pass, so the result screen never
   recomputes anything.
+- `SectionResult.timeSpentMs` buckets each question's accumulated time into its section in
+  that same pass.
 - Answers are keyed by question id, not position, so reordering a test cannot move an
   answer onto another question.
+
+### The clock and per-question time
+
+The countdown is driven by a monotonic `SystemClock.elapsedRealtime()` anchor, so a device
+clock correction (NTP, time zone, manual change) cannot speed up or slow down an exam. The
+persisted `updatedAtMs` stamp stays wall-clock — it has to survive a reboot — and its delta is
+clamped at zero, so a clock that appears to run backwards never *gains* time.
+
+`QuestionResponse.timeSpentMs` is accumulated while a question is on screen and banked when the
+student navigates away, submits, or the player goes to the background. The player persists once
+on `ON_STOP`, so an answer given immediately before backgrounding is not lost with the up-to-15s
+ticker window.
 
 Grading happens on the device. Anyone who can read `questions/{id}` can read
 `correctOptionIndex`; hiding answers would require server-side grading.
@@ -147,10 +161,18 @@ which is what stops a signed-in account from promoting itself by editing its own
 Attempts embed the questions as they were when the run happened, so editing a test never
 rewrites a historical result.
 
+### Offline downloads
+
+`cached_downloads` (Room, schema v10) records the tests a student explicitly downloaded. The
+catalogue sync mirrors exams and tests only — never their questions — so without this a test
+opened for the first time with no connection has an empty question cache and says "no
+questions yet". `ContentRepository.downloadTest(testId)` fetches and caches the questions,
+then writes the marker; the test detail screen offers the action and flips to "Remove".
+
 ## Offline mirror and outbox
 
-Room (schema v8, exported to `app/schemas/`) mirrors the profile, the catalogue, sessions,
-attempts, bookmarks and an `outbox` queue.
+Room (schema v10, exported to `app/schemas/`) mirrors the profile, the catalogue, offline
+downloads, sessions, attempts, bookmarks and an `outbox` queue.
 
 - Every per-user write puts the row and its outbox entry in the same transaction, then
   schedules a connected WorkManager job.
@@ -206,6 +228,8 @@ Instrumented (`app/src/androidTest`, run on a device with
 
 - `LoginFlowTest` — sign-up reaches Home; asserts the form really exposes its text fields
   to accessibility.
+- `Phase1TimingAndDownloadTest` — an offline download flips the test to "Remove", and an
+  answer plus the clock survive a trip through the background before the result loads.
 - `PracticeFlowTest` — browse → test → 10 practice answers with feedback → submit →
   result summary/analysis/solutions → bookmark → history → profile → saved questions.
 - `ExamModeFlowTest` — timed test with negative marking: clock, mark for review, palette

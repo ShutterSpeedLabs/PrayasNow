@@ -3,6 +3,7 @@ package me.shutterspeedlabs.prayasnow.repository
 import android.content.Context
 import androidx.room.withTransaction
 import me.shutterspeedlabs.prayasnow.data.AppDatabase
+import me.shutterspeedlabs.prayasnow.data.CachedDownload
 import me.shutterspeedlabs.prayasnow.data.ContentPack
 import me.shutterspeedlabs.prayasnow.data.Exam
 import me.shutterspeedlabs.prayasnow.data.Question
@@ -58,6 +59,40 @@ class ContentRepository @Inject constructor(
 
     fun examFlow(examId: String): Flow<Exam?> = dao.examsAdminFlow().map { rows ->
         rows.firstOrNull { it.id == examId }?.toModel()
+    }
+
+    // ==================== OFFLINE DOWNLOADS ====================
+
+    val downloads: Flow<Set<String>> =
+        database.downloadDao().downloadsFlow().map { rows -> rows.map { it.testId }.toSet() }
+
+    /**
+     * Pulls a test's questions into the mirror and marks it downloaded.
+     *
+     * `questions(testId)` already fetches from Firestore when online and caches the result,
+     * so this is what turns "happens to be cached" into "deliberately available offline".
+     */
+    suspend fun downloadTest(testId: String): Result<Int> = withContext(Dispatchers.IO) {
+        runCatching {
+            val test = dao.test(testId) ?: throw ContentException("This test is no longer available.")
+            val questions = questions(testId)
+            if (questions.isEmpty()) {
+                throw ContentException("This test has no questions to download.")
+            }
+            database.downloadDao().upsert(
+                CachedDownload(
+                    testId = testId,
+                    examId = test.examId,
+                    questionCount = questions.size,
+                    downloadedAtMs = System.currentTimeMillis()
+                )
+            )
+            questions.size
+        }
+    }
+
+    suspend fun removeDownload(testId: String) = withContext(Dispatchers.IO) {
+        database.downloadDao().delete(testId)
     }
 
     suspend fun exam(examId: String): Exam? = withContext(Dispatchers.IO) {

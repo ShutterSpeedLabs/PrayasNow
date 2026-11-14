@@ -100,7 +100,8 @@ internal fun SectionResult.toWire(): Map<String, Any> = mapOf(
     "incorrect" to incorrect,
     "unattempted" to unattempted,
     "scoreHundredths" to scoreHundredths,
-    "maxScoreHundredths" to maxScoreHundredths
+    "maxScoreHundredths" to maxScoreHundredths,
+    "timeSpentMs" to timeSpentMs
 )
 
 internal fun TopicResult.toWire(): Map<String, Any> = mapOf(
@@ -161,7 +162,8 @@ internal fun DocumentSnapshot.toAttemptOrNull(): Attempt? {
             incorrect = (map["incorrect"] as? Number)?.toInt() ?: 0,
             unattempted = (map["unattempted"] as? Number)?.toInt() ?: 0,
             scoreHundredths = (map["scoreHundredths"] as? Number)?.toInt() ?: 0,
-            maxScoreHundredths = (map["maxScoreHundredths"] as? Number)?.toInt() ?: 0
+            maxScoreHundredths = (map["maxScoreHundredths"] as? Number)?.toInt() ?: 0,
+            timeSpentMs = (map["timeSpentMs"] as? Number)?.toLong() ?: 0L
         )
     }
 

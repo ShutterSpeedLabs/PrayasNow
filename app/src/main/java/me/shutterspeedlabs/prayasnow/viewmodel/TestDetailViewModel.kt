@@ -23,7 +23,10 @@ data class TestDetailUiState(
     val examName: String = "",
     val session: TestSession? = null,
     val lastAttempt: Attempt? = null,
-    val error: String? = null
+    val error: String? = null,
+    val downloaded: Boolean = false,
+    val downloading: Boolean = false,
+    val downloadError: String? = null
 )
 
 @HiltViewModel
@@ -84,5 +87,43 @@ class TestDetailViewModel @Inject constructor(
                 }
             }
         }
+        // Downloads are device-global rather than per-user, so the marker is its own
+        // collection. It cannot follow the session collect above: that flow never completes,
+        // so anything written after it would never run.
+        viewModelScope.launch {
+            contentRepository.downloads.collect { downloaded ->
+                _uiState.update { it.copy(downloaded = testId in downloaded) }
+            }
+        }
     }
+
+    /** Fetches and caches every question so the test opens with no connection. */
+    fun download() {
+        if (_uiState.value.downloading) return
+        _uiState.update { it.copy(downloading = true, downloadError = null) }
+        viewModelScope.launch {
+            contentRepository.downloadTest(testId)
+                .onSuccess {
+                    _uiState.update { it.copy(downloading = false, downloaded = true) }
+                }
+                .onFailure { failure ->
+                    _uiState.update {
+                        it.copy(
+                            downloading = false,
+                            downloadError = failure.message
+                                ?: "Could not download this test. Check your connection."
+                        )
+                    }
+                }
+        }
+    }
+
+    fun removeDownload() {
+        viewModelScope.launch {
+            contentRepository.removeDownload(testId)
+            _uiState.update { it.copy(downloaded = false) }
+        }
+    }
+
+    fun clearDownloadError() = _uiState.update { it.copy(downloadError = null) }
 }

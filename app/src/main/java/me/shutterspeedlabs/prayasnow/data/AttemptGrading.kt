@@ -37,6 +37,8 @@ fun gradeAttempt(
 
     val sections = LinkedHashMap<String, SectionAccumulator>()
     val topics = LinkedHashMap<String, TopicAccumulator>()
+    // Wall-clock millis the run started, so per-question time can be bucketed by section.
+    val sectionTime = LinkedHashMap<String, Long>()
 
     for (question in questions) {
         val pointsHundredths = question.points.coerceAtLeast(1) * 100
@@ -47,6 +49,11 @@ fun gradeAttempt(
         }
         val topicKey = question.topic.ifBlank { "General" }
         val topic = topics.getOrPut(topicKey) { TopicAccumulator(topicKey) }
+
+        // Per-question time is accumulated into its section as well as the question, so the
+        // result screen can show which section actually consumed the clock.
+        val spent = responses[question.id]?.timeSpentMs ?: 0L
+        sectionTime[section.id] = (sectionTime[section.id] ?: 0L) + spent.coerceAtLeast(0L)
 
         val selected = responses[question.id]?.selectedIndex ?: -1
         when {
@@ -98,7 +105,9 @@ fun gradeAttempt(
         maxScoreHundredths = maxScore,
         accuracyPercent = accuracy,
         selections = selections,
-        sectionResults = orderedSections.map { it.toResult() },
+        sectionResults = orderedSections.map { section ->
+            section.toResult(sectionTime[section.id] ?: 0L)
+        },
         topicResults = topics.values.map { it.toResult() }
     )
 }
@@ -216,7 +225,16 @@ private class SectionAccumulator(val id: String, val name: String) {
     var score = 0
     var maxScore = 0
 
-    fun toResult() = SectionResult(id, name, correct, incorrect, unattempted, score, maxScore)
+    fun toResult(timeSpentMs: Long = 0L) = SectionResult(
+        id,
+        name,
+        correct,
+        incorrect,
+        unattempted,
+        score,
+        maxScore,
+        timeSpentMs
+    )
 }
 
 private class TopicAccumulator(val topic: String) {

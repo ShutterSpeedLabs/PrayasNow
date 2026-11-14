@@ -127,6 +127,21 @@ data class CachedBookmark(
 )
 
 /**
+ * A test the student explicitly downloaded for offline use.
+ *
+ * The catalogue sync only mirrors exams and tests, never their questions: a test opened for
+ * the first time with no connection has an empty question cache and shows "no questions yet".
+ * Marking a download is what separates "this will work on a train" from "this might work".
+ */
+@Entity(tableName = "cached_downloads")
+data class CachedDownload(
+    @PrimaryKey val testId: String,
+    val examId: String,
+    val questionCount: Int,
+    val downloadedAtMs: Long
+)
+
+/**
  * One pending write. The key is `kind|uid|docId`, so queueing the same logical write
  * again replaces the payload instead of growing the queue while a user works offline.
  */
@@ -363,6 +378,24 @@ interface OutboxDao {
     /** Any queued write for a document, restricted to the given kinds. */
     @Query("SELECT COUNT(*) FROM outbox WHERE uid = :uid AND docId = :docId AND kind IN (:kinds)")
     suspend fun pendingCountForDoc(uid: String, docId: String, kinds: List<String>): Int
+}
+
+@Dao
+interface DownloadDao {
+    @Query("SELECT * FROM cached_downloads")
+    fun downloadsFlow(): Flow<List<CachedDownload>>
+
+    @Query("SELECT * FROM cached_downloads WHERE testId = :testId")
+    suspend fun download(testId: String): CachedDownload?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(download: CachedDownload)
+
+    @Query("DELETE FROM cached_downloads WHERE testId = :testId")
+    suspend fun delete(testId: String)
+
+    @Query("DELETE FROM cached_downloads")
+    suspend fun clear()
 }
 
 /** JSON encoding for mirror rows and outbox payloads. */

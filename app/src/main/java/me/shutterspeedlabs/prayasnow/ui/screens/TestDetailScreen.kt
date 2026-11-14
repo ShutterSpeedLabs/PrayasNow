@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,23 +12,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -150,12 +156,33 @@ fun TestDetailScreen(
                         }
                     )
                 }
-                Text(
-                    text = stringResource(R.string.test_max_marks, formatMarks(test.maxMarks * 100)),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(
+                            R.string.test_max_marks,
+                            formatMarks(test.maxMarks * 100)
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(top = 8.dp)
+                    )
+                    DownloadButton(
+                        downloaded = state.downloaded,
+                        downloading = state.downloading,
+                        onDownload = viewModel::download,
+                        onRemove = viewModel::removeDownload
+                    )
+                }
+                state.downloadError?.let { message ->
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
 
                 state.lastAttempt?.let { attempt ->
                     Card(
@@ -296,6 +323,63 @@ fun TestDetailScreen(
                     modifier = Modifier.padding(top = 12.dp, bottom = 24.dp)
                 )
             }
+        }
+    }
+}
+
+/**
+ * Offline download control. Kept to a single icon-plus-label button so it can sit on the
+ * existing marks row: a separate card pushed the mode buttons below the fold on a phone,
+ * which is exactly where a student decides whether to start.
+ */
+@Composable
+private fun DownloadButton(
+    downloaded: Boolean,
+    downloading: Boolean,
+    onDownload: () -> Unit,
+    onRemove: () -> Unit
+) {
+    when {
+        downloading -> CircularProgressIndicator(
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .size(18.dp),
+            strokeWidth = 2.dp
+        )
+
+        downloaded -> OutlinedButton(
+            onClick = onRemove,
+            modifier = Modifier.padding(top = 4.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+        ) {
+            Icon(
+                Icons.Default.CloudDone,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = stringResource(R.string.download_remove),
+                style = MaterialTheme.typography.labelMedium
+            )
+        }
+
+        else -> OutlinedButton(
+            onClick = onDownload,
+            modifier = Modifier.padding(top = 4.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+        ) {
+            Icon(
+                Icons.Default.CloudOff,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = stringResource(R.string.download_action),
+                style = MaterialTheme.typography.labelMedium
+            )
         }
     }
 }

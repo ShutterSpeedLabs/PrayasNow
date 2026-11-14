@@ -87,7 +87,9 @@ data class SectionResult(
     val incorrect: Int,
     val unattempted: Int,
     val scoreHundredths: Int,
-    val maxScoreHundredths: Int
+    val maxScoreHundredths: Int,
+    /** Milliseconds the student spent on this section's questions; 0 for older attempts. */
+    val timeSpentMs: Long = 0L
 ) {
     val attempted: Int get() = correct + incorrect
     val accuracyPercent: Int

@@ -1,5 +1,6 @@
 package me.shutterspeedlabs.prayasnow.viewmodel
 
+import android.os.SystemClock
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -75,6 +76,14 @@ class PlayerViewModel @Inject constructor(
     private var autoSubmitStarted = false
     private var lastTickPersistAt = 0L
 
+    /**
+     * Per-question stopwatch. [enteredAtElapsedMs] is a monotonic [SystemClock.elapsedRealtime]
+     * reading for the question currently on screen, so the accumulated time cannot go
+     * backwards when the device clock is corrected by NTP or moved by the user mid-test.
+     */
+    private var enteredAtElapsedMs = 0L
+    private var pendingQuestionId: String? = null
+
     init {
         load()
     }
@@ -106,7 +115,7 @@ class PlayerViewModel @Inject constructor(
             val mode = stored?.mode ?: requestedMode
             val now = System.currentTimeMillis()
             val remaining = if (loadedTest.timed && mode == TestMode.EXAM) {
-                val elapsedSeconds = stored?.let { ((now - it.updatedAtMs) / 1000).toInt() } ?: 0
+                val elapsedSeconds = elapsedSecondsSince(stored?.updatedAtMs, now)
                 val base = stored?.remainingSeconds ?: (loadedTest.durationMinutes * 60)
                 (base - elapsedSeconds).coerceAtLeast(0)
             } else {
@@ -140,6 +149,8 @@ class PlayerViewModel @Inject constructor(
             )
             session = resumed
             test = loadedTest
+            enteredAtElapsedMs = SystemClock.elapsedRealtime()
+            pendingQuestionId = questions[index].id
 
             _uiState.value = PlayerUiState(
                 loading = false,
@@ -218,13 +229,19 @@ class PlayerViewModel @Inject constructor(
     fun goTo(index: Int) {
         val state = _uiState.value
         if (index !in state.questions.indices) return
+        // Bank the time spent on the question being left before the index moves.
+        val withTime = accumulateTime(state)
         _uiState.update { current ->
+            val latest = withTime
             current.copy(
+                responses = latest.responses,
                 currentIndex = index,
                 practiceFeedback = current.mode == TestMode.PRACTICE &&
                     current.responses[current.questions[index].id]?.answered == true
             )
         }
+        enteredAtElapsedMs = SystemClock.elapsedRealtime()
+        pendingQuestionId = state.questions[index].id
         markVisited(index)
         persist()
     }
@@ -249,13 +266,16 @@ class PlayerViewModel @Inject constructor(
         val currentTest = test ?: return
         val user = uid ?: return
         if (state.submitting || state.submittedAttemptId != null) return
+        // The question on screen when Submit is pressed still has un-banked time.
+        val finalState = accumulateTime(state)
+        _uiState.update { it.copy(responses = finalState.responses) }
         _uiState.update { it.copy(submitting = true, submitError = null) }
         val now = System.currentTimeMillis()
         val attempt = createAttempt(
             test = currentTest,
             examName = state.examName,
             questions = state.questions,
-            responses = state.responses,
+            responses = finalState.responses,
             mode = state.mode,
             startedAtMs = session?.startedAtMs ?: now,
             submittedAtMs = now
@@ -324,6 +344,34 @@ class PlayerViewModel @Inject constructor(
     fun dismissReportStatus() =
         _uiState.update { it.copy(reportSent = false, reportFailed = false) }
 
+    /**
+     * Called when the player leaves the foreground. Persisting here is what makes a
+     * backgrounded or killed run lose at most a fraction of a second: the ticker only
+     * writes every [PERSIST_EVERY_MS], so without this a user who answers and immediately
+     * switches apps could lose the last answers and up to 15 seconds of clock.
+     */
+    fun onStop() {
+        val state = _uiState.value
+        if (state.loading || state.error != null) return
+        val banked = accumulateTime(state)
+        _uiState.update { it.copy(responses = banked.responses) }
+        persist()
+    }
+
+    /**
+     * Adds the time elapsed since [enteredAtElapsedMs] to [pendingQuestionId]'s response
+     * and resets the stopwatch. Pure except for reading the monotonic clock, so the
+     * accumulation itself is unit-testable through [accumulateInto].
+     */
+    private fun accumulateTime(state: PlayerUiState): PlayerUiState {
+        val questionId = pendingQuestionId ?: return state
+        val delta = (SystemClock.elapsedRealtime() - enteredAtElapsedMs).coerceAtLeast(0L)
+        enteredAtElapsedMs = SystemClock.elapsedRealtime()
+        if (delta == 0L) return state
+        val responses = accumulateInto(state.responses, questionId, delta)
+        return if (responses === state.responses) state else state.copy(responses = responses)
+    }
+
     private fun startTicker() {
         ticker?.cancel()
         ticker = viewModelScope.launch {
@@ -375,4 +423,33 @@ class PlayerViewModel @Inject constructor(
     private companion object {
         const val PERSIST_EVERY_MS = 15_000L
     }
+}
+
+/**
+ * Adds [deltaMs] to [questionId]'s response. A question with no response row yet (visited
+ * but never answered) still gets one, because time-on-question is meaningful for skipped
+ * questions too — that is exactly where a student loses time.
+ *
+ * Returns the original map when nothing changed, so callers can skip a state update.
+ */
+internal fun accumulateInto(
+    responses: Map<String, QuestionResponse>,
+    questionId: String,
+    deltaMs: Long
+): Map<String, QuestionResponse> {
+    if (deltaMs <= 0L) return responses
+    val existing = responses[questionId] ?: QuestionResponse(questionId)
+    return responses + (questionId to existing.copy(timeSpentMs = existing.timeSpentMs + deltaMs))
+}
+
+/**
+ * Seconds that elapsed between [fromMs] and [toMs] on a persisted wall clock.
+ *
+ * A persisted stamp has to be wall-clock (it must survive a reboot), which means it can move
+ * backwards when the device clock is corrected. A negative result is therefore clamped to
+ * zero: a test whose clock appears to run backwards must never *gain* time.
+ */
+internal fun elapsedSecondsSince(fromMs: Long?, toMs: Long): Int {
+    if (fromMs == null) return 0
+    return ((toMs - fromMs) / 1000L).toInt().coerceAtLeast(0)
 }

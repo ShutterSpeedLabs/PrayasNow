@@ -17,9 +17,10 @@ import javax.inject.Singleton
         CachedSession::class,
         CachedAttempt::class,
         CachedBookmark::class,
+        CachedDownload::class,
         OutboxEntry::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 @Singleton
@@ -28,6 +29,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun contentDao(): ContentDao
     abstract fun userDataDao(): UserDataDao
     abstract fun outboxDao(): OutboxDao
+    abstract fun downloadDao(): DownloadDao
 
     companion object {
         private const val DB_NAME = "prayasnow"
@@ -128,6 +130,24 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /**
+         * Version 10 adds the offline-download marker table. A real migration, not a
+         * destructive reset: the mirror is the product, and wiping it would also wipe
+         * the outbox and any attempt queued offline that had not reached Firestore yet.
+         */
+        private val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS cached_downloads (" +
+                        "`testId` TEXT NOT NULL, " +
+                        "`examId` TEXT NOT NULL, " +
+                        "`questionCount` INTEGER NOT NULL, " +
+                        "`downloadedAtMs` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`testId`))"
+                )
+            }
+        }
+
+        /**
          * Version 4 replaces the old single-question quiz tables. There is no released
          * build with user data, so a destructive upgrade is safe; the catalogue is
          * re-seeded and the user's Firestore history is pulled back on next launch.
@@ -142,7 +162,9 @@ abstract class AppDatabase : RoomDatabase() {
                     // MIGRATION_7_8 was removed: it only duplicated MIGRATION_6_7's
                     // columns. Devices still at version 7 take the destructive reset and
                     // re-pull their data from Firestore.
-                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_8_9)
+                    .addMigrations(
+                        MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_8_9, MIGRATION_9_10
+                    )
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

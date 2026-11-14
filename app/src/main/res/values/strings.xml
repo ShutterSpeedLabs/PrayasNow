@@ -115,6 +115,13 @@
     <string name="test_missing_title">Test not found</string>
     <string name="test_missing_message">This test may have been removed or unpublished.</string>
 
+    <!-- Offline downloads -->
+    <string name="offline_ready">Offline ready</string>
+    <string name="download_done">Downloaded for offline</string>
+    <string name="download_done_meta">The questions are on this device.</string>
+    <string name="download_action">Download</string>
+    <string name="download_remove">Remove</string>
+
     <!-- Taking a test -->
     <string name="player_title">Test</string>
     <string name="player_mode_practice">Practice mode</string>

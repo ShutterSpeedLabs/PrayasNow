@@ -103,6 +103,13 @@
     <string name="test_missing_title">टेस्ट नहीं मिला</string>
     <string name="test_missing_message">यह टेस्ट हटा दिया गया हो सकता है या अप्रकाशित हो सकता है।</string>
 
+    <!-- Offline downloads -->
+    <string name="offline_ready">ऑफ़लाइन के लिए तैयार</string>
+    <string name="download_done">ऑफ़लाइन के लिए डाउनलोड हो गया</string>
+    <string name="download_done_meta">प्रश्न इस डिवाइस पर मौजूद हैं।</string>
+    <string name="download_action">डाउनलोड करें</string>
+    <string name="download_remove">हटाएँ</string>
+
     <!-- Taking a test -->
     <string name="player_title">टेस्ट</string>
     <string name="player_mode_practice">अभ्यास मोड</string>
