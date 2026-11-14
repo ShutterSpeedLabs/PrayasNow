@@ -6,6 +6,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -103,6 +105,11 @@ class ExamModeFlowTest {
 
         clickNav(text(R.string.nav_exams))
         waitForValue(text(R.string.exams_search_hint))
+        // UPSC sits below the fold in the LazyColumn (current-affairs and school groups
+        // come first) and off-screen items have no semantics nodes, so narrow the list
+        // with the screen's own search field instead of scrolling to an uncomposed item.
+        composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("UPSC")
+        waitForValue("UPSC Civil Services")
         composeRule.onAllNodesWithText("UPSC Civil Services").onFirst().performClick()
         waitForValue(text(R.string.exam_tests_title, 2))
         composeRule.onAllNodesWithText("Geography Sectional").onFirst().performClick()
@@ -202,6 +209,11 @@ class ExamModeFlowTest {
     fun switchingModeWhileAnExamIsOpenConfirmsFirst() {
         clickNav(text(R.string.nav_exams))
         waitForValue(text(R.string.exams_search_hint))
+        // UPSC sits below the fold in the LazyColumn (current-affairs and school groups
+        // come first) and off-screen items have no semantics nodes, so narrow the list
+        // with the screen's own search field instead of scrolling to an uncomposed item.
+        composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("UPSC")
+        waitForValue("UPSC Civil Services")
         composeRule.onAllNodesWithText("UPSC Civil Services").onFirst().performClick()
         waitForValue(text(R.string.exam_tests_title, 2))
         composeRule.onAllNodesWithText("Geography Sectional").onFirst().performClick()
