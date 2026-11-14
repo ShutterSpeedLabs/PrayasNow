@@ -75,7 +75,7 @@ security model are in [QUIZ_SYSTEM.md](QUIZ_SYSTEM.md).
 ## Project layout
 
 ```
-app/src/main/java/com/example/prayasnow/
+app/src/main/java/me/shutterspeedlabs/prayasnow/
 ├── data/         domain models, Room cache and DAOs, grading, Firestore wire formats
 ├── repository/   auth, content, per-user attempts, bounded remote reads (Remote.kt)
 ├── sync/         outbox queue + WorkManager worker
@@ -104,7 +104,8 @@ scripts/seed_content.js   publish a content pack with a service account
 ### 1. Create the Firebase app
 
 Add an Android app with your application id and download `google-services.json` into
-`app/`. The current id is the development placeholder `com.example.prayasnow`;
+`app/`. The current id is `me.shutterspeedlabs.prayasnow`, registered in the Firebase
+project `prayasnow-app-c8a0b`;
 [docs/RELEASE.md](docs/RELEASE.md) documents the one-place change before the first Play
 upload.
 
@@ -200,14 +201,17 @@ pre-upload checklist are in [docs/RELEASE.md](docs/RELEASE.md). `keystore.proper
 
 ## Known limitations
 
-- Single-choice questions only; no image-based questions yet.
-- No leaderboard, analytics, notifications or reminders.
-- English UI; Hindi copy is stored but not surfaced, and the admin panel still keeps its
-  labels inline rather than in `strings.xml`.
+- Single-choice questions only.
+- No analytics, notifications or reminders; leaderboards exist per exam (all-time and
+  weekly).
+- English and Hindi UI; the in-app language switch (Profile) drives every screen's
+  strings.
 - Legacy paths (`users/{uid}/progress`, `quiz_progress`, `quiz_attempts`,
   `quizzes/{id}/questions`, `shared_quizzes`) are unused by the current client. The
   user-owned legacy paths are readable by their owner and write-denied; the content legacy
   paths stay readable and admin-writable so old installs keep working.
 - The outbox drops a write after repeated permanent failures; the local mirror keeps the
   data, but Firestore can diverge until the next successful write.
-- Two devices editing the same resumable session resolve last-write-wins.
+- Two devices editing the same resumable session merge per question: the later edit of
+  each question wins and disjoint answers combine (commutative merge, see
+  `SessionMerge.kt`).

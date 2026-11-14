@@ -20,7 +20,7 @@ Three levels, in that order: **exam → test → question**.
 | `id` | string | Same as the document id |
 | `name`, `shortName` | string | Header and compact list label |
 | `description` | string | Exam detail screen |
-| `category` | string | `SCHOOL` or `COMPETITIVE`; drives the Exams screen grouping and filters |
+| `category` | string | `SCHOOL`, `COMPETITIVE` or `CURRENT_AFFAIRS`; drives the Exams screen grouping and filters |
 | `groupName` | string | Sub-label under the name, e.g. `CBSE` |
 | `iconName`, `color` | string | Presentation metadata; unknown icons fall back to `quiz` |
 | `sortOrder` | number | List order |
@@ -149,7 +149,7 @@ rewrites a historical result.
 
 ## Offline mirror and outbox
 
-Room (schema v4, exported to `app/schemas/`) mirrors the profile, the catalogue, sessions,
+Room (schema v8, exported to `app/schemas/`) mirrors the profile, the catalogue, sessions,
 attempts, bookmarks and an `outbox` queue.
 
 - Every per-user write puts the row and its outbox entry in the same transaction, then

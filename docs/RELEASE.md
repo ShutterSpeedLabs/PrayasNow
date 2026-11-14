@@ -5,16 +5,15 @@ Google Play". Work top to bottom; the last section is the upload itself.
 
 ## 1. Final package name
 
-The project currently builds as `com.example.prayasnow`, which Play will not accept. Pick
-the real id (for example `com.shutterspeedlabs.prayasnow`) and change it in this order:
+The app builds as `me.shutterspeedlabs.prayasnow` and the Firebase project
+(`prayasnow-app-c8a0b`) already has an Android app registered for that id. Before the
+first upload, only confirm the pairing is intact:
 
-1. Firebase console → add an Android app with the new package name → download the new
-   `google-services.json` → replace `app/google-services.json`.
-2. `app/build.gradle.kts` → `applicationId` **and** `namespace`.
-3. Move `app/src/main/java/com/example/prayasnow/` to the new package path and update the
-   `package` declarations plus `app/src/androidTest` and `app/src/test`.
-4. Re-run the instrumented suite (section 6) — the flows hardcode the component name
-   `com.example.prayasnow/.MainActivity` in their shell launch and must be updated.
+1. Firebase console → Project settings → the registered Android app's package name is
+   `me.shutterspeedlabs.prayasnow`, and `app/google-services.json` matches it.
+2. `app/build.gradle.kts` → `applicationId` and `namespace` are both
+   `me.shutterspeedlabs.prayasnow`.
+3. Re-run the instrumented suite (section 6) against the deployed rules.
 
 `versionCode` starts at 1 and only ever increases. Keep `versionName` as the label users
 see (`1.0.0`).
@@ -155,7 +154,5 @@ $ANDROID_HOME/build-tools/<version>/apksigner verify --print-certs \
    reading `exams`/`tests`/`questions` and reading, writing or deleting the per-user
    `sessions`, `attempts` and `bookmarks` documents, so account deletion cannot complete.
    Section 3 is the fix.
-2. **The application id is still the `com.example.prayasnow` placeholder** and the
-   Firebase app is registered against it. Section 1.
-3. **A public privacy policy URL has to exist.** The text is ready in
+2. **A public privacy policy URL has to exist.** The text is ready in
    `docs/privacy-policy.html`; it needs hosting. Section 5.
