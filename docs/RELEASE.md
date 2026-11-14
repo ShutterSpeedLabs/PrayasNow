@@ -58,7 +58,7 @@ firebase deploy --only firestore:rules,firestore:indexes
 Then prove it from the device:
 
 ```bash
-./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.prayasnow.FirestoreRulesTest
+./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=me.shutterspeedlabs.prayasnow.FirestoreRulesTest
 ```
 
 `FirestoreRulesTest` reads the *deployed* rules, not the file in the repo, and lists every

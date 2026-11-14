@@ -26,7 +26,7 @@ android {
         versionCode = 1
         versionName = "1.0.0"
 
-        testInstrumentationRunner = "in.shutterspeedlabs.prayasnow.HiltTestRunner"
+        testInstrumentationRunner = "me.shutterspeedlabs.prayasnow.HiltTestRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
