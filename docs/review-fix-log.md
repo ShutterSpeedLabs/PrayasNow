@@ -72,3 +72,4 @@ no changes added to commit (use "git add" and/or "git commit -a") | DONE | Examp
 
 | T4.9 | 2026-11-14 | ef5b2e3 | DONE | BASE from script dir (env-overridable); dead duplicate removed; py_compile ok |
 | T4.10 | 2026-11-14 | — | SKIPPED (FLAGGED) | version-catalog audit deferred per plan default |
+| P4 gate | 2026-11-14 | (no code change) | DONE | assembleDebug + testDebugUnitTest green after P4 cleanup |
