@@ -43,7 +43,7 @@ Changes not staged for commit:
 | T2.12 | 2026-11-14 | 4e1e20c | DONE | reset errors mapped through toAuthFailure |
 | T2.13 | 2026-11-14 | 0cd1c5b | DONE | launcher catch reports via onGoogleSignInFailed |
 | T2.14 | 2026-11-14 | 8c1b38e | DONE | pending() throws via remoteCall; AdminViewModel surfaces load error |
-| T2.15 | 2026-11-14 | — | SKIPPED (FLAGGED) | deferred per plan |
+| T2.15 | 2026-11-14 | 6646573 | DONE | DataStore prefs: cold-start sync only when catalogue empty or >6h old; markSynced only on success |
 | P2 gate | 2026-11-14 | 2232b64 | DONE | compileDebugKotlin green (T2.12: coerced Task<Void> to Unit for recoverCatching inference) |
 | T3.1 | 2026-11-14 | 7779e00 | DONE | chips row horizontally scrollable |
 | T3.2 | 2026-11-14 | a03e124 | DONE | history_avg_score key added and used |
@@ -84,7 +84,7 @@ Changes not staged for commit:
 | T4.8 | 2026-11-14 | 147b4e3 | DONE | dead plugins block + duplicate mirror removed; assembleDebug green |
 
 | T4.9 | 2026-11-14 | ef5b2e3 | DONE | BASE from script dir (env-overridable); dead duplicate removed; py_compile ok |
-| T4.10 | 2026-11-14 | — | SKIPPED (FLAGGED) | version-catalog audit deferred per plan default |
+| T4.10 | 2026-11-14 | — | DONE (audit only) | all 33 library aliases + 16 versions + 2 plugin aliases referenced in build files; zero removals, no catalog edit |
 | P4 gate | 2026-11-14 | (no code change) | DONE | assembleDebug + testDebugUnitTest green after P4 cleanup |
 
 | T5.1 | 2026-11-14 | ccfc887 | DONE | schema v9: 6 indices, names verified in 9.json |

@@ -16,6 +16,20 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.PrayasNow"
         tools:targetApi="31" >
+        <!-- Compose-only app: EmojiCompat exists for AppCompat TextViews, which this app
+             does not have (Compose handles emoji itself), so its androidx.startup
+             initializer is pure launch cost. Disable just that hook, keep the provider
+             itself for the initializers the app does need (WorkManager, ProcessLifecycle). -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge" >
+            <meta-data
+                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
         <activity
             android:name=".MainActivity"
             android:exported="true"
