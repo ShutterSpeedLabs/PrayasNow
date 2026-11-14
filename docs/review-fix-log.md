@@ -14,3 +14,4 @@ Changes not staged for commit:
 	modified:   docs/review-fix-log.md
 
 no changes added to commit (use "git add" and/or "git commit -a") | DONE | isAdmin falls back to cached row offline |
+| T1.6 | 2026-11-14 | f4f9b59 | DONE | deleteSessionWrites + 2 refresh guards + submit purge |
