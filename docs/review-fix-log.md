@@ -65,3 +65,5 @@ no changes added to commit (use "git add" and/or "git commit -a") | DONE | Examp
 
 | T4.5 | 2026-11-14 | 0b9694e | DONE | stale com.example schemas git-rm-ed; assembleDebug unaffected |
 | T4.6 | 2026-11-14 | 10a9dfa | DONE | __pycache__/ + *.pyc ignored |
+
+| T4.7 | 2026-11-14 | db7b536 | DONE | README/QUIZ_SYSTEM/RELEASE synced; com.example gone from docs |
