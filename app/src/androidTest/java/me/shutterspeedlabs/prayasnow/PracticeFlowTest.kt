@@ -137,6 +137,9 @@ class PracticeFlowTest {
         waitForText(text(R.string.player_submit_title))
         composeRule.onAllNodesWithText(text(R.string.player_submit_confirm)).onLast().performClick()
         waitForText(text(R.string.result_title), 30_000)
+        // The share action must be offered on the result: it is the app's only growth
+        // surface, and a result without it is a dead end.
+        waitForText(text(R.string.share_result), 10_000)
         shot("07_result_summary")
 
         composeRule.onNodeWithText(text(R.string.result_tab_analysis)).performClick()

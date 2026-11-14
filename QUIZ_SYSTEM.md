@@ -131,6 +131,19 @@ A test with one taker is the 100th percentile. The result screen shows rank only
 Cloud Function has written an entry, because a just-submitted attempt usually has none yet —
 that is "not ranked yet", not an error.
 
+## Sharing a result
+
+`ui/ShareCardExporter.kt` draws the card into a PNG in `cache/shared_cards/` and hands it to
+the share sheet as a `content://` URI through `FileProvider` (declared in the manifest,
+scoped to that one directory). No storage permission is required.
+
+The card is a `ComposeView` rendered offscreen at a fixed 360dp × 320dp and translated far
+outside the window. It is deliberately *not* inside the result's column: as a child it takes
+real vertical space and pushes the tab row and analysis off the bottom of a phone screen.
+The card's text comes from `data/ShareCard.kt`, which is unit-tested (`ShareCardTest`); the
+PNG itself is verified on-device by `ShareCardExportTest`, which asserts a real PNG lands in
+the cache.
+
 ## Grading
 
 `data/AttemptGrading.kt` is the single source of truth, and it works in **hundredths of a
@@ -245,6 +258,8 @@ JVM (`app/src/test`, `./gradlew :app:testDebugUnitTest`):
   unattempted, omitted bands, points scaling, percent delta.
 - `PlayerTimingTest` — the pure clock helpers: delta accumulation, skips, no
   double-banking, a clock that appears to run backwards.
+- `ShareCardTest` — the share text: score, counts, rank present and absent, and that a
+  result with no rank does not claim one.
 - `ContentPackTest` — bundled packs parse and validate, and malformed input reports errors
   instead of throwing.
 - `OutboxOrderingTest` — first write, same-millisecond ordering, backwards clock,
@@ -257,6 +272,7 @@ Instrumented (`app/src/androidTest`, run on a device with
   to accessibility.
 - `Phase1TimingAndDownloadTest` — an offline download flips the test to "Remove", and an
   answer plus the clock survive a trip through the background before the result loads.
+- `ShareCardExportTest` — the share action writes a real PNG into the cache.
 - `PracticeFlowTest` — browse → test → 10 practice answers with feedback → submit →
   result summary/analysis/solutions → bookmark → history → profile → saved questions.
 - `ExamModeFlowTest` — timed test with negative marking: clock, mark for review, palette

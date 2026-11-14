@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Only the share cache is exposed, and only to the app that receives the share intent.
+  The result card is written here, handed out as a content:// URI, and deleted by the
+  system when the cache is cleared. Nothing else in the app writes to this path.
+-->
+<paths>
+    <cache-path name="shared_cards" path="shared_cards/" />
+</paths>

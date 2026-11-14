@@ -211,6 +211,12 @@
     <string name="result_rank">All-India rank %1$d • %2$dth percentile of %3$d</string>
     <string name="result_rank_unavailable">Rank is being computed. Check back after a moment.</string>
 
+    <!-- Sharing a result card -->
+    <string name="share_result">Share result</string>
+    <string name="share_chooser">Share your result</string>
+    <string name="share_stats">%1$d correct • %2$d incorrect • %3$d unattempted</string>
+    <string name="share_failed">Could not create the image. Try again.</string>
+
     <!-- Question images -->
     <string name="question_image_cd">Question image</string>
     <string name="question_image_failed">Could not load the image</string>

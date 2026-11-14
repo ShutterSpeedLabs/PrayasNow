@@ -25,6 +25,8 @@ node_modules/
 # Local IDE state and emulator/scratch logs
 .qoder/
 firestore-debug.log
+firebase-debug.log
+functions/*.log
 build-check.log
 
 # Python tooling caches

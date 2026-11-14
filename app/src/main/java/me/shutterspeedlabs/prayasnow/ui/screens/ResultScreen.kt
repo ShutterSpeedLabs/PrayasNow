@@ -1,5 +1,7 @@
 package me.shutterspeedlabs.prayasnow.ui.screens
 
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -25,6 +28,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Button
@@ -45,13 +49,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -70,8 +81,10 @@ import me.shutterspeedlabs.prayasnow.data.TestScore
 import me.shutterspeedlabs.prayasnow.data.TopicResult
 import me.shutterspeedlabs.prayasnow.data.difficultyBreakdown
 import me.shutterspeedlabs.prayasnow.data.hasQuestionTiming
+import me.shutterspeedlabs.prayasnow.data.buildShareCard
 import me.shutterspeedlabs.prayasnow.data.percentDelta
 import me.shutterspeedlabs.prayasnow.data.questionTimings
+import me.shutterspeedlabs.prayasnow.data.toShareText
 import me.shutterspeedlabs.prayasnow.ui.components.AppTopBar
 import me.shutterspeedlabs.prayasnow.ui.components.EmptyState
 import me.shutterspeedlabs.prayasnow.ui.components.LoadingBox
@@ -82,6 +95,7 @@ import me.shutterspeedlabs.prayasnow.ui.components.ScoreRing
 import me.shutterspeedlabs.prayasnow.ui.formatDate
 import me.shutterspeedlabs.prayasnow.ui.formatMarks
 import me.shutterspeedlabs.prayasnow.ui.formatSeconds
+import me.shutterspeedlabs.prayasnow.ui.ShareCardExporter
 import me.shutterspeedlabs.prayasnow.viewmodel.ResultUiState
 import me.shutterspeedlabs.prayasnow.viewmodel.ResultViewModel
 
@@ -138,24 +152,39 @@ private fun ResultContent(
 ) {
     val attempt = state.attempt ?: return
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    // Shared between the capture card and the button that exports it: the card must live
+    // outside the pinned header column so it cannot consume layout space and push the tab
+    // row (and the analysis content) off screen.
+    val cardHost = remember(attempt.attemptId) { CardHost() }
+    var cardReady by remember(attempt.attemptId) { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(padding)
-    ) {
-        // Pinned above the scroll: inside the LazyColumn the TabRow scrolled away with
-        // the header, so long solution lists left no visible tab bar or active tab.
+    Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
+                .fillMaxSize()
+                .padding(padding)
         ) {
-            ResultHeader(attempt, state.testScore)
-            TabRow(
-                selectedTabIndex = tab,
-                modifier = Modifier.padding(top = 16.dp)
+            // Pinned above the scroll: inside the LazyColumn the TabRow scrolled away with
+            // the header, so long solution lists left no visible tab bar or active tab.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
             ) {
+                ResultHeader(attempt, state.testScore)
+                Row(modifier = Modifier.padding(top = 10.dp)) {
+                    ShareResultButton(
+                        attempt = attempt,
+                        testScore = state.testScore,
+                        cardHost = cardHost,
+                        cardReady = cardReady,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                TabRow(
+                    selectedTabIndex = tab,
+                    modifier = Modifier.padding(top = 12.dp)
+                ) {
                 Tab(
                     selected = tab == 0,
                     onClick = { tab = 0 },
@@ -171,25 +200,197 @@ private fun ResultContent(
                     onClick = { tab = 2 },
                     text = { Text(stringResource(R.string.result_tab_solutions)) }
                 )
+                }
+            }
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)
+            ) {
+                when (tab) {
+                    0 -> summaryItems(attempt, onRetake, onHome)
+                    1 -> analysisItems(attempt, state.previousAttempt)
+                    else -> {
+                        itemsIndexed(attempt.questions, key = { _, question -> question.id }) { index, question ->
+                            SolutionCard(
+                                index = index,
+                                question = question,
+                                attempt = attempt,
+                                bookmarked = question.id in state.bookmarkedIds,
+                                onToggleBookmark = { onToggleBookmark(question) }
+                            )
+                        }
+                    }
+                }
             }
         }
-        LazyColumn(
+
+        // The capture card, deliberately outside the column above: it is laid out at a fixed
+        // size and translated far offscreen. Inside the column it would take real vertical
+        // space and push the tab row and analysis off the bottom of a phone screen.
+        AndroidView(
+            factory = { ctx ->
+                ComposeView(ctx).apply {
+                    setContent {
+                        MaterialTheme {
+                            Surface(color = MaterialTheme.colorScheme.surface) {
+                                ShareCard(attempt = attempt, testScore = state.testScore)
+                            }
+                        }
+                    }
+                    post { cardReady = width > 0 && height > 0 }
+                }
+            },
             modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)
-        ) {
-            when (tab) {
-                0 -> summaryItems(attempt, onRetake, onHome)
-                1 -> analysisItems(attempt, state.previousAttempt)
-                else -> {
-                    itemsIndexed(attempt.questions, key = { _, question -> question.id }) { index, question ->
-                        SolutionCard(
-                            index = index,
-                            question = question,
-                            attempt = attempt,
-                            bookmarked = question.id in state.bookmarkedIds,
-                            onToggleBookmark = { onToggleBookmark(question) }
+                .size(width = 360.dp, height = 320.dp)
+                .graphicsLayer { translationX = -SHARE_CARD_OFFSET_PX },
+            update = { view -> cardHost.view = view }
+        )
+    }
+}
+
+/**
+ * Captures the result card and hands it to the share sheet.
+ *
+ * The card is laid out offscreen at a fixed width rather than captured from the visible
+ * header: the header sits inside a scrolling column with a pinned tab row, so capturing it
+ * would either clip the content or force the student to scroll first. Drawing it once at a
+ * known size also means the shared image is the same on every screen.
+ */
+@Composable
+private fun ShareResultButton(
+    attempt: Attempt,
+    testScore: TestScore?,
+    cardHost: CardHost,
+    cardReady: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    var failed by remember(attempt.attemptId) { mutableStateOf(false) }
+
+    OutlinedButton(
+        onClick = {
+            val view = cardHost.view
+            // The card measures asynchronously; a click before the first layout pass has
+            // nothing to draw, so it says so rather than exporting an empty file.
+            if (view == null || view.width == 0 || view.height == 0) {
+                failed = true
+                return@OutlinedButton
+            }
+            val content = buildShareCard(
+                attempt = attempt,
+                rank = testScore,
+                formatScore = ::formatMarks,
+                formatStats = { c, i, u ->
+                    context.getString(R.string.share_stats, c, i, u)
+                },
+                appLabel = context.getString(R.string.app_name)
+            )
+            val uri = ShareCardExporter.export(context, view, "prayasnow-${attempt.attemptId}")
+            if (uri == null) {
+                failed = true
+                return@OutlinedButton
+            }
+            ShareCardExporter.share(
+                context = context,
+                uri = uri,
+                text = content.toShareText(),
+                chooserTitle = context.getString(R.string.share_chooser)
+            )
+        },
+        enabled = cardReady && !failed,
+        modifier = modifier
+    ) {
+        Icon(
+            Icons.Default.Share,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(stringResource(if (failed) R.string.share_failed else R.string.share_result))
+    }
+}
+
+/** Holds the offscreen card's View so the share click can draw it. */
+private class CardHost {
+    var view: android.view.View? = null
+}
+
+/** The card itself: what a student's friends see, and nothing else. */
+@Composable
+private fun ShareCard(
+    attempt: Attempt,
+    testScore: TestScore?,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = attempt.testTitle,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            if (attempt.examName.isNotBlank()) {
+                Text(
+                    text = attempt.examName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Row(
+                modifier = Modifier.padding(top = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ScoreRing(percent = attempt.percent, modifier = Modifier.size(96.dp))
+                Column(modifier = Modifier.padding(start = 16.dp)) {
+                    Text(
+                        text = stringResource(
+                            R.string.result_score,
+                            formatMarks(attempt.scoreHundredths),
+                            formatMarks(attempt.maxScoreHundredths)
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.result_section_counts,
+                            attempt.correctCount,
+                            attempt.incorrectCount,
+                            attempt.unattemptedCount
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                    if (testScore != null) {
+                        Text(
+                            text = stringResource(
+                                R.string.result_rank,
+                                testScore.estimatedRank,
+                                testScore.percentile.toInt(),
+                                testScore.entrants
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(top = 4.dp)
                         )
                     }
                 }
@@ -930,3 +1131,12 @@ private fun SolutionCard(
         }
     }
 }
+
+/**
+ * Width of the offscreen share card, in dp. Fixed so the exported PNG is identical on every
+ * device regardless of the student's screen size.
+ */
+private const val SHARE_CARD_WIDTH_DP = 360
+
+/** How far offscreen the capture card is translated, in pixels. */
+private const val SHARE_CARD_OFFSET_PX = 100_000f

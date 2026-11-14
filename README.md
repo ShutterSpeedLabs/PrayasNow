@@ -214,6 +214,9 @@ pre-upload checklist are in [docs/RELEASE.md](docs/RELEASE.md). `keystore.proper
   weekly) and per test (best score, percentile, field size). Rank appears only once the
   Cloud Function has written it, so a just-submitted attempt shows no rank until the
   trigger lands.
+- Sharing a result exports a PNG card through the system share sheet (no storage
+  permission needed). The card is laid out offscreen at a fixed size, so the exported image
+  is identical on every device.
 - English and Hindi UI; the in-app language switch (Profile) drives every screen's
   strings.
 - Legacy paths (`users/{uid}/progress`, `quiz_progress`, `quiz_attempts`,
