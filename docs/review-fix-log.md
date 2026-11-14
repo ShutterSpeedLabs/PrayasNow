@@ -38,3 +38,4 @@ no changes added to commit (use "git add" and/or "git commit -a") | DONE | corre
 | T3.4 | 2026-11-14 | 8328902 | DONE | bordered dot draws real outline border (commit also carries the PlayerScreen halves of T3.5/T3.6, which share the file) |
 | T3.5 | 2026-11-14 | 80501fb | DONE | formula+image render on result/bookmarks; player half in 8328902 |
 | T3.6 | 2026-11-14 | 8328902 | DONE | OptionRow Role.RadioButton + selected semantics (landed inside the T3.4 commit — same file) |
+| T3.7 | 2026-11-14 | 1e0a97c | DONE | header + TabRow pinned above the list |
