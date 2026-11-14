@@ -41,3 +41,5 @@ no changes added to commit (use "git add" and/or "git commit -a") | DONE | corre
 | T3.7 | 2026-11-14 | 1e0a97c | DONE | header + TabRow pinned above the list |
 
 | T3.8 | 2026-11-14 | b0c2144 | DONE | 5 edits: dialog state saveable, passwords plain remember |
+
+| T3.9 | 2026-11-14 | 0387808 | DONE | STOP check printed 187 (60+95+32); string updated |
