@@ -129,36 +129,41 @@ private fun ResultContent(
             .fillMaxSize()
             .padding(padding)
     ) {
+        // Pinned above the scroll: inside the LazyColumn the TabRow scrolled away with
+        // the header, so long solution lists left no visible tab bar or active tab.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+        ) {
+            ResultHeader(attempt)
+            TabRow(
+                selectedTabIndex = tab,
+                modifier = Modifier.padding(top = 16.dp)
+            ) {
+                Tab(
+                    selected = tab == 0,
+                    onClick = { tab = 0 },
+                    text = { Text(stringResource(R.string.result_tab_summary)) }
+                )
+                Tab(
+                    selected = tab == 1,
+                    onClick = { tab = 1 },
+                    text = { Text(stringResource(R.string.result_tab_analysis)) }
+                )
+                Tab(
+                    selected = tab == 2,
+                    onClick = { tab = 2 },
+                    text = { Text(stringResource(R.string.result_tab_solutions)) }
+                )
+            }
+        }
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)
         ) {
-            item {
-                ResultHeader(attempt)
-                TabRow(
-                    selectedTabIndex = tab,
-                    modifier = Modifier.padding(top = 16.dp)
-                ) {
-                    Tab(
-                        selected = tab == 0,
-                        onClick = { tab = 0 },
-                        text = { Text(stringResource(R.string.result_tab_summary)) }
-                    )
-                    Tab(
-                        selected = tab == 1,
-                        onClick = { tab = 1 },
-                        text = { Text(stringResource(R.string.result_tab_analysis)) }
-                    )
-                    Tab(
-                        selected = tab == 2,
-                        onClick = { tab = 2 },
-                        text = { Text(stringResource(R.string.result_tab_solutions)) }
-                    )
-                }
-            }
-
             when (tab) {
                 0 -> summaryItems(attempt, onRetake, onHome)
                 1 -> analysisItems(attempt)
