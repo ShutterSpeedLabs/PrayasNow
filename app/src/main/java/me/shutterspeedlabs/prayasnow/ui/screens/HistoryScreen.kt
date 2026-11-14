@@ -79,7 +79,7 @@ fun HistoryScreen(
                         )
                         StatTile(
                             value = "${state.stats.averagePercent}%",
-                            label = stringResource(R.string.home_stat_accuracy),
+                            label = stringResource(R.string.history_avg_score),
                             modifier = Modifier.weight(1f)
                         )
                         StatTile(

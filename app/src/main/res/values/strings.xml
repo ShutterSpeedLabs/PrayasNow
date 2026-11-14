@@ -36,6 +36,7 @@
     <string name="home_resume">Resume</string>
     <string name="home_daily_label">Daily quiz</string>
     <string name="home_daily_meta">%1$d questions • %2$d min</string>
+    <string name="home_daily_meta_untimed">%1$d questions • Untimed</string>
     <string name="home_saved_title">Saved questions</string>
     <string name="home_saved_meta">%1$d saved for revision</string>
     <string name="home_exams_title">Exams</string>
@@ -190,6 +191,7 @@
     <string name="history_explore">Explore tests</string>
     <string name="history_attempt_meta">%1$d of %2$d correct • %3$d%% accuracy</string>
     <string name="history_study_time">Study time</string>
+    <string name="history_avg_score">Avg. score</string>
 
     <!-- Bookmarks -->
     <string name="bookmarks_title">Saved questions</string>
