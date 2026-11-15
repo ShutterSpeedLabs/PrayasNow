@@ -14,6 +14,7 @@
    "tests": [
     {
      "id": "pyq-ssc-stenographer-2022-ov-2022-shift-1-69f44e3017b00a75d2fd747f",
+     "examId": "ssc-stenographer",
      "title": "SSC Steno 2022 Official Paper (Held On: 17 Nov 2022 Shift 1)",
      "description": "SSC Steno 2022 Official Paper (Held On: 17 Nov 2022 Shift 1). Official paper, reproduced for practice.",
      "type": "PREVIOUS_YEAR",
@@ -26,6 +27,11 @@
       }
      ],
      "sectionName": "General",
+     "questionCount": 200,
+     "maxMarks": 200,
+     "difficulty": "MEDIUM",
+     "isPublished": true,
+     "isActive": true,
      "sortOrder": 0,
      "questions": [
       {
@@ -5232,6 +5238,7 @@
     },
     {
      "id": "pyq-ssc-stenographer-2024-ec-2024-shift-1-69f44e1ee522253ac0e6ea34",
+     "examId": "ssc-stenographer",
      "title": "SSC Stenographer 2024 Official Paper (Held On: 10 Dec, 2024 Shift 1)",
      "description": "SSC Stenographer 2024 Official Paper (Held On: 10 Dec, 2024 Shift 1). Official paper, reproduced for practice.",
      "type": "PREVIOUS_YEAR",
@@ -5244,6 +5251,11 @@
       }
      ],
      "sectionName": "General",
+     "questionCount": 200,
+     "maxMarks": 200,
+     "difficulty": "MEDIUM",
+     "isPublished": true,
+     "isActive": true,
      "sortOrder": 0,
      "questions": [
       {
@@ -10450,6 +10462,7 @@
     },
     {
      "id": "pyq-ssc-stenographer-2025-ug-2025-shift-1-69f44e704f39b0d99ed0e6a4",
+     "examId": "ssc-stenographer",
      "title": "SSC Stenographer 2025 Official Paper (Held On: 06 Aug, 2025 Shift 1)",
      "description": "SSC Stenographer 2025 Official Paper (Held On: 06 Aug, 2025 Shift 1). Official paper, reproduced for practice.",
      "type": "PREVIOUS_YEAR",
@@ -10462,6 +10475,11 @@
       }
      ],
      "sectionName": "General",
+     "questionCount": 200,
+     "maxMarks": 200,
+     "difficulty": "MEDIUM",
+     "isPublished": true,
+     "isActive": true,
      "sortOrder": 0,
      "questions": [
       {

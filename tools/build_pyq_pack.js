@@ -182,6 +182,8 @@ function convertPaper(filePath, examId) {
   return {
     test: {
       id: testId,
+      // examId is required by the app's parser and by ContentRepository's per-exam queries.
+      examId,
       title,
       description: `${title}. Official paper, reproduced for practice.`,
       type: 'PREVIOUS_YEAR',
@@ -189,6 +191,13 @@ function convertPaper(filePath, examId) {
       negativeMarkingPercent: 33,
       sections,
       sectionName: sections[0].name,
+      // Aggregates the app reads on the test detail and catalogue screens. seed_content.js
+      // recomputes them, but a pack must stand alone, so they are set here.
+      questionCount: questions.length,
+      maxMarks: questions.reduce((sum, q) => sum + (q.points || 1), 0),
+      difficulty: 'MEDIUM',
+      isPublished: true,
+      isActive: true,
       sortOrder: 0,
       questions,
     },
