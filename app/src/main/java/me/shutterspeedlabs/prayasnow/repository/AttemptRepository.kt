@@ -6,8 +6,10 @@ import me.shutterspeedlabs.prayasnow.data.Attempt
 import me.shutterspeedlabs.prayasnow.data.Bookmark
 import me.shutterspeedlabs.prayasnow.data.CachedAttempt
 import me.shutterspeedlabs.prayasnow.data.CachedBookmark
+import me.shutterspeedlabs.prayasnow.data.CachedNote
 import me.shutterspeedlabs.prayasnow.data.CachedSession
 import me.shutterspeedlabs.prayasnow.data.OfflineJson
+import me.shutterspeedlabs.prayasnow.data.QuestionNote
 import me.shutterspeedlabs.prayasnow.data.OutboxKind
 import me.shutterspeedlabs.prayasnow.data.SessionState
 import me.shutterspeedlabs.prayasnow.data.TestSession
@@ -197,6 +199,42 @@ class AttemptRepository @Inject constructor(
         }
 
     /**
+     * Notes are private and local-first in the same way as bookmarks: the row and its outbox
+     * entry land in one transaction, so a note written offline still reaches Firestore.
+     */
+    fun notes(uid: String): Flow<List<QuestionNote>> = userData.notesFlow(uid).map { rows ->
+        rows.mapNotNull { row ->
+            runCatching { OfflineJson.decodeNote(row.payloadJson) }.getOrNull()
+        }
+    }
+
+    suspend fun saveNote(uid: String, note: QuestionNote): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                writeLock.withLock {
+                    database.withTransaction {
+                        userData.upsertNote(note.toCacheRow(uid))
+                        outbox.enqueueNote(uid, note)
+                    }
+                }
+                outbox.schedule()
+            }
+        }
+
+    suspend fun deleteNote(uid: String, questionId: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                writeLock.withLock {
+                    database.withTransaction {
+                        userData.deleteNote(uid, questionId)
+                        outbox.enqueueNoteRemove(uid, questionId)
+                    }
+                }
+                outbox.schedule()
+            }
+        }
+
+    /**
      * Pulls remote history into the mirror. Best-effort: a failed pull leaves local
      * data untouched and is not surfaced as an error.
      */
@@ -336,6 +374,13 @@ class AttemptRepository @Inject constructor(
 
     private fun CachedAttempt.toModel(): Attempt? =
         runCatching { OfflineJson.decodeAttempt(payloadJson) }.getOrNull()
+
+    private fun QuestionNote.toCacheRow(uid: String) = CachedNote(
+        uid = uid,
+        questionId = questionId,
+        updatedAtMs = updatedAtMs,
+        payloadJson = OfflineJson.encodeNote(this)
+    )
 
     private fun Bookmark.toCacheRow(uid: String) = CachedBookmark(
         uid = uid,

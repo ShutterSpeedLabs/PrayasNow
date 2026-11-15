@@ -17,12 +17,13 @@ import javax.inject.Singleton
         CachedSession::class,
         CachedAttempt::class,
         CachedBookmark::class,
+        CachedNote::class,
         CachedDownload::class,
         ReviewItem::class,
         QuestionFts::class,
         OutboxEntry::class
     ],
-    version = 12,
+    version = 13,
     exportSchema = true
 )
 @Singleton
@@ -161,6 +162,28 @@ abstract class AppDatabase : RoomDatabase() {
          * for the same reason as 9→10 and 10→11: the mirror is the product and a destructive
          * reset would drop the outbox with it.
          */
+        /**
+         * Version 13 adds the student's own notes on questions. A real migration, like every
+         * other schema change in this app: the mirror holds offline work, and a destructive
+         * reset would drop the outbox with it.
+         */
+        private val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `question_notes` (" +
+                        "`uid` TEXT NOT NULL, " +
+                        "`questionId` TEXT NOT NULL, " +
+                        "`updatedAtMs` INTEGER NOT NULL, " +
+                        "`payloadJson` TEXT NOT NULL, " +
+                        "PRIMARY KEY(`uid`, `questionId`))"
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_question_notes_uid` " +
+                        "ON `question_notes` (`uid`)"
+                )
+            }
+        }
+
         private val MIGRATION_11_12 = object : Migration(11, 12) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL(
@@ -213,7 +236,7 @@ abstract class AppDatabase : RoomDatabase() {
                     // re-pull their data from Firestore.
                     .addMigrations(
                         MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_8_9,
-                        MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12
+                        MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13
                     )
                     .fallbackToDestructiveMigration()
                     .build()

@@ -126,6 +126,18 @@ data class CachedBookmark(
     val payloadJson: String
 )
 
+@Entity(
+    tableName = "question_notes",
+    primaryKeys = ["uid", "questionId"],
+    indices = [Index(value = ["uid"])]
+)
+data class CachedNote(
+    val uid: String,
+    val questionId: String,
+    val updatedAtMs: Long,
+    val payloadJson: String
+)
+
 /**
  * A test the student explicitly downloaded for offline use.
  *
@@ -186,7 +198,7 @@ data class OutboxEntry(
     val attempts: Int = 0
 )
 
-enum class OutboxKind { SESSION, SESSION_RESET, ATTEMPT, BOOKMARK_ADD, BOOKMARK_REMOVE }
+enum class OutboxKind { SESSION, SESSION_RESET, ATTEMPT, BOOKMARK_ADD, BOOKMARK_REMOVE, NOTE, NOTE_REMOVE }
 
 @Dao
 interface ContentDao {
@@ -371,6 +383,21 @@ interface UserDataDao {
 
     @Query("SELECT * FROM bookmarks WHERE uid = :uid ORDER BY createdAtMs DESC")
     suspend fun bookmarks(uid: String): List<CachedBookmark>
+
+    @Query("SELECT * FROM question_notes WHERE uid = :uid ORDER BY updatedAtMs DESC")
+    fun notesFlow(uid: String): Flow<List<CachedNote>>
+
+    @Query("SELECT * FROM question_notes WHERE uid = :uid AND questionId = :questionId")
+    suspend fun note(uid: String, questionId: String): CachedNote?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertNote(note: CachedNote)
+
+    @Query("DELETE FROM question_notes WHERE uid = :uid AND questionId = :questionId")
+    suspend fun deleteNote(uid: String, questionId: String)
+
+    @Query("DELETE FROM question_notes WHERE uid = :uid")
+    suspend fun clearNotes(uid: String)
 }
 
 @Dao
@@ -473,6 +500,11 @@ internal object OfflineJson {
 
     fun encodeBookmark(bookmark: Bookmark): String = gson.toJson(bookmark)
     fun decodeBookmark(json: String): Bookmark = gson.fromJson(json, Bookmark::class.java)
+
+    fun encodeNote(note: QuestionNote): String = gson.toJson(note)
+    fun decodeNote(json: String): QuestionNote? =
+        if (json.isBlank()) null
+        else runCatching { gson.fromJson(json, QuestionNote::class.java) }.getOrNull()
 
     fun encodeSections(sections: List<TestSection>): String = gson.toJson(sections)
     fun decodeSections(json: String): List<TestSection> =

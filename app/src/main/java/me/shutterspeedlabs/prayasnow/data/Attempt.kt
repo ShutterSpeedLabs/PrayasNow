@@ -170,6 +170,22 @@ data class Bookmark(
     val createdAtMs: Long = System.currentTimeMillis()
 )
 
+/**
+ * A student's own note on a question.
+ *
+ * Notes are private and owner-writable, and they are the one piece of user content that is
+ * *not* derived from an attempt: a note is written before or after a run and lives as long as
+ * the student keeps it. Mirrors the bookmark pattern (owner-only, create/update/delete), and
+ * like bookmarks it is a revision aid rather than an assessment record.
+ */
+data class QuestionNote(
+    val questionId: String,
+    val testId: String,
+    val examId: String,
+    val body: String,
+    val updatedAtMs: Long = System.currentTimeMillis()
+)
+
 /** Aggregated numbers for Home and Profile, derived from the attempt history. */
 data class UserStats(
     val testsAttempted: Int = 0,

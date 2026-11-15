@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import me.shutterspeedlabs.prayasnow.data.Attempt
 import me.shutterspeedlabs.prayasnow.data.AttemptQuestion
 import me.shutterspeedlabs.prayasnow.data.Bookmark
+import me.shutterspeedlabs.prayasnow.data.QuestionNote
 import me.shutterspeedlabs.prayasnow.data.TestMode
 import me.shutterspeedlabs.prayasnow.data.TestScore
 import me.shutterspeedlabs.prayasnow.repository.AttemptRepository
@@ -31,6 +32,8 @@ data class ResultUiState(
      */
     val testScore: TestScore? = null,
     val bookmarkedIds: Set<String> = emptySet(),
+    /** Per-question notes, keyed by question id. Empty until the student writes one. */
+    val notes: Map<String, String> = emptyMap(),
     val error: String? = null
 )
 
@@ -79,6 +82,16 @@ class ResultViewModel @Inject constructor(
                     _uiState.update { it.copy(testScore = score) }
                 }
             }
+            // Notes are per-user and local-first, so they follow the mirror and update live as
+            // the student writes. Its own collector: the block above suspends on the attempt
+            // read and would otherwise delay the first emission.
+            viewModelScope.launch {
+                attemptRepository.notes(uid).collect { notes ->
+                    _uiState.update { state ->
+                        state.copy(notes = notes.associate { it.questionId to it.body })
+                    }
+                }
+            }
             viewModelScope.launch {
                 attemptRepository.bookmarks(uid).collect { marks ->
                     _uiState.update { it.copy(bookmarkedIds = marks.map { mark -> mark.questionId }.toSet()) }
@@ -110,6 +123,33 @@ class ResultViewModel @Inject constructor(
         )
         viewModelScope.launch {
             attemptRepository.setBookmark(uid, bookmark, add)
+        }
+    }
+
+    /**
+     * Saves or clears a note on a question.
+     *
+     * An empty body deletes the note rather than storing a blank one: a note with nothing in
+     * it is the student asking for it to be gone.
+     */
+    fun saveNote(question: AttemptQuestion, body: String) {
+        val uid = authRepository.currentUserId ?: return
+        val attempt = _uiState.value.attempt ?: return
+        viewModelScope.launch {
+            if (body.isBlank()) {
+                attemptRepository.deleteNote(uid, question.id)
+                _uiState.update { it.copy(notes = it.notes - question.id) }
+            } else {
+                val note = QuestionNote(
+                    questionId = question.id,
+                    testId = attempt.testId,
+                    examId = attempt.examId,
+                    body = body.trim(),
+                    updatedAtMs = System.currentTimeMillis()
+                )
+                attemptRepository.saveNote(uid, note)
+                _uiState.update { it.copy(notes = it.notes + (question.id to note.body)) }
+            }
         }
     }
 }

@@ -200,6 +200,11 @@
 
     <!-- Sharing a result card -->
     <string name="share_result">परिणाम साझा करें</string>
+    <string name="note_title">नोट</string>
+    <string name="note_label">आपका नोट</string>
+    <string name="note_hint">इस प्रश्न के बारे में जो याद रखना चाहें, वह लिखें।</string>
+    <string name="note_add">नोट जोड़ें</string>
+    <string name="note_edit">नोट संपादित करें</string>
     <string name="share_chooser">अपना परिणाम साझा करें</string>
     <string name="share_stats">%1$d सही • %2$d गलत • %3$d नहीं किए गए</string>
     <string name="share_failed">छवि नहीं बन सकी। फिर कोशिश करें।</string>

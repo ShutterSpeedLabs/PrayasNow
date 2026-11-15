@@ -198,6 +198,38 @@ class FirestoreRulesTest {
                 .set(mapOf("uid" to user, "bestPercent" to 100.0, "entrants" to 1)).await()
         }
 
+        // Notes are private and owner-writable, like bookmarks: a note written by someone
+        // else must never be readable, and the length cap is what keeps the document small.
+        attempt("write own note", true, problems) {
+            userDoc.collection("notes").document("probe-question")
+                .set(
+                    mapOf(
+                        "questionId" to "probe-question",
+                        "testId" to "probe-test",
+                        "examId" to "probe-exam",
+                        "body" to "Probe note",
+                        "updatedAtMs" to System.currentTimeMillis()
+                    )
+                ).await()
+        }
+        attempt("read own note", true, problems) {
+            userDoc.collection("notes").document("probe-question").get().await()
+        }
+        attempt("delete own note", true, problems) {
+            userDoc.collection("notes").document("probe-question").delete().await()
+        }
+        attempt("write someone else's note", false, problems) {
+            firestore.collection("users").document("someone-else")
+                .collection("notes").document("q")
+                .set(
+                    mapOf(
+                        "questionId" to "q",
+                        "body" to "x",
+                        "updatedAtMs" to 1L
+                    )
+                ).await()
+        }
+
         // Documents the pre-remediation client wrote. Nothing may add to them, but
         // deleteAccount() has to be able to clear them or they outlive the account.
         val legacyDoc = userDoc.collection("progress").document("probe-quiz")

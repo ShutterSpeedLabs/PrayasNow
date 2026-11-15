@@ -179,6 +179,18 @@ service cloud.firestore {
         allow delete: if isSelf(userId);
       }
 
+      // The student's own notes on a question. Private, owner-writable, and never visible to
+      // anyone else: a note is where a student admits what they did not understand, and that
+      // is not something to show a leaderboard.
+      match /notes/{questionId} {
+        allow read: if isSelf(userId);
+        allow create, update: if isSelf(userId)
+          && request.resource.data.questionId is string
+          && request.resource.data.body is string
+          && request.resource.data.body.size() <= 4000;
+        allow delete: if isSelf(userId);
+      }
+
       // Paths written by the pre-remediation client, kept readable so old installs can
       // still see their history. New writes are refused, but the owner can still delete
       // these documents: `write` covers delete, and an account deletion that could not

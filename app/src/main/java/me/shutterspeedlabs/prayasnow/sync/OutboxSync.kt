@@ -14,6 +14,7 @@ import me.shutterspeedlabs.prayasnow.data.AppDatabase
 import me.shutterspeedlabs.prayasnow.data.Attempt
 import me.shutterspeedlabs.prayasnow.data.Bookmark
 import me.shutterspeedlabs.prayasnow.data.OfflineJson
+import me.shutterspeedlabs.prayasnow.data.QuestionNote
 import me.shutterspeedlabs.prayasnow.data.OutboxEntry
 import me.shutterspeedlabs.prayasnow.data.OutboxKind
 import me.shutterspeedlabs.prayasnow.data.TestSession
@@ -81,6 +82,20 @@ class OutboxSync @Inject constructor(
     suspend fun enqueueBookmarkRemove(uid: String, questionId: String) = put(
         uid = uid,
         kind = OutboxKind.BOOKMARK_REMOVE,
+        docId = questionId,
+        payload = ""
+    )
+
+    suspend fun enqueueNote(uid: String, note: QuestionNote) = put(
+        uid = uid,
+        kind = OutboxKind.NOTE,
+        docId = note.questionId,
+        payload = OfflineJson.encodeNote(note)
+    )
+
+    suspend fun enqueueNoteRemove(uid: String, questionId: String) = put(
+        uid = uid,
+        kind = OutboxKind.NOTE_REMOVE,
         docId = questionId,
         payload = ""
     )
@@ -181,6 +196,21 @@ class OutboxSync @Inject constructor(
             OutboxKind.BOOKMARK_REMOVE -> remoteCall {
                 bookmarks(entry.uid).document(entry.docId).delete().await()
             }
+
+            OutboxKind.NOTE -> {
+                val note = OfflineJson.decodeNote(entry.payloadJson)
+                if (note == null) {
+                    database.outboxDao().delete(entry.id)
+                    return
+                }
+                remoteCall {
+                    notes(entry.uid).document(note.questionId).set(note.toWire()).await()
+                }
+            }
+
+            OutboxKind.NOTE_REMOVE -> remoteCall {
+                notes(entry.uid).document(entry.docId).delete().await()
+            }
         }
     }
 
@@ -211,6 +241,9 @@ class OutboxSync @Inject constructor(
 
     private fun bookmarks(uid: String) =
         firestore.collection("users").document(uid).collection("bookmarks")
+
+    private fun notes(uid: String) =
+        firestore.collection("users").document(uid).collection("notes")
 
     /**
      * Connectivity and quota failures clear up on their own; a permission or payload

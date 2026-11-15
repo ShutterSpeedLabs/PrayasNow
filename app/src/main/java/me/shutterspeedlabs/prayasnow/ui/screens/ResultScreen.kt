@@ -26,12 +26,15 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.StickyNote2
+import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -40,7 +43,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -136,7 +141,8 @@ fun ResultScreen(
                 padding = padding,
                 onRetake = onRetake,
                 onHome = onHome,
-                onToggleBookmark = viewModel::toggleBookmark
+                onToggleBookmark = viewModel::toggleBookmark,
+                onSaveNote = viewModel::saveNote
             )
         }
     }
@@ -148,7 +154,8 @@ private fun ResultContent(
     padding: PaddingValues,
     onRetake: (testId: String, mode: TestMode) -> Unit,
     onHome: () -> Unit,
-    onToggleBookmark: (AttemptQuestion) -> Unit
+    onToggleBookmark: (AttemptQuestion) -> Unit,
+    onSaveNote: (AttemptQuestion, String) -> Unit
 ) {
     val attempt = state.attempt ?: return
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -218,7 +225,9 @@ private fun ResultContent(
                                 question = question,
                                 attempt = attempt,
                                 bookmarked = question.id in state.bookmarkedIds,
-                                onToggleBookmark = { onToggleBookmark(question) }
+                                note = state.notes[question.id].orEmpty(),
+                                onToggleBookmark = { onToggleBookmark(question) },
+                                onSaveNote = { onSaveNote(question, it) }
                             )
                         }
                     }
@@ -315,6 +324,38 @@ private fun ShareResultButton(
 /** Holds the offscreen card's View so the share click can draw it. */
 private class CardHost {
     var view: android.view.View? = null
+}
+
+@Composable
+private fun NoteDialog(
+    initial: String,
+    onSave: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var body by rememberSaveable { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.note_title)) },
+        text = {
+            OutlinedTextField(
+                value = body,
+                onValueChange = { body = it.take(NOTE_LIMIT) },
+                label = { Text(stringResource(R.string.note_label)) },
+                placeholder = { Text(stringResource(R.string.note_hint)) },
+                minLines = 3,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSave(body.trim()) },
+                enabled = body.isNotBlank()
+            ) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        }
+    )
 }
 
 /** The card itself: what a student's friends see, and nothing else. */
@@ -982,7 +1023,9 @@ private fun SolutionCard(
     question: AttemptQuestion,
     attempt: Attempt,
     bookmarked: Boolean,
-    onToggleBookmark: () -> Unit
+    note: String,
+    onToggleBookmark: () -> Unit,
+    onSaveNote: (String) -> Unit
 ) {
     val response = attempt.responseFor(question.id)
     val selected = response?.selectedIndex ?: -1
@@ -1000,6 +1043,27 @@ private fun SolutionCard(
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.weight(1f)
                 )
+                var editingNote by rememberSaveable(question.id) { mutableStateOf(false) }
+                IconButton(onClick = { editingNote = true }) {
+                    Icon(
+                        imageVector = if (note.isBlank()) Icons.Default.NoteAdd else Icons.Default.StickyNote2,
+                        contentDescription = stringResource(
+                            if (note.isBlank()) R.string.note_add else R.string.note_edit
+                        ),
+                        tint = if (note.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant
+                        else MaterialTheme.colorScheme.tertiary
+                    )
+                }
+                if (editingNote) {
+                    NoteDialog(
+                        initial = note,
+                        onSave = { body ->
+                            editingNote = false
+                            onSaveNote(body)
+                        },
+                        onDismiss = { editingNote = false }
+                    )
+                }
                 IconButton(onClick = onToggleBookmark) {
                     Icon(
                         if (bookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
@@ -1010,6 +1074,34 @@ private fun SolutionCard(
                         tint = if (bookmarked) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            }
+            if (note.isNotBlank()) {
+                // A note is shown where it is written: on the solution the student was
+                // looking at when they wrote it, not on a separate screen.
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.tertiaryContainer
+                ) {
+                    Row(modifier = Modifier.padding(10.dp)) {
+                        Icon(
+                            Icons.Default.StickyNote2,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = note,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 8.dp)
+                        )
+                    }
                 }
             }
             if (question.formulaDisplay.isNotBlank() || question.latexFormula.isNotBlank()) {
@@ -1140,3 +1232,6 @@ private const val SHARE_CARD_WIDTH_DP = 360
 
 /** How far offscreen the capture card is translated, in pixels. */
 private const val SHARE_CARD_OFFSET_PX = 100_000f
+
+/** A note is capped in the rules and here, so the two cannot drift. */
+private const val NOTE_LIMIT = 4000

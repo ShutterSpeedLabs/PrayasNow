@@ -213,6 +213,11 @@
 
     <!-- Sharing a result card -->
     <string name="share_result">Share result</string>
+    <string name="note_title">Note</string>
+    <string name="note_label">Your note</string>
+    <string name="note_hint">Write what you want to remember about this question.</string>
+    <string name="note_add">Add note</string>
+    <string name="note_edit">Edit note</string>
     <string name="share_chooser">Share your result</string>
     <string name="share_stats">%1$d correct • %2$d incorrect • %3$d unattempted</string>
     <string name="share_failed">Could not create the image. Try again.</string>

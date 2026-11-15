@@ -252,3 +252,25 @@ internal fun DocumentSnapshot.toBookmarkOrNull(): Bookmark? {
         createdAtMs = (get("createdAtMs") as? Number)?.toLong() ?: System.currentTimeMillis()
     )
 }
+
+internal fun QuestionNote.toWire(): Map<String, Any> = mapOf(
+    "questionId" to questionId,
+    "testId" to testId,
+    "examId" to examId,
+    "body" to body,
+    "updatedAtMs" to updatedAtMs
+)
+
+internal fun DocumentSnapshot.toNoteOrNull(): QuestionNote? {
+    val questionId = getString("questionId") ?: id
+    val body = getString("body")
+    // An empty body is a deleted note, not a note with nothing in it.
+    if (body.isNullOrBlank()) return null
+    return QuestionNote(
+        questionId = questionId,
+        testId = getString("testId").orEmpty(),
+        examId = getString("examId").orEmpty(),
+        body = body,
+        updatedAtMs = (get("updatedAtMs") as? Number)?.toLong() ?: 0L
+    )
+}
