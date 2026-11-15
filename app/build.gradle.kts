@@ -113,6 +113,10 @@ dependencies {
     // Background sync of offline quiz data
     implementation(libs.androidx.work.runtime.ktx)
 
+    // @HiltWorker: injects the Room database and reminder settings into the worker
+    implementation("androidx.hilt:hilt-work:1.2.0")
+    kapt("androidx.hilt:hilt-compiler:1.2.0")
+
     // DataStore — persisted "last synced" timestamp gating catalogue sync
     implementation(libs.androidx.datastore.preferences)
     

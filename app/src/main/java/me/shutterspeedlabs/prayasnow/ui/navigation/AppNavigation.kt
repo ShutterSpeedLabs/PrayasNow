@@ -54,6 +54,9 @@ object Route {
     /** Spaced-repetition queue over saved questions and past mistakes. */
     const val REVIEW = "review"
 
+    /** Notification and reminder preferences. */
+    const val REMINDERS = "reminders"
+
     /** Offline full-text search over the question mirror. */
     const val SEARCH = "search"
 

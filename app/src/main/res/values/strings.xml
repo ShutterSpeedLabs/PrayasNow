@@ -222,6 +222,38 @@
     <string name="share_stats">%1$d correct • %2$d incorrect • %3$d unattempted</string>
     <string name="share_failed">Could not create the image. Try again.</string>
 
+    <!-- Notifications and reminders -->
+    <string name="notify_channel_daily">Daily quiz</string>
+    <string name="notify_channel_daily_desc">A reminder to keep the daily quiz streak.</string>
+    <string name="notify_channel_streak">Streak at risk</string>
+    <string name="notify_channel_streak_desc">A warning when your streak is about to end.</string>
+    <string name="notify_channel_resume">Unfinished tests</string>
+    <string name="notify_channel_resume_desc">A reminder about a test you left mid-way.</string>
+    <string name="notify_daily_title">Your daily quiz is ready</string>
+    <string name="notify_daily_body">A few questions keeps the streak alive. Takes about 5 minutes.</string>
+    <string name="notify_streak_title">Your %1$d-day streak ends today</string>
+    <string name="notify_streak_body">Answer one question to keep it going.</string>
+    <string name="notify_resume_title">You have a test in progress</string>
+    <string name="notify_resume_body">Pick up where you left off — your answers are saved.</string>
+    <string name="notify_permission_title">Turn on reminders</string>
+    <string name="notify_permission_body">Get a nudge for your daily quiz and streaks. You can turn it off any time.</string>
+    <string name="notify_permission_allow">Allow</string>
+    <string name="notify_permission_denied">Notifications are off. You can enable them in system settings.</string>
+
+    <!-- Reminders settings -->
+    <string name="reminders_title">Reminders</string>
+    <string name="reminders_intro">Choose when PrayasNow may nudge you. Reminders are optional and off by default.</string>
+    <string name="reminders_daily">Daily quiz reminder</string>
+    <string name="reminders_daily_sub">A nudge at the time you pick, if the daily quiz is still waiting.</string>
+    <string name="reminders_streak">Streak at risk</string>
+    <string name="reminders_streak_sub">One reminder if your streak is about to end today.</string>
+    <string name="reminders_resume">Unfinished tests</string>
+    <string name="reminders_resume_sub">A reminder if you left a test mid-way and never came back.</string>
+    <string name="reminders_hour">Reminder time: %1$s:00</string>
+    <string name="reminders_saved">Reminder settings saved</string>
+    <string name="reminders_none_title">Nothing to be reminded about</string>
+    <string name="reminders_none_message">Practise a little first — reminders become useful once there is a streak to protect.</string>
+
     <!-- Question images -->
     <string name="question_image_cd">Question image</string>
     <string name="question_image_failed">Could not load the image</string>
@@ -302,6 +334,8 @@
     <string name="syllabus_empty_title">Nothing to track yet</string>
     <string name="syllabus_entry_meta">See what you have met, and what is left</string>
     <string name="syllabus_empty_message">Once questions are available for this exam, coverage shows here.</string>
+    <string name="action_minus">−</string>
+    <string name="action_plus">+</string>
     <string name="action_done">Done</string>
     <string name="history_explore">Explore tests</string>
     <string name="history_attempt_meta">%1$d of %2$d correct • %3$d%% accuracy</string>
@@ -327,6 +361,7 @@
     <string name="profile_bookmarks_count">%1$d saved</string>
     <string name="profile_mistakes_subtitle">Questions to revise</string>
     <string name="profile_privacy">Privacy policy</string>
+    <string name="profile_reminders_subtitle">Off by default</string>
     <string name="profile_privacy_subtitle">How your data is stored and deleted</string>
     <string name="profile_admin_subtitle">Manage exams, tests, and questions</string>
     <string name="profile_sign_out_title">Sign out?</string>

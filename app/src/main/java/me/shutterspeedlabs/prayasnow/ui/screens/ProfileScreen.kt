@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -74,6 +75,7 @@ fun ProfileScreen(
     onOpenMistakes: () -> Unit,
     onOpenAdmin: () -> Unit,
     onOpenPrivacy: () -> Unit,
+    onOpenReminders: () -> Unit,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val authState by authViewModel.authState.collectAsState()
@@ -210,6 +212,14 @@ fun ProfileScreen(
                         onClick = onOpenAdmin
                     )
                 }
+            }
+            item {
+                MenuRow(
+                    icon = Icons.Default.Notifications,
+                    title = stringResource(R.string.reminders_title),
+                    subtitle = stringResource(R.string.profile_reminders_subtitle),
+                    onClick = onOpenReminders
+                )
             }
             item {
                 MenuRow(

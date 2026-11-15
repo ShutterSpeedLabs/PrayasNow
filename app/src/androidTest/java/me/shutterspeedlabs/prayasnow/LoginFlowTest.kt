@@ -2,12 +2,14 @@ package me.shutterspeedlabs.prayasnow
 
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -88,6 +90,12 @@ class LoginFlowTest {
             showing(context.getString(R.string.profile_menu_title))
         }
         val signOut = context.getString(R.string.action_sign_out)
+        // The menu is a scrolling LazyColumn and has grown (mistakes, reminders), so the
+        // destructive row at the bottom is not composed until scrolled to.
+        composeRule.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(10)
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithText(signOut).fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onAllNodesWithText(signOut).onFirst().performClick()
         composeRule.waitUntil(10_000) { showing(context.getString(R.string.profile_sign_out_title)) }
         composeRule.onAllNodesWithText(signOut).onLast().performClick()

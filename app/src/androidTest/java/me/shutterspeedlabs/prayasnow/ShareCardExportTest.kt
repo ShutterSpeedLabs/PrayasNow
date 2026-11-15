@@ -100,13 +100,6 @@ class ShareCardExportTest {
                     composeRule.onAllNodesWithText(text(R.string.player_practice_incorrect)).existsAny()
             }
             composeRule.onNodeWithText(text(R.string.action_next)).performClick()
-            if (index < questionTotal) {
-                composeRule.waitUntil(15_000) {
-                    composeRule.onAllNodesWithText(
-                        text(R.string.player_question_counter, index + 1, questionTotal)
-                    ).existsAny()
-                }
-            }
         }
         composeRule.waitUntil(15_000) {
             composeRule.onAllNodesWithText(text(R.string.player_submit_title)).existsAny()

@@ -37,6 +37,7 @@ import me.shutterspeedlabs.prayasnow.ui.screens.LeaderboardScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.MistakesScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.PlayerScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.PrivacyPolicyScreen
+import me.shutterspeedlabs.prayasnow.ui.screens.RemindersScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.ReviewScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.SearchScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.SyllabusScreen
@@ -126,6 +127,7 @@ fun MainScreen(authViewModel: AuthViewModel) {
                     onOpenBookmarks = { navController.navigate(Route.BOOKMARKS) { launchSingleTop = true } },
                     onOpenMistakes = { navController.navigate(Route.MISTAKES) { launchSingleTop = true } },
                     onOpenAdmin = { navController.navigate(Route.ADMIN) { launchSingleTop = true } },
+                    onOpenReminders = { navController.navigate(Route.REMINDERS) { launchSingleTop = true } },
                     onOpenPrivacy = { navController.navigate(Route.PRIVACY) { launchSingleTop = true } }
                 )
             }
@@ -270,6 +272,10 @@ fun MainScreen(authViewModel: AuthViewModel) {
 
             composable(Route.REVIEW) {
                 ReviewScreen(onBack = { navController.navigateUp() })
+            }
+
+            composable(Route.REMINDERS) {
+                RemindersScreen(onBack = { navController.navigateUp() })
             }
 
             composable(Route.SEARCH) {

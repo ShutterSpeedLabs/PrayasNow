@@ -1,6 +1,7 @@
 package me.shutterspeedlabs.prayasnow
 
 import android.content.Context
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import org.junit.Assume.assumeTrue
 
@@ -66,6 +68,11 @@ fun ComposeTestRule.signedInAs(tag: String, context: Context) {
     if (showing(home)) {
         onAllNodes(hasText(text(R.string.nav_profile)) and hasClickAction()).onLast().performClick()
         waitUntil(20_000) { showing(text(R.string.profile_menu_title)) }
+        // The Profile menu is a scrolling LazyColumn and has grown (mistakes, reminders), so
+        // the destructive row at the bottom may not be composed. Scroll to the end first: a
+        // fixed index would be wrong for the admin menu, which has more rows.
+        onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(10)
+        waitUntil(10_000) { showing(text(R.string.action_sign_out)) }
         onAllNodesWithText(text(R.string.action_sign_out)).onFirst().performClick()
         waitUntil(10_000) { showing(text(R.string.profile_sign_out_title)) }
         onAllNodesWithText(text(R.string.action_sign_out)).onLast().performClick()

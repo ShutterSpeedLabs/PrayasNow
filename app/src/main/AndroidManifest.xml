@@ -5,6 +5,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- Android 13+ requires runtime consent to post. Requested from Profile → Reminders,
+         not on first launch: a permission prompt before the student knows what the app does
+         is a prompt they deny. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".PrayasNowApp"
         android:allowBackup="false"

@@ -312,6 +312,27 @@ interface UserDataDao {
     @Query("SELECT * FROM sessions WHERE uid = :uid AND testId = :testId")
     suspend fun session(uid: String, testId: String): CachedSession?
 
+    /**
+     * In-progress sessions whose newest change is older than [cutoff].
+     *
+     * A run the student is actively answering is excluded, so a reminder only ever reaches
+     * abandoned runs rather than interrupting a test in progress.
+     */
+    @Query(
+        "SELECT * FROM sessions WHERE uid = :uid AND state = 'IN_PROGRESS' " +
+            "AND updatedAtMs < :cutoff"
+    )
+    suspend fun staleSessions(uid: String, cutoff: Long): List<CachedSession>
+
+    @Query("SELECT * FROM attempts WHERE uid = :uid ORDER BY submittedAtMs DESC")
+    suspend fun attemptsOnce(uid: String): List<CachedAttempt>
+
+    @Query("SELECT * FROM sessions WHERE uid = :uid AND state = 'IN_PROGRESS'")
+    suspend fun activeSessions(uid: String): List<CachedSession>
+
+    @Query("SELECT COUNT(*) FROM bookmarks WHERE uid = :uid")
+    suspend fun bookmarkCountOnce(uid: String): Int
+
     @Query(
         "SELECT * FROM sessions WHERE uid = :uid AND testId = :testId AND state = 'IN_PROGRESS' " +
             "ORDER BY updatedAtMs DESC LIMIT 1"

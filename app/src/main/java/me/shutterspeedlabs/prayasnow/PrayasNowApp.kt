@@ -1,6 +1,7 @@
 package me.shutterspeedlabs.prayasnow
 
 import android.app.Application
+import me.shutterspeedlabs.prayasnow.notify.Reminders
 import me.shutterspeedlabs.prayasnow.sync.OutboxSync
 import com.google.firebase.FirebaseApp
 import dagger.hilt.android.HiltAndroidApp
@@ -16,5 +17,6 @@ class PrayasNowApp : Application() {
         configureEmulators()
         // Delivers writes left over from a previous offline session.
         outboxSync.schedule()
+        Reminders.schedule(this)
     }
 }

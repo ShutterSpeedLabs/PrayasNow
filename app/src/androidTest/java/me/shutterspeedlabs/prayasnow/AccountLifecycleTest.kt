@@ -108,10 +108,32 @@ class AccountLifecycleTest {
 
         clickNav(text(R.string.nav_profile))
         waitForValue(text(R.string.profile_menu_title))
+        // The menu is a scrolling LazyColumn and has grown (mistakes, reminders), so scroll
+        // before looking for the row at the bottom.
+        composeRule.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(10)
+        waitForValue(text(R.string.action_sign_out))
         composeRule.onAllNodesWithText(text(R.string.action_sign_out)).onFirst().performClick()
         waitForValue(text(R.string.profile_sign_out_title))
         composeRule.onAllNodesWithText(text(R.string.action_sign_out)).onLast().performClick()
         waitForValue(text(R.string.login_welcome_subtitle))
+    }
+
+    /**
+     * Relaunches the activity after a sign-out.
+     *
+     * MIUI blocks background activity starts, and sign-out finishes the task, so the login
+     * screen can be gone by the time the next step runs. `am start` through the shell is the
+     * documented workaround (see README), and it is idempotent: an already-running activity is
+     * just brought forward.
+     */
+    private fun relaunchIfNeeded() {
+        runCatching {
+            val pfd: ParcelFileDescriptor = instrumentation.uiAutomation
+                .executeShellCommand("am start -n me.shutterspeedlabs.prayasnow/.MainActivity")
+            FileInputStream(pfd.fileDescriptor).use { it.readBytes() }
+            pfd.close()
+        }
+        awaitComposeRoot()
     }
 
     private fun signUp(name: String, email: String, password: String) {
@@ -135,11 +157,13 @@ class AccountLifecycleTest {
 
         signOutIfSignedIn()
         shot("30_login")
+        relaunchIfNeeded()
 
         signUp("Delete Me", email, password)
         shot("31_signed_up_home")
 
         signOutIfSignedIn()
+        relaunchIfNeeded()
 
         // Sign back in with the same credentials: this is the path a returning user takes.
         val fields = composeRule.onAllNodes(hasSetTextAction())

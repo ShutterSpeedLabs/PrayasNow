@@ -209,6 +209,38 @@
     <string name="share_stats">%1$d सही • %2$d गलत • %3$d नहीं किए गए</string>
     <string name="share_failed">छवि नहीं बन सकी। फिर कोशिश करें।</string>
 
+    <!-- Notifications and reminders -->
+    <string name="notify_channel_daily">दैनिक क्विज़</string>
+    <string name="notify_channel_daily_desc">दैनिक क्विज़ की लय बनाए रखने के लिए अनुस्मारक।</string>
+    <string name="notify_channel_streak">लय जोखिम में</string>
+    <string name="notify_channel_streak_desc">आपकी लय समाप्त होने से पहले चेतावनी।</string>
+    <string name="notify_channel_resume">अधूरी टेस्ट</string>
+    <string name="notify_channel_resume_desc">आपके द्वारा अध midway छोड़ी गई टेस्ट के लिए अनुस्मारक।</string>
+    <string name="notify_daily_title">आपकी दैनिक क्विज़ तैयार है</string>
+    <string name="notify_daily_body">कुछ प्रश्न लय बनाए रखते हैं। लगभग 5 मिनट लगेंगे।</string>
+    <string name="notify_streak_title">आपकी %1$d-दिन की लय आज समाप्त होती है</string>
+    <string name="notify_streak_body">लय बनाए रखने के लिए एक प्रश्न का उत्तर दें।</string>
+    <string name="notify_resume_title">आपकी एक टेस्ट अधूरी है</string>
+    <string name="notify_resume_body">जहाँ छोड़ा था वहीं से शुरू करें — आपके उत्तर सहेजे गए हैं।</string>
+    <string name="notify_permission_title">अनुस्मारक चालू करें</string>
+    <string name="notify_permission_body">दैनिक क्विज़ और लय के लिए अनुस्मारक पाएँ। इसे कभी भी बंद कर सकते हैं।</string>
+    <string name="notify_permission_allow">अनुमति दें</string>
+    <string name="notify_permission_denied">सूचनाएँ बंद हैं। इन्हें सिस्टम सेटिंग्स में चालू करें।</string>
+
+    <!-- Reminders settings -->
+    <string name="reminders_title">अनुस्मारक</string>
+    <string name="reminders_intro">चुनें कि PrayasNow कब आपको याद दिलाए। अनुस्मारक वैकल्पिक हैं और डिफ़ॉल्ट रूप से बंद हैं।</string>
+    <string name="reminders_daily">दैनिक क्विज़ अनुस्मारक</string>
+    <string name="reminders_daily_sub">आपके चुने समय पर एक अनुस्मारक, यदि दैनिक क्विज़ अभी बाकी है।</string>
+    <string name="reminders_streak">लय जोखिम में</string>
+    <string name="reminders_streak_sub">यदि आपकी लय आज समाप्त होने वाली है तो एक अनुस्मारक।</string>
+    <string name="reminders_resume">अधूरी टेस्ट</string>
+    <string name="reminders_resume_sub">यदि आपने टेस्ट बीच में छोड़ दी और वापस नहीं आए तो अनुस्मारक।</string>
+    <string name="reminders_hour">अनुस्मारक समय: %1$s:00</string>
+    <string name="reminders_saved">अनुस्मारक सेटिंग्स सहेजी गईं</string>
+    <string name="reminders_none_title">याद दिलाने के लिए कुछ नहीं</string>
+    <string name="reminders_none_message">पहले थोड़ा अभ्यास करें — लय बनने के बाद ही अनुस्मारक उपयोगी होते हैं।</string>
+
     <!-- Question images -->
     <string name="question_image_cd">प्रश्न चित्र</string>
     <string name="question_image_failed">चित्र लोड नहीं हो सका</string>
@@ -286,6 +318,8 @@
     <string name="syllabus_empty_title">Nothing to track yet</string>
     <string name="syllabus_entry_meta">देखें कि आप क्या पढ़ चुके हैं और क्या बाकी है</string>
     <string name="syllabus_empty_message">Once questions are available for this exam, coverage shows here.</string>
+    <string name="action_minus">घटाएँ</string>
+    <string name="action_plus">बढ़ाएँ</string>
     <string name="action_done">हो गया</string>
     <string name="history_explore">टेस्ट देखें</string>
     <string name="history_attempt_meta">%2$d में से %1$d सही • %3$d%% सटीकता</string>
@@ -310,6 +344,7 @@
     <string name="profile_bookmarks_count">%1$d सहेजे गए</string>
     <string name="profile_mistakes_subtitle">दोबारा देखने के प्रश्न</string>
     <string name="profile_privacy">गोपनीयता नीति</string>
+    <string name="profile_reminders_subtitle">डिफ़ॉल्ट रूप से बंद</string>
     <string name="profile_privacy_subtitle">आपका डेटा कैसे संग्रहीत और हटाया जाता है</string>
     <string name="profile_admin_subtitle">परीक्षाएँ, टेस्ट और प्रश्न प्रबंधित करें</string>
     <string name="profile_sign_out_title">साइन आउट करें?</string>
