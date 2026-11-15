@@ -10,7 +10,7 @@ key. This file records exactly how, so the process is reproducible.
 | --- | --- |
 | `tools/build_pyq_pack.js` | Converts the source corpus into PrayasNow content packs |
 | `tools/load_pack_emulator.js` | Loads a pack into the running Firestore emulator (Admin SDK) |
-| `scripts/seed_content.js` | Publishes a pack to a real project (needs a service-account key) |
+| `scripts/seed_content.js` | Publishes a pack to a real project, using the Firebase CLI login or a service-account key |
 
 ## Source corpus
 
@@ -57,20 +57,57 @@ Current output: **7 exams, 1,382 papers, 148,050 questions** (2019–2026), ~281
 
 ## Publish to a real project
 
+No service-account key is needed if the machine is already logged in to the Firebase CLI:
+
 ```bash
-# npm install firebase-admin   (run once, in a directory with node_modules)
-export GOOGLE_APPLICATION_CREDENTIALS=/path/to/serviceAccountKey.json
-node scripts/seed_content.js /path/to/serviceAccountKey.json \
-  --pack /tmp/opencode/publish/ssc-cgl.json
+./node_modules/.bin/firebase login:list          # confirm who you are
+node scripts/seed_content.js --pack content_packs/ssc-stenographer.json
 ```
 
-Repeat for each file. `seed_content.js` batches writes and is idempotent — re-running
-updates the same documents by id rather than duplicating them, so an interrupted import can
-be resumed by running the same file again.
+The script mints an OAuth token from the CLI's stored refresh token and writes through the
+Firestore REST API. The Node client refuses refresh-token credentials, which is why this used
+to require a downloaded key.
 
-**Cost:** writes are the only real charge. 148k questions + 1,382 tests + 7 exams ≈
-176k document writes, roughly **$0.32** at standard pricing, plus about **$0.05/month** for
-storage. Reads dominate after that, and only when students open tests.
+To publish a specific project: `--project <id>` (default comes from `.firebaserc`).
+
+With a service-account key instead (CI, or a machine with no CLI login):
+
+```bash
+export GOOGLE_APPLICATION_CREDENTIALS=/path/to/serviceAccountKey.json
+node scripts/seed_content.js /path/to/serviceAccountKey.json --pack content_packs/ssc-cgl.json
+```
+
+Flags:
+
+| Flag | Effect |
+| --- | --- |
+| `--pack FILE` | Publish one pack (repeatable). Default: the bundled starter packs |
+| `--resume` | Skip documents that already exist, so an interrupted import costs only the remainder |
+| `--dry-run` | Report what would be written, and how much of the daily quota it needs |
+| `--project ID` | Project to write to |
+
+Without `--resume`, re-running a pack rewrites every document by id (idempotent, no
+duplicates). With it, re-running writes only what is missing.
+
+### The daily write quota is the real limit on Spark
+
+The project is on the free Spark plan, where Firestore allows **20,000 writes per day** —
+shared with the app's own writes (attempts, notes, bookmarks). The full corpus is 149,439
+writes, so it needs about eight days, and each of those days spends the whole budget.
+
+That has two consequences worth knowing before you start:
+
+- A pack bigger than the daily quota (CGL, CHSL, GD, MTS) can never finish in one run.
+  Use `--resume`; each run makes progress and the next one continues.
+- A run that is cut off mid-pack leaves **tests with missing questions**, because the writes
+  are ordered exam → questions → tests. An exam with no tests shows "nothing here yet";
+  a test that promises 107 questions and delivers 40 is worse. Re-run with `--resume`.
+
+On the Blaze plan the same import is a single ~17-minute run for roughly **$0.30**, and the
+quota stops being a constraint. That is the faster option if you are willing to upgrade.
+
+**Cost on Blaze:** 149,439 writes ≈ $0.27, plus ~180 MB of storage at about $0.05/month.
+Reads dominate after that, and only when students open tests.
 
 ## Verify on a device first
 

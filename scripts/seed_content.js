@@ -4,12 +4,16 @@
  * seeding from a service account and publishing from the admin panel cannot drift apart.
  *
  * Usage:
- *   npm install firebase-admin
- *   node scripts/seed_content.js /path/to/serviceAccountKey.json
- *   node scripts/seed_content.js key.json --pack path/to/other_pack.json
+ *   # Uses the Firebase CLI login (recommended: no key to download or protect)
+ *   node scripts/seed_content.js --pack content_packs/ssc-cgl.json
+ *
+ *   # Or with an explicit service-account key, for CI or a machine with no CLI login
+ *   node scripts/seed_content.js /path/to/serviceAccountKey.json --pack path/to/other_pack.json
  *
  * With no --pack arguments it publishes the packs bundled in app/src/main/assets, which
  * is what a fresh install seeds itself from.
+ *
+ * --project <id> overrides the project; otherwise .firebaserc's default is used.
  *
  * Set ADMIN_UID=<firebase uid> to also create admins/{uid}. That document is what unlocks
  * the admin panel, and Firestore rules deny all client writes to it.
@@ -21,26 +25,63 @@ const fs = require('fs');
 const path = require('path');
 
 const args = process.argv.slice(2);
-const credentialPath = args.find((arg) => !arg.startsWith('--'));
-if (!credentialPath) {
-  console.error('Usage: node scripts/seed_content.js <serviceAccountKey.json> [--pack file]');
-  process.exit(1);
-}
 
+// Positional arguments are values for their flag, so `--pack file.json` must not mistake
+// file.json for a credential path.
+const positional = [];
 const packFlags = [];
-args.forEach((arg, index) => {
-  if (arg === '--pack') packFlags.push(args[index + 1]);
-});
-if (packFlags.some((file) => !file)) {
-  console.error('--pack needs a file path.');
+const projectFlags = [];
+const flags = new Set();
+for (let index = 0; index < args.length; index += 1) {
+  const arg = args[index];
+  if (arg === '--pack') packFlags.push(args[(index += 1)]);
+  else if (arg === '--project') projectFlags.push(args[(index += 1)]);
+  else if (arg === '--resume' || arg === '--dry-run') flags.add(arg.slice(2));
+  else positional.push(arg);
+}
+if (packFlags.some((file) => !file) || projectFlags.some((project) => !project)) {
+  console.error('--pack and --project need a value.');
   process.exit(1);
 }
+const credentialPath = positional[0];
 
-const admin = require('firebase-admin');
-admin.initializeApp({ credential: admin.credential.cert(require(path.resolve(credentialPath))) });
-
-const db = admin.firestore();
+// Imported only when a service-account key is supplied: the CLI-login path needs no key and
+// must not fail because firebase-admin is installed under functions/ rather than at the root.
 const BATCH_LIMIT = 400;
+
+let backend;
+if (credentialPath) {
+  // Imported here, not at the top: the CLI-login path needs no key and must not fail because
+  // firebase-admin lives under functions/node_modules rather than at the repository root.
+  const admin = require('firebase-admin');
+  admin.initializeApp({ credential: admin.credential.cert(require(path.resolve(credentialPath))) });
+  const db = admin.firestore();
+  backend = {
+    name: 'service account',
+    async putAll(writes) {
+      for (let offset = 0; offset < writes.length; offset += BATCH_LIMIT) {
+        const batch = db.batch();
+        writes
+          .slice(offset, offset + BATCH_LIMIT)
+          .forEach(({ collection, id, data }) => batch.set(db.collection(collection).doc(id), data));
+        await batch.commit();
+      }
+    },
+    async listIds(collection, { field, value }) {
+      const snapshot = await db.collection(collection).where(field, '==', value).select();
+      return new Set(snapshot.docs.map((doc) => doc.id));
+    },
+  };
+} else {
+  const { fromCliLogin } = require('./lib/firestore_rest');
+  backend = fromCliLogin({
+    projectId: projectFlags[0],
+    projectRoot: path.join(__dirname, '..'),
+  });
+  // Not a spread: the backend's methods live on its prototype, and spreading an instance
+  // would drop them.
+  backend.name = 'firebase CLI login';
+}
 
 const defaultPacks = [
   '../app/src/main/assets/sample_content_school.json',
@@ -154,14 +195,6 @@ function flatten(pack) {
   return { exams, tests, questions };
 }
 
-async function commitInBatches(writes) {
-  for (let offset = 0; offset < writes.length; offset += BATCH_LIMIT) {
-    const batch = db.batch();
-    writes.slice(offset, offset + BATCH_LIMIT).forEach((write) => batch.set(write.ref, write.data));
-    await batch.commit();
-  }
-}
-
 async function seed() {
   const files = packFlags.length ? packFlags.map((file) => path.resolve(file)) : defaultPacks;
   const packs = files.map((file) => {
@@ -173,22 +206,67 @@ async function seed() {
   const tests = packs.flatMap((pack) => pack.tests);
   const questions = packs.flatMap((pack) => pack.questions);
 
+  let selectedTests = tests;
+  let selectedQuestions = questions;
+
+  if (flags.has('resume')) {
+    // Skip documents that already exist. Without this, a pack larger than the daily write
+    // quota can never finish: each attempt restarts from the first document and is cut off
+    // at the same point.
+    selectedTests = [];
+    selectedQuestions = [];
+    for (const exam of exams) {
+      const existingTests = await backend.listIds('tests', { field: 'examId', value: exam.id });
+      const existingQuestions = await backend.listIds('questions', { field: 'examId', value: exam.id });
+      console.log(`  ${exam.name}: ${existingTests.size} tests and ${existingQuestions.size} questions already present`);
+      selectedTests.push(...tests.filter((t) => t.examId === exam.id && !existingTests.has(t.id)));
+      selectedQuestions.push(
+        ...questions.filter((q) => q.examId === exam.id && !existingQuestions.has(q.id))
+      );
+    }
+    // An exam is tiny and always re-written, so its description stays correct after an edit.
+    console.log(`  resume: ${selectedTests.length} tests and ${selectedQuestions.length} questions to write`);
+  }
+
+  // Order matters. Tests go last: if the quota cuts the run off, the exam is left with no
+  // tests rather than with tests whose questions are missing. An exam with no tests is a
+  // visible "nothing here yet"; a test that promises 107 questions and delivers 40 is worse.
   const writes = [
-    ...exams.map((exam) => ({ ref: db.collection('exams').doc(exam.id), data: exam })),
-    ...tests.map((test) => ({ ref: db.collection('tests').doc(test.id), data: test })),
-    ...questions.map((question) => ({
-      ref: db.collection('questions').doc(question.id),
+    ...exams.map((exam) => ({ collection: 'exams', id: exam.id, data: exam })),
+    ...selectedQuestions.map((question) => ({
+      collection: 'questions',
+      id: question.id,
       data: question,
     })),
+    ...selectedTests.map((test) => ({ collection: 'tests', id: test.id, data: test })),
   ];
-  await commitInBatches(writes);
+
+  console.log(`Publishing to ${backend.projectId || 'the default project'} via ${backend.name}`);
+  if (flags.has('dry-run')) {
+    console.log(`Dry run: would write ${writes.length} documents ` +
+      `(${exams.length} exams, ${selectedQuestions.length} questions, ${selectedTests.length} tests).`);
+    return;
+  }
+
+  if (writes.length > 20_000) {
+    console.warn(
+      `! ${writes.length} writes exceeds Firestore's 20,000/day free quota. ` +
+        'The run will stop partway; re-run with --resume after the quota resets.'
+    );
+  }
+
+  await backend.putAll(writes);
 
   const adminUid = process.env.ADMIN_UID;
   if (adminUid) {
-    await db.collection('admins').doc(adminUid).set({ createdAt: Date.now(), source: 'seed' });
+    await backend.putAll([
+      { collection: 'admins', id: adminUid, data: { createdAt: Date.now(), source: 'seed' } },
+    ]);
   }
 
-  console.log(`Published ${exams.length} exams, ${tests.length} tests and ${questions.length} questions.`);
+  console.log(
+    `Published ${exams.length} exams, ${selectedTests.length} tests and ${selectedQuestions.length} questions.`
+  );
   if (adminUid) console.log(`Granted admin access to ${adminUid}.`);
 }
 
