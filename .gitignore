@@ -32,6 +32,9 @@ content_packs/
 pyq-papers/
 build-check.log
 
+# Publish runs append a dated log per attempt
+logs/
+
 # Python tooling caches
 __pycache__/
 *.pyc

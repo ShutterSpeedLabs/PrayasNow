@@ -105,57 +105,20 @@ class RestBackend {
   }
 
   /**
-   * Ids of every document in [collection] whose [field] equals [value].
-   *
-   * Used by `--resume`: re-writing documents that already exist burns the daily write quota
-   * for no gain, and on Spark that quota is the binding constraint. Selecting `__name__` keeps
-   * the response small enough to scan a 30k-question pack.
-   */
-  async listIds(collection, { field, value }) {
-    const ids = new Set();
-    let startAfter;
-    // `startAfter` (exclusive), so paging cannot loop on the boundary document.
-    for (;;) {
-      const rows = await this.#post(':runQuery', {
-        structuredQuery: {
-          from: [{ collectionId: collection }],
-          select: { fields: [{ fieldPath: '__name__' }] },
-          where: {
-            fieldFilter: {
-              field: { fieldPath: field },
-              op: 'EQUAL',
-              value: { stringValue: value },
-            },
-          },
-          orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }],
-          ...(startAfter ? { startAt: startAfter } : {}),
-        },
-      });
-      const docs = rows.filter((row) => row.document);
-      for (const row of docs) {
-        ids.add(decodeURIComponent(row.document.name.split('/').pop()));
-      }
-      if (docs.length === 0) break;
-      // A plain `startAt` is exclusive (starts *after* the cursor), which is what paging needs.
-      // `before: true` would re-include the boundary document and loop forever.
-      startAfter = { values: [{ referenceValue: docs[docs.length - 1].document.name }] };
-      if (ids.size % 5000 < docs.length) {
-        process.stdout.write(`\r  scanned ${ids.size} ids`);
-      }
-    }
-    return ids;
-  }
-
-  /**
    * Writes a batch of `{collection, id, data}`.
    *
    * The REST `:commit` endpoint accepts up to 500 writes per call. Batches are kept well under
    * that so a single oversized question cannot push the whole request over the size limit.
    *
-   * A quota error is reported with what was already committed, because the writes before the
-   * failing batch are durable: the caller can re-run with `--resume` and only pay for the rest.
+   * `onBatch` is called after each committed batch with the number written so far in *this*
+   * call. The caller persists that, so a resumed run skips the writes it already paid for.
+   * That matters on Spark, where a scan for "which documents already exist" would cost one
+   * read per document and the read quota is smaller than the write one.
+   *
+   * A quota error is reported with what was already committed, because those writes are
+   * durable: the caller can re-run and only pay for the rest.
    */
-  async putAll(writes, { batchSize = 400 } = {}) {
+  async putAll(writes, { batchSize = 400, onBatch } = {}) {
     for (let offset = 0; offset < writes.length; offset += batchSize) {
       const slice = writes.slice(offset, offset + batchSize);
       const body = {
@@ -173,21 +136,23 @@ class RestBackend {
       try {
         await this.#post(':commit', body);
       } catch (error) {
-        const done = Math.min(offset + slice.length, writes.length);
+        // Firestore commits a request atomically, so a failed batch wrote nothing. `offset`
+        // is therefore the number actually committed in this run, not offset + slice.length.
+        const done = offset;
         if (/RESOURCE_EXHAUSTED|quota/i.test(error.message)) {
           const limit = new Error(
-            `daily write quota reached after ${done} of ${writes.length} writes in this run ` +
-              `(Firestore's free plan allows 20,000 writes/day). Re-run with --resume once the ` +
-              `quota resets at midnight Pacific to write only what is missing.`
+            `daily write quota reached; ${done} of ${writes.length} writes committed in this ` +
+              `run (Firestore's free plan allows 20,000 writes/day). Re-run once the quota ` +
+              `resets at midnight Pacific; progress is kept, so only the remainder is written.`
           );
           limit.cause = error;
           throw limit;
         }
         throw error;
       }
-      if (offset + batchSize < writes.length) {
-        process.stdout.write(`\r  wrote ${Math.min(offset + batchSize, writes.length)}/${writes.length}`);
-      }
+      const done = Math.min(offset + slice.length, writes.length);
+      if (onBatch) await onBatch(done);
+      if (done < writes.length) process.stdout.write(`\r  wrote ${done}/${writes.length}`);
     }
     if (writes.length) process.stdout.write('\n');
   }

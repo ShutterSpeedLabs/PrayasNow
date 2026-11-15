@@ -14,6 +14,7 @@
  * is what a fresh install seeds itself from.
  *
  * --project <id> overrides the project; otherwise .firebaserc's default is used.
+ * --resume skips the writes a previous run already committed, using logs/progress.json.
  *
  * Set ADMIN_UID=<firebase uid> to also create admins/{uid}. That document is what unlocks
  * the admin panel, and Firestore rules deny all client writes to it.
@@ -23,6 +24,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const args = process.argv.slice(2);
 
@@ -31,16 +33,22 @@ const args = process.argv.slice(2);
 const positional = [];
 const packFlags = [];
 const projectFlags = [];
+const progressFlags = [];
 const flags = new Set();
 for (let index = 0; index < args.length; index += 1) {
   const arg = args[index];
   if (arg === '--pack') packFlags.push(args[(index += 1)]);
   else if (arg === '--project') projectFlags.push(args[(index += 1)]);
+  else if (arg === '--progress') progressFlags.push(args[(index += 1)]);
   else if (arg === '--resume' || arg === '--dry-run') flags.add(arg.slice(2));
   else positional.push(arg);
 }
-if (packFlags.some((file) => !file) || projectFlags.some((project) => !project)) {
-  console.error('--pack and --project need a value.');
+if (
+  packFlags.some((file) => !file) ||
+  projectFlags.some((project) => !project) ||
+  progressFlags.some((file) => !file)
+) {
+  console.error('--pack, --project and --progress need a value.');
   process.exit(1);
 }
 const credentialPath = positional[0];
@@ -58,18 +66,15 @@ if (credentialPath) {
   const db = admin.firestore();
   backend = {
     name: 'service account',
-    async putAll(writes) {
-      for (let offset = 0; offset < writes.length; offset += BATCH_LIMIT) {
+    async putAll(writes, { batchSize = BATCH_LIMIT, onBatch } = {}) {
+      for (let offset = 0; offset < writes.length; offset += batchSize) {
         const batch = db.batch();
         writes
-          .slice(offset, offset + BATCH_LIMIT)
+          .slice(offset, offset + batchSize)
           .forEach(({ collection, id, data }) => batch.set(db.collection(collection).doc(id), data));
         await batch.commit();
+        if (onBatch) await onBatch(Math.min(offset + batchSize, writes.length));
       }
-    },
-    async listIds(collection, { field, value }) {
-      const snapshot = await db.collection(collection).where(field, '==', value).select();
-      return new Set(snapshot.docs.map((doc) => doc.id));
     },
   };
 } else {
@@ -88,6 +93,30 @@ const defaultPacks = [
   '../app/src/main/assets/sample_content_competitive.json',
   '../app/src/main/assets/current_affairs_2026.json',
 ].map((relative) => path.join(__dirname, relative));
+
+/**
+ * Identifies the exact sequence of documents a run will write.
+ *
+ * The saved offset is only trustworthy if the pack is unchanged: a rebuilt pack with the
+ * same document count but different ids would make a stale offset skip the wrong writes,
+ * which is the one failure that silently loses content rather than duplicating it.
+ */
+function fingerprintOf(writes) {
+  const hash = crypto.createHash('sha1');
+  for (const write of writes) hash.update(`${write.collection}/${write.id}\n`);
+  return hash.digest('hex');
+}
+
+function readProgress(file) {
+  if (!fs.existsSync(file)) return {};
+  const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+  return parsed && typeof parsed === 'object' ? parsed : {};
+}
+
+function writeProgress(file, progress) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, `${JSON.stringify(progress, null, 2)}\n`);
+}
 
 function readPack(file) {
   const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -206,56 +235,66 @@ async function seed() {
   const tests = packs.flatMap((pack) => pack.tests);
   const questions = packs.flatMap((pack) => pack.questions);
 
-  let selectedTests = tests;
-  let selectedQuestions = questions;
-
-  if (flags.has('resume')) {
-    // Skip documents that already exist. Without this, a pack larger than the daily write
-    // quota can never finish: each attempt restarts from the first document and is cut off
-    // at the same point.
-    selectedTests = [];
-    selectedQuestions = [];
-    for (const exam of exams) {
-      const existingTests = await backend.listIds('tests', { field: 'examId', value: exam.id });
-      const existingQuestions = await backend.listIds('questions', { field: 'examId', value: exam.id });
-      console.log(`  ${exam.name}: ${existingTests.size} tests and ${existingQuestions.size} questions already present`);
-      selectedTests.push(...tests.filter((t) => t.examId === exam.id && !existingTests.has(t.id)));
-      selectedQuestions.push(
-        ...questions.filter((q) => q.examId === exam.id && !existingQuestions.has(q.id))
-      );
-    }
-    // An exam is tiny and always re-written, so its description stays correct after an edit.
-    console.log(`  resume: ${selectedTests.length} tests and ${selectedQuestions.length} questions to write`);
-  }
-
   // Order matters. Tests go last: if the quota cuts the run off, the exam is left with no
   // tests rather than with tests whose questions are missing. An exam with no tests is a
   // visible "nothing here yet"; a test that promises 107 questions and delivers 40 is worse.
   const writes = [
     ...exams.map((exam) => ({ collection: 'exams', id: exam.id, data: exam })),
-    ...selectedQuestions.map((question) => ({
+    ...questions.map((question) => ({
       collection: 'questions',
       id: question.id,
       data: question,
     })),
-    ...selectedTests.map((test) => ({ collection: 'tests', id: test.id, data: test })),
+    ...tests.map((test) => ({ collection: 'tests', id: test.id, data: test })),
   ];
 
   console.log(`Publishing to ${backend.projectId || 'the default project'} via ${backend.name}`);
-  if (flags.has('dry-run')) {
-    console.log(`Dry run: would write ${writes.length} documents ` +
-      `(${exams.length} exams, ${selectedQuestions.length} questions, ${selectedTests.length} tests).`);
-    return;
-  }
 
   if (writes.length > 20_000) {
     console.warn(
       `! ${writes.length} writes exceeds Firestore's 20,000/day free quota. ` +
-        'The run will stop partway; re-run with --resume after the quota resets.'
+        'The run will stop partway; re-run with --resume and progress is kept.'
     );
   }
 
-  await backend.putAll(writes);
+  // Progress is tracked locally, not by asking Firestore what exists: one read per document
+  // would spend the read quota (50k/day on Spark, smaller than the write quota) on work that
+  // a 200-byte file can remember for free.
+  const progressFile = path.resolve(progressFlags[0] || path.join('logs', 'progress.json'));
+  const progress = readProgress(progressFile);
+  const key = path.relative(process.cwd(), files.length === 1 ? files[0] : 'multiple-packs');
+  const fingerprint = fingerprintOf(writes);
+  const record = flags.has('resume') ? progress[key] : undefined;
+  // A changed pack means the old offset points somewhere else, so it is discarded rather
+  // than trusted: skipping writes is the one mistake that silently loses content.
+  const skip = record && record.fingerprint === fingerprint ? record.count : 0;
+  if (record && record.fingerprint !== fingerprint) {
+    console.log('  pack changed since the last run; ignoring the saved offset');
+  } else if (skip > 0) {
+    console.log(`  resuming: ${skip} documents already written, ${writes.length - skip} to go`);
+  }
+
+  const remaining = writes.slice(skip);
+  if (flags.has('dry-run')) {
+    console.log(
+      `Dry run: ${remaining.length} documents to write of ${writes.length} ` +
+        `(${exams.length} exams, ${questions.length} questions, ${tests.length} tests).`
+    );
+    return;
+  }
+  if (remaining.length === 0) {
+    console.log('  already complete');
+    return;
+  }
+
+  const saveProgress = (count) => {
+    progress[key] = { fingerprint, count: skip + count };
+    writeProgress(progressFile, progress);
+  };
+
+  await backend.putAll(remaining, {
+    onBatch: (count) => saveProgress(count),
+  });
 
   const adminUid = process.env.ADMIN_UID;
   if (adminUid) {
@@ -265,7 +304,7 @@ async function seed() {
   }
 
   console.log(
-    `Published ${exams.length} exams, ${selectedTests.length} tests and ${selectedQuestions.length} questions.`
+    `Published ${exams.length} exams, ${questions.length} questions and ${tests.length} tests.`
   );
   if (adminUid) console.log(`Granted admin access to ${adminUid}.`);
 }
