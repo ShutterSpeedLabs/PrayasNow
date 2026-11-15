@@ -131,6 +131,22 @@ A test with one taker is the 100th percentile. The result screen shows rank only
 Cloud Function has written an entry, because a just-submitted attempt usually has none yet —
 that is "not ranked yet", not an error.
 
+## Private notes on a question
+
+`QuestionNote` (in `data/Attempt.kt`) is the one piece of user content that is not derived
+from an attempt:
+a note is written while the student is stuck, not when they submit.
+
+- Stored at `users/{uid}/notes/{questionId}`, mirrored in Room (`question_notes`, schema v13)
+  and delivered through the same outbox as every other write, so a note written offline still
+  reaches Firestore.
+- Rules: owner read/create/update/delete, `body` capped at 4000 characters, and never
+  readable by anyone else. Where a student admits what they did not understand is not
+  something to show a leaderboard.
+- The note button is on each solution card and the note renders inline on that solution, so it
+  is read where it was written. Saving an empty body deletes the note rather than storing a
+  blank one.
+
 ## Sharing a result
 
 `ui/ShareCardExporter.kt` draws the card into a PNG in `cache/shared_cards/` and hands it to
