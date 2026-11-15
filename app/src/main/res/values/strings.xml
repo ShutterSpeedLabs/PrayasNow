@@ -269,6 +269,30 @@
     <string name="adaptive_title">Practice at your level</string>
     <string name="adaptive_message">We pick the difficulty from what you have already scored, so you are not shown questions you have mastered.</string>
     <string name="adaptive_difficulty_label">Level: %1$s</string>
+
+    <!-- Search -->
+    <string name="search_title">Search questions</string>
+    <string name="cd_search">Search questions</string>
+    <string name="search_hint">Search questions, topics or chapters</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_index_note">Searching %1$d questions saved on this device. Works offline.</string>
+    <string name="search_prompt_title">Search your question bank</string>
+    <string name="search_prompt_message">Find a question by its wording, topic or chapter — with no connection.</string>
+    <string name="search_no_results_title">No matches</string>
+    <string name="search_no_results_message">Nothing in the offline bank matches "%1$s".</string>
+    <string name="search_open">Open test</string>
+
+    <!-- Syllabus coverage -->
+    <string name="syllabus_title">Syllabus</string>
+    <string name="syllabus_overall">Overall coverage</string>
+    <string name="syllabus_overall_meta">%1$d of %2$d topics met · %3$d%%</string>
+    <string name="syllabus_untouched_title">%1$d topics not started</string>
+    <string name="syllabus_started_title">Started</string>
+    <string name="syllabus_all_title">All topics</string>
+    <string name="syllabus_topic_meta">%1$d of %2$d met · %3$d%% accuracy</string>
+    <string name="syllabus_empty_title">Nothing to track yet</string>
+    <string name="syllabus_entry_meta">See what you have met, and what is left</string>
+    <string name="syllabus_empty_message">Once questions are available for this exam, coverage shows here.</string>
     <string name="action_done">Done</string>
     <string name="history_explore">Explore tests</string>
     <string name="history_attempt_meta">%1$d of %2$d correct • %3$d%% accuracy</string>

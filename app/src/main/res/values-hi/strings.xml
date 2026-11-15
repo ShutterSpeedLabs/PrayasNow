@@ -253,6 +253,30 @@
     <string name="adaptive_title">अपने स्तर पर अभ्यास करें</string>
     <string name="adaptive_message">हम आपके पहले के स्कोर के आधार पर कठिनाई चुनते हैं, ताकि आपको वे प्रश्न न मिलें जो आप जान चुके हैं।</string>
     <string name="adaptive_difficulty_label">स्तर: %1$s</string>
+
+    <!-- Search -->
+    <string name="search_title">प्रश्न खोजें</string>
+    <string name="cd_search">प्रश्न खोजें</string>
+    <string name="search_hint">प्रश्न, विषय या अध्याय खोजें</string>
+    <string name="search_clear">खोज साफ़ करें</string>
+    <string name="search_index_note">इस डिवाइस पर सहेजे गए %1$d प्रश्न खोजे जा रहे हैं। बिना इंटरनेट काम करता है।</string>
+    <string name="search_prompt_title">अपना प्रश्न बैंक खोजें</string>
+    <string name="search_prompt_message">प्रश्न, विषय या अध्याय के अनुसार खोजें — बिना इंटरनेट।</string>
+    <string name="search_no_results_title">कोई परिणाम नहीं</string>
+    <string name="search_no_results_message">ऑफ़लाइन बैंक में "%1$s" से मेल खाता कोई प्रश्न नहीं।</string>
+    <string name="search_open">टेस्ट खोलें</string>
+
+    <!-- Syllabus coverage -->
+    <string name="syllabus_title">पाठ्यक्रम</string>
+    <string name="syllabus_overall">Overall coverage</string>
+    <string name="syllabus_overall_meta">%1$d / %2$d विषय पूरे · %3$d%%</string>
+    <string name="syllabus_untouched_title">%1$d topics not started</string>
+    <string name="syllabus_started_title">शुरू किए गए</string>
+    <string name="syllabus_all_title">All topics</string>
+    <string name="syllabus_topic_meta">%1$d of %2$d met · %3$d%% accuracy</string>
+    <string name="syllabus_empty_title">Nothing to track yet</string>
+    <string name="syllabus_entry_meta">देखें कि आप क्या पढ़ चुके हैं और क्या बाकी है</string>
+    <string name="syllabus_empty_message">Once questions are available for this exam, coverage shows here.</string>
     <string name="action_done">हो गया</string>
     <string name="history_explore">टेस्ट देखें</string>
     <string name="history_attempt_meta">%2$d में से %1$d सही • %3$d%% सटीकता</string>

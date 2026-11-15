@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.TrackChanges
@@ -73,6 +74,7 @@ fun HomeScreen(
     onResume: (String, TestMode) -> Unit,
     onOpenAttempt: (String) -> Unit,
     onOpenMistakes: () -> Unit,
+    onOpenSearch: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -82,6 +84,12 @@ fun HomeScreen(
             AppTopBar(
                 title = stringResource(R.string.app_name),
                 actions = {
+                    IconButton(onClick = onOpenSearch) {
+                        Icon(
+                            Icons.Default.Search,
+                            contentDescription = stringResource(R.string.cd_search)
+                        )
+                    }
                     IconButton(onClick = onOpenProfile) {
                         Icon(Icons.Default.Person, contentDescription = stringResource(R.string.cd_profile))
                     }
@@ -103,7 +111,8 @@ fun HomeScreen(
                 onOpenTest = onOpenTest,
                 onResume = onResume,
                 onOpenAttempt = onOpenAttempt,
-                onOpenMistakes = onOpenMistakes
+                onOpenMistakes = onOpenMistakes,
+                onOpenSearch = onOpenSearch
             )
         }
     }
@@ -120,7 +129,8 @@ private fun HomeContent(
     onOpenTest: (String) -> Unit,
     onResume: (String, TestMode) -> Unit,
     onOpenAttempt: (String) -> Unit,
-    onOpenMistakes: () -> Unit
+    onOpenMistakes: () -> Unit,
+    onOpenSearch: () -> Unit
 ) {
     val name = displayName?.trim()?.substringBefore(' ').orEmpty()
     LazyColumn(

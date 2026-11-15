@@ -19,9 +19,10 @@ import javax.inject.Singleton
         CachedBookmark::class,
         CachedDownload::class,
         ReviewItem::class,
+        QuestionFts::class,
         OutboxEntry::class
     ],
-    version = 11,
+    version = 12,
     exportSchema = true
 )
 @Singleton
@@ -32,6 +33,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun outboxDao(): OutboxDao
     abstract fun downloadDao(): DownloadDao
     abstract fun reviewDao(): ReviewDao
+    abstract fun questionFtsDao(): QuestionFtsDao
 
     companion object {
         private const val DB_NAME = "prayasnow"
@@ -154,6 +156,25 @@ abstract class AppDatabase : RoomDatabase() {
          * reason as 9→10: the mirror holds the student's offline work, and a destructive
          * reset would drop the outbox with it.
          */
+        /**
+         * Version 12 adds the full-text index over the offline question mirror. Real migration
+         * for the same reason as 9→10 and 10→11: the mirror is the product and a destructive
+         * reset would drop the outbox with it.
+         */
+        private val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE VIRTUAL TABLE IF NOT EXISTS `question_fts` USING fts4(" +
+                        "`questionId` TEXT NOT NULL, " +
+                        "`text` TEXT NOT NULL, " +
+                        "`topic` TEXT NOT NULL, " +
+                        "`sectionName` TEXT NOT NULL, " +
+                        "`examId` TEXT NOT NULL, " +
+                        "`examName` TEXT NOT NULL)"
+                )
+            }
+        }
+
         private val MIGRATION_10_11 = object : Migration(10, 11) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL(
@@ -192,7 +213,7 @@ abstract class AppDatabase : RoomDatabase() {
                     // re-pull their data from Firestore.
                     .addMigrations(
                         MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_8_9,
-                        MIGRATION_9_10, MIGRATION_10_11
+                        MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12
                     )
                     .fallbackToDestructiveMigration()
                     .build()

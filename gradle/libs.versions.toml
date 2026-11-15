@@ -49,6 +49,8 @@ google-play-services-auth = { group = "com.google.android.gms", name = "play-ser
 room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+# Holds @Fts4. Room pulls it in transitively at runtime but not on the compile classpath.
+room-common = { group = "androidx.room", name = "room-common", version.ref = "room" }
 
 # Hilt
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }

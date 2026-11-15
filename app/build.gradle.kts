@@ -103,6 +103,8 @@ dependencies {
     // Room
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
+    // @Fts4 lives here; Room needs it on the compile classpath for the offline search index.
+    implementation(libs.room.common)
     kapt(libs.room.compiler)
     
     // Navigation

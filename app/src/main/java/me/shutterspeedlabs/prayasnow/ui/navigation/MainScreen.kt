@@ -38,6 +38,8 @@ import me.shutterspeedlabs.prayasnow.ui.screens.MistakesScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.PlayerScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.PrivacyPolicyScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.ReviewScreen
+import me.shutterspeedlabs.prayasnow.ui.screens.SearchScreen
+import me.shutterspeedlabs.prayasnow.ui.screens.SyllabusScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.ProfileScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.ResultScreen
 import me.shutterspeedlabs.prayasnow.ui.screens.TestDetailScreen
@@ -100,7 +102,8 @@ fun MainScreen(authViewModel: AuthViewModel) {
                         navController.navigate(Route.player(testId, mode)) { launchSingleTop = true }
                     },
                     onOpenAttempt = { navController.navigate(Route.result(it)) { launchSingleTop = true } },
-                    onOpenMistakes = { navController.navigate(Route.MISTAKES) { launchSingleTop = true } }
+                    onOpenMistakes = { navController.navigate(Route.MISTAKES) { launchSingleTop = true } },
+                    onOpenSearch = { navController.navigate(Route.SEARCH) { launchSingleTop = true } }
                 )
             }
 
@@ -136,6 +139,9 @@ fun MainScreen(authViewModel: AuthViewModel) {
                     onOpenTest = { navController.navigate(Route.test(it)) { launchSingleTop = true } },
                     onOpenLeaderboard = {
                         navController.navigate(Route.leaderboard(it)) { launchSingleTop = true }
+                    },
+                    onOpenSyllabus = {
+                        navController.navigate(Route.syllabus(it)) { launchSingleTop = true }
                     }
                 )
             }
@@ -264,6 +270,23 @@ fun MainScreen(authViewModel: AuthViewModel) {
 
             composable(Route.REVIEW) {
                 ReviewScreen(onBack = { navController.navigateUp() })
+            }
+
+            composable(Route.SEARCH) {
+                SearchScreen(
+                    onBack = { navController.navigateUp() },
+                    onOpenTest = { navController.navigate(Route.test(it)) { launchSingleTop = true } }
+                )
+            }
+
+            composable(
+                route = Route.SYLLABUS,
+                arguments = listOf(navArgument(Route.ARG_EXAM) { type = NavType.StringType })
+            ) {
+                SyllabusScreen(
+                    onBack = { navController.navigateUp() },
+                    onOpenTest = { navController.navigate(Route.test(it)) { launchSingleTop = true } }
+                )
             }
 
             composable(Route.ADMIN) {

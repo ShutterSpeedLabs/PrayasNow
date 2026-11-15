@@ -181,7 +181,28 @@ it stays in the mirror and works with no connection.
   things a student most needs to see again. The card body reads the question from the attempt
   and question caches, so an edited question is always shown as it currently reads.
 
-## Adaptive practice
+## Offline search
+
+`question_fts` (Room v12) is an FTS4 index over the question mirror. It is **rebuilt locally**
+from Room on the home screen and after a catalogue sync, so search is a local read and works
+with no connection — the differentiator, since every competitor's search is a round trip.
+
+- `toFtsQuery()` turns the search box into a safe MATCH expression: everything that is not a
+  letter, digit or **combining mark** is dropped, and each word becomes a prefix term.
+- Combining marks are kept deliberately. `Character.isLetterOrDigit` rejects the Devanagari
+  virama, which would silently rewrite प्र as र and break Hindi search; the Unicode combining
+  categories are allowed through.
+- Operator words are safe because FTS4 operators must not be followed by `*`, and every term
+  here is prefixed. So `AND OR NOT` is three ordinary words, not a boolean expression.
+- `FtsQueryTest` pins the sanitising rules; `SearchFlowTest` verifies on a device that a query
+  for a bundled topic actually returns results (which also proves the index was populated).
+
+## Syllabus coverage
+
+`data/SyllabusCoverage.kt` derives which topics a student has met, per exam. The tracker leads
+with **untouched** topics, because a tracker that only shows what the student already practises
+tells them nothing they did not know. Derived from the frozen attempt history, so it works
+offline and needs no new collection.
 
 `data/AdaptivePractice.kt` answers *at what level* to practise, which is the question the other
 two learning features do not: the notebook says *what*, spaced repetition says *when*.
@@ -199,6 +220,8 @@ two learning features do not: the notebook says *what*, spaced repetition says *
   can see whether the last one moved their accuracy.
 - `testIdForDifficulty(...)` — the richest test for the target band, so the session is full
   rather than falling back to a different level.
+
+## Adaptive practice
 
 The player gains a `difficulty` route argument alongside the existing `topic` one; both produce
 an untimed, unranked practice run (`isGenerated`). No new collection, and no Firestore change.
@@ -261,8 +284,9 @@ then writes the marker; the test detail screen offers the action and flips to "R
 
 ## Offline mirror and outbox
 
-Room (schema v11, exported to `app/schemas/`) mirrors the profile, the catalogue, offline
-downloads, the spaced-repetition queue, sessions, attempts, bookmarks and an `outbox` queue.
+Room (schema v12, exported to `app/schemas/`) mirrors the profile, the catalogue, offline
+downloads, the spaced-repetition queue, the offline search index, sessions, attempts,
+bookmarks and an `outbox` queue.
 
 - Every per-user write puts the row and its outbox entry in the same transaction, then
   schedules a connected WorkManager job.
@@ -325,6 +349,10 @@ JVM (`app/src/test`, `./gradlew :app:testDebugUnitTest`):
   and the ease and interval bounds.
 - `AdaptivePracticeTest` — accuracy per band, promotion to the band above, the no-history
   default, demotion when nothing is mastered, and deterministic band-aware selection.
+- `FtsQueryTest` — the search sanitiser: prefix terms, operator characters, punctuation-only
+  input, and the Devanagari combining-mark case.
+- `SyllabusCoverageTest` — untouched topics, partial and full coverage, and the "wrong then
+  right counts as met" rule.
 - `ContentPackTest` — bundled packs parse and validate, and malformed input reports errors
   instead of throwing.
 - `OutboxOrderingTest` — first write, same-millisecond ordering, backwards clock,
@@ -344,6 +372,10 @@ Instrumented (`app/src/androidTest`, run on a device with
   answer, accepts a grade, and advances.
 - `AdaptivePracticeFlowTest` — the notebook offers the adaptive entry (or its honest empty
   state for a new account), and starting a run reaches the player.
+- `SearchFlowTest` — a query for a bundled topic returns real results, which also proves the
+  FTS index was populated from Room.
+- `SyllabusFlowTest` — an exam's syllabus renders coverage, a topic list, or an honest empty
+  state, never a blank screen.
 - `PracticeFlowTest` — browse → test → 10 practice answers with feedback → submit →
   result summary/analysis/solutions → bookmark → history → profile → saved questions.
 - `ExamModeFlowTest` — timed test with negative marking: clock, mark for review, palette

@@ -226,6 +226,10 @@ pre-upload checklist are in [docs/RELEASE.md](docs/RELEASE.md). `keystore.proper
   leaves the phone.
 - Difficulty-adaptive practice: the level is chosen from the student's own measured accuracy,
   so a mastered level is promoted rather than repeated.
+- **Offline search** across every question, topic and chapter. The index is built on the device,
+  so search works with no connection — including in Hindi.
+- **Syllabus coverage** per exam: which topics the student has met, with untouched topics
+  surfaced first.
 - English and Hindi UI; the in-app language switch (Profile) drives every screen's
   strings.
 - Legacy paths (`users/{uid}/progress`, `quiz_progress`, `quiz_attempts`,

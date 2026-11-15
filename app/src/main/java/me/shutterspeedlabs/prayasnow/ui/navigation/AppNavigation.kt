@@ -54,6 +54,14 @@ object Route {
     /** Spaced-repetition queue over saved questions and past mistakes. */
     const val REVIEW = "review"
 
+    /** Offline full-text search over the question mirror. */
+    const val SEARCH = "search"
+
+    /** Syllabus coverage for one exam, derived from the attempt history. */
+    const val SYLLABUS = "syllabus/{$ARG_EXAM}"
+
+    fun syllabus(examId: String) = "syllabus/${Uri.encode(examId)}"
+
     const val ARG_TOPIC = "topic"
     const val PRACTICE_TOPIC = "practice_topic/{$ARG_TEST}/{$ARG_TOPIC}"
 
