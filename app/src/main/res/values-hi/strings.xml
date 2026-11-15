@@ -266,6 +266,10 @@
     <string name="search_no_results_message">ऑफ़लाइन बैंक में "%1$s" से मेल खाता कोई प्रश्न नहीं।</string>
     <string name="search_open">टेस्ट खोलें</string>
 
+    <string name="pyq_year_header">वर्ष %1$d · %2$d पेपर</string>
+    <string name="pyq_year_undated">अंतः तिथि रहित पेपर · %1$d</string>
+    <string name="exam_other_tests">अन्य टेस्ट · %1$d</string>
+
     <!-- Syllabus coverage -->
     <string name="syllabus_title">पाठ्यक्रम</string>
     <string name="syllabus_overall">Overall coverage</string>

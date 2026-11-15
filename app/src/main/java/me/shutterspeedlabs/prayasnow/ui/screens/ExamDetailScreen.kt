@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import me.shutterspeedlabs.prayasnow.R
+import me.shutterspeedlabs.prayasnow.data.TestType
 import me.shutterspeedlabs.prayasnow.ui.components.AppTopBar
 import me.shutterspeedlabs.prayasnow.ui.components.EmptyState
 import me.shutterspeedlabs.prayasnow.ui.components.LoadingBox
@@ -114,13 +115,54 @@ fun ExamDetailScreen(
                         )
                     }
                 } else {
-                    items(state.tests, key = { it.id }) { test ->
-                        TestCard(
-                            test = test,
-                            onClick = { onOpenTest(test.id) },
-                            bestPercent = state.bestPercentByTest[test.id],
-                            attemptCount = state.attemptsByTest[test.id] ?: 0
-                        )
+                    // Group previous-year papers by the year of the paper, newest first:
+                    // a PYQ browse is "what was asked in 2024", not one flat list of 364
+                    // papers. Other test types keep the flat list below.
+                    val pyq = state.tests.filter { it.type == TestType.PREVIOUS_YEAR }
+                    val others = state.tests.filterNot { it.type == TestType.PREVIOUS_YEAR }
+                    val pyqByYear = pyq.groupBy { it.pyqYear }.entries
+                        .sortedByDescending { it.key }
+
+                    pyqByYear.forEach { (year, papers) ->
+                        item(key = "pyq-year-$year") {
+                            Text(
+                                text = if (year > 0) {
+                                    stringResource(R.string.pyq_year_header, year, papers.size)
+                                } else {
+                                    stringResource(R.string.pyq_year_undated, papers.size)
+                                },
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+                            )
+                        }
+                        items(papers, key = { it.id }) { test ->
+                            TestCard(
+                                test = test,
+                                onClick = { onOpenTest(test.id) },
+                                bestPercent = state.bestPercentByTest[test.id],
+                                attemptCount = state.attemptsByTest[test.id] ?: 0
+                            )
+                        }
+                    }
+
+                    if (others.isNotEmpty()) {
+                        item(key = "other-tests-header") {
+                            Text(
+                                text = stringResource(R.string.exam_other_tests, others.size),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)
+                            )
+                        }
+                        items(others, key = { it.id }) { test ->
+                            TestCard(
+                                test = test,
+                                onClick = { onOpenTest(test.id) },
+                                bestPercent = state.bestPercentByTest[test.id],
+                                attemptCount = state.attemptsByTest[test.id] ?: 0
+                            )
+                        }
                     }
                 }
             }

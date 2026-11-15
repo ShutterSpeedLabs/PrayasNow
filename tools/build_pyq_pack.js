@@ -34,6 +34,10 @@ const maxPapers = Number(flag('papers', '0')) || 0;
 const onlyExam = flag('exam');
 const onlyYear = flag('year');
 const spanYears = (flag('years') || '').split(',').map((s) => s.trim()).filter(Boolean);
+// Papers before this are excluded unless --min-year is given. The corpus starts at 2016 and
+// the older papers are a small share of the total; dropping them keeps the browse focused on
+// exams a student would still be asked about.
+const minYear = Number(flag('min-year', '2019'));
 
 if (!outFile) {
   console.error('Usage: node tools/build_pyq_pack.js --out pack.json [--limit N] [--exam SSC-CGL] [--year 2025]');
@@ -123,6 +127,14 @@ function convertPaper(filePath, examId) {
     const options = (q.options || []).map((o) => String((o && o.text) || o || '').trim());
     if (options.length < 2 || options.some((o) => !o)) return;
 
+    // The app requires every option to be distinct, and a source paper occasionally repeats
+    // one (a distractor identical to the key). Dropping the question is the honest fix: two
+    // identical options cannot both be shown with one marked correct.
+    const distinct = options.map((o) => o.toLowerCase());
+    if (new Set(distinct).size !== distinct.length) {
+      return { skipped: `duplicate options: ${path.basename(filePath)} q${index + 1}` };
+    }
+
     const labels = (q.options || []).map((o) => String((o && o.label) || '').trim());
     const correctLabel = String(q.correct || '').trim();
     let correctIndex = labels.indexOf(correctLabel);
@@ -205,6 +217,9 @@ for (const examKey of examDirs) {
     // takes one paper per listed year instead, so a small sample can still exercise the
     // year parsing across a span.
     let forExam = files.filter((file) => !onlyYear || String(yearOfPaper(file)) === String(onlyYear));
+    // Drop papers older than --min-year. The corpus contains 2016-2018 papers that are
+    // still in the pattern's history but not what a current aspirant needs to browse.
+    if (minYear) forExam = forExam.filter((file) => yearOfPaper(file) >= minYear);
     if (spanYears.length) {
         forExam = spanYears
             .map((year) => files.find((file) => String(yearOfPaper(file)) === String(year)))
@@ -248,6 +263,20 @@ for (const examKey of examDirs) {
 
 const pack = { exams };
 fs.writeFileSync(outFile, JSON.stringify(pack, null, 1));
+
+// A split-per-exam output for publishing: each file is one exam, so an import can be
+// resumed per exam and a failure does not mean re-reading 280 MB.
+if (flag('split')) {
+    const splitDir = flag('split');
+    fs.mkdirSync(splitDir, { recursive: true });
+    for (const exam of exams) {
+        const file = path.join(splitDir, `${exam.id}.json`);
+        fs.writeFileSync(file, JSON.stringify({ exams: [exam] }, null, 1));
+        const size = (fs.statSync(file).size / 1048576).toFixed(1);
+        const q = exam.tests.reduce((n, t) => n + t.questions.length, 0);
+        console.log(`split: ${path.basename(file)}  ${exam.tests.length} tests, ${q} questions, ${size} MB`);
+    }
+}
 
 const counts = questions.reduce((acc, q) => {
   acc[q.topic] = (acc[q.topic] || 0) + 1;

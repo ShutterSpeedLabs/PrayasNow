@@ -77,6 +77,22 @@ data class Test(
 ) {
     val timed: Boolean get() = durationMinutes > 0
     val hasNegativeMarking: Boolean get() = negativeMarkingPercent > 0
+
+    /**
+     * The exam year a previous-year paper belongs to, read from its title.
+     *
+     * Derived rather than stored: the title already carries the year for every paper in the
+     * corpus ("SSC CGL 2023 Tier 1 (Shift 1)"), and adding a column would mean a Room
+     * migration and a Firestore field for data that is already present. 0 means the title
+     * has no year, which the browse groups under "Undated".
+     */
+    val pyqYear: Int
+        get() = YEAR_IN_TITLE.find(title)?.groupValues?.get(0)?.toIntOrNull() ?: 0
+
+    private companion object {
+        /** A four-digit year anywhere in the title, e.g. "SSC CGL 2023 Tier 1 (Shift 1)". */
+        val YEAR_IN_TITLE = Regex("""\b(20\d{2})\b""")
+    }
 }
 
 /** What kind of source a reference points at. Decides which fields carry meaning. */

@@ -282,6 +282,10 @@
     <string name="search_no_results_message">Nothing in the offline bank matches "%1$s".</string>
     <string name="search_open">Open test</string>
 
+    <string name="pyq_year_header">%1$d · %2$d papers</string>
+    <string name="pyq_year_undated">Undated papers · %1$d</string>
+    <string name="exam_other_tests">Other tests · %1$d</string>
+
     <!-- Syllabus coverage -->
     <string name="syllabus_title">Syllabus</string>
     <string name="syllabus_overall">Overall coverage</string>
