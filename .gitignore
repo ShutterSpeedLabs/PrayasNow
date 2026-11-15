@@ -27,6 +27,9 @@ node_modules/
 firestore-debug.log
 firebase-debug.log
 functions/*.log
+# Generated content packs: large build artefacts, produced by tools/build_pyq_pack.js
+content_packs/
+pyq-papers/
 build-check.log
 
 # Python tooling caches
