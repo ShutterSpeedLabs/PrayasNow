@@ -1,4 +1,4 @@
-package me.shutterspeedlabs.prayasnow
+package app.shutterspeedlabs.prayasnow
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore

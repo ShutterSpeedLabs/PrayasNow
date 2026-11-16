@@ -23,11 +23,13 @@ while true; do
       exit 0
       ;;
     2)
+      # The quota is per Pacific calendar day, so the next reset is the next midnight in
+      # America/Los_Angeles -- computed there, not in UTC, because the offset changes with
+      # daylight saving (midnight PDT is 07:00 UTC, midnight PST is 08:00 UTC).
       now=$(date -u +%s)
-      next=$(TZ=UTC date -d "tomorrow 08:03" +%s)
-      if [ "$next" -le "$now" ]; then
-        next=$((next + 86400))
-      fi
+      today=$(TZ=America/Los_Angeles date -d "today 00:03" +%s)
+      tomorrow=$(TZ=America/Los_Angeles date -d "tomorrow 00:03" +%s)
+      if [ "$today" -gt "$now" ]; then next=$today; else next=$tomorrow; fi
       echo "$(date -u +%FT%TZ) quota reached; sleeping $(((next - now) / 60)) min until the next reset"
       sleep $((next - now))
       ;;
