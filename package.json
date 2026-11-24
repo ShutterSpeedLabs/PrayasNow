@@ -1,0 +1,15 @@
+{
+  "name": "prayasnow-tooling",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tooling for the PrayasNow Android app. The Firebase CLI runs the emulators the instrumented suite needs, locally and in CI; the Android build itself is Gradle.",
+  "scripts": {
+    "emulators": "firebase emulators:start --only auth,firestore",
+    "publish": "node scripts/seed_content.js",
+    "verify-content": "node scripts/verify_content.js",
+    "check-skipped": "python3 scripts/check_no_skipped_tests.py"
+  },
+  "devDependencies": {
+    "firebase-tools": "13.29.0"
+  }
+}

@@ -1,5 +1,7 @@
 # PrayasNow
 
+![CI](https://github.com/ShutterSpeedLabs/PrayasNow/actions/workflows/ci.yml/badge.svg)
+
 PrayasNow is an offline-first Android test-series and quiz app for objective questions
 from Class 6 up to civil-services preparation. Students sign in, pick an exam, take a
 test in exam mode or practice mode, resume an interrupted run, review a scored result
@@ -167,6 +169,17 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:testDebugUnitTest          # JVM: grading, pack validation, outbox ordering
 ./gradlew :app:connectedDebugAndroidTest  # device: full user flows + live rules check
 ```
+
+CI (`.github/workflows/ci.yml`) runs both on every branch and pull request:
+
+| Job | What it proves |
+| --- | --- |
+| `unit` | Compiles, 178 JVM tests pass, lint has no errors. Includes `StringResourceParityTest`, which fails if a string is added to `values/` but not `values-hi/`. |
+| `instrumented` | The 18 device flows pass on an emulator against the **Firebase emulators**, not production. A final step fails the build if any test was *skipped*, because a missing emulator bridge makes every test skip and report as OK. |
+
+The instrumented job needs the Firebase emulators because the suite asserts it is not talking
+to production before it creates accounts. `PyqBrowseFlowTest` needs a seeded emulator; it
+reports a skip and passes when the catalogue has no PYQ pack, so a fresh runner stays green.
 
 The JVM suite covers attempt grading (hundredths, negative marking, id-keyed answers,
 unattempted counts), content-pack parsing and validation, and outbox timestamp ordering.

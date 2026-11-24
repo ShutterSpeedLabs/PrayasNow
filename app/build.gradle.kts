@@ -96,6 +96,13 @@ kapt {
 // build directory. Without this the migration test fails with "missing 8.json".
 android.sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
 
+// StringResourceParityTest reads values/ and values-hi/ from disk, so Gradle must treat them
+// as inputs. Without this the test is cached as up-to-date after a string is added, and the
+// parity check silently stops checking.
+tasks.withType<Test>().configureEach {
+    inputs.dir("src/main/res").withPropertyName("stringResources")
+}
+
 dependencies {
     // Core Android
     implementation(libs.androidx.core.ktx)

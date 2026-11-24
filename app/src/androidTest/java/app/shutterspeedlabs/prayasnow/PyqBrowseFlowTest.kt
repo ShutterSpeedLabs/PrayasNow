@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.shutterspeedlabs.prayasnow.ui.components.EXAM_CARD_TAG_PREFIX
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import java.io.FileInputStream
@@ -72,15 +74,17 @@ class PyqBrowseFlowTest {
         }
 
         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("SSC Stenographer")
-        // Tolerate "no results": the exam is only in the catalogue if a PYQ pack is seeded,
-        // and the guard below reports that as a skip rather than a failure.
+
+        // The card is found by its test tag, not by its text: the search field shows the query
+        // text too, so a text match cannot tell a result card from the field the student typed
+        // into. Matching text alone used to click the field's clear button and then time out.
+        val cardTag = EXAM_CARD_TAG_PREFIX + "SSC Stenographer"
         composeRule.waitUntil(20_000) {
-            composeRule.onAllNodesWithText("SSC Stenographer").existsAny() ||
+            composeRule.onAllNodesWithTag(cardTag).fetchSemanticsNodes().isNotEmpty() ||
                 composeRule.onAllNodesWithText(context.getString(R.string.exams_empty)).existsAny()
         }
 
-        val examShown = composeRule.onAllNodesWithText("SSC Stenographer").fetchSemanticsNodes().isNotEmpty()
-        if (!examShown) {
+        if (composeRule.onAllNodesWithTag(cardTag).fetchSemanticsNodes().isEmpty()) {
             // The catalogue sync is gated for six hours per install (CatalogueSyncRepository),
             // so a device that synced an empty catalogue will not re-read within this test. That
             // is correct production behaviour, not a failure here: report it as a skip so the
@@ -93,11 +97,7 @@ class PyqBrowseFlowTest {
             return
         }
 
-        // Click the clickable card, not the text node: the search field also shows the query
-        // text, and onAllNodesWithText picks that up first.
-        composeRule.onAllNodes(
-            hasText("SSC Stenographer") and hasClickAction()
-        ).onLast().performClick()
+        composeRule.onAllNodesWithTag(cardTag).onFirst().performClick()
         // Confirm the click navigated: the exam detail's title is the exam name.
         composeRule.waitUntil(15_000) {
             composeRule.onAllNodesWithText(text(R.string.exam_tests_title, 3)).fetchSemanticsNodes()

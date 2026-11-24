@@ -49,4 +49,9 @@ Persistent notes that apply to every session. Read this first.
 - Keystore: `keystore/prayasnow-release.jks`, alias `prayasnow`. Present and valid.
 - `isMinifyEnabled = false` — deliberate. `docs/RELEASE.md` must not claim otherwise.
 - No `bundle { language { enableSplit = false } }` — needed for the in-app Hindi switch.
-- No CI. `./gradlew :app:testDebugUnitTest` (167 tests) and `:app:lintDebug` are the gate.
+- CI: `.github/workflows/ci.yml` (GitHub Actions). Two jobs on every branch and PR:
+  `unit` (testDebugUnitTest + lintDebug + assembleDebug) and `instrumented` (emulator +
+  Firebase emulators + connectedDebugAndroidTest, with a skipped-test guard).
+- The instrumented suite talks to the Firebase emulators, never production. If the bridge is
+  missing every test skips and reports OK, so `scripts/check_no_skipped_tests.py` fails the
+  build on any skip. Never remove that guard.

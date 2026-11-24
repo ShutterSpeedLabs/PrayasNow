@@ -51,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -518,6 +519,14 @@ fun parseExamColor(value: String): Color = runCatching {
     }
 }.getOrDefault(Color(0xFF156C4B))
 
+/**
+ * Test tag prefix for an exam card, followed by the exam name.
+ *
+ * The name alone is ambiguous in a test: the search field shows the query text, so a text
+ * match cannot tell a result card from the field the student typed into.
+ */
+internal const val EXAM_CARD_TAG_PREFIX = "exam_card_"
+
 @Composable
 fun ExamCard(
     exam: Exam,
@@ -527,7 +536,10 @@ fun ExamCard(
 ) {
     Card(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        // A test tag, because the exam name alone is ambiguous: the search field shows the
+        // query text, so a text match cannot tell a result card from the field the student
+        // typed into. The tag is the card.
+        modifier = modifier.fillMaxWidth().testTag(EXAM_CARD_TAG_PREFIX + exam.name),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
