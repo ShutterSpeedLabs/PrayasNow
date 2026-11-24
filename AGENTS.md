@@ -48,7 +48,8 @@ Persistent notes that apply to every session. Read this first.
 
 - Keystore: `keystore/prayasnow-release.jks`, alias `prayasnow`. Present and valid.
 - `isMinifyEnabled = false` — deliberate. `docs/RELEASE.md` must not claim otherwise.
-- No `bundle { language { enableSplit = false } }` — needed for the in-app Hindi switch.
+- `bundle { language { enableSplit = false } }` is set: the in-app Hindi switch needs
+  values-hi/ in the AAB, and an English-device student would otherwise get English.
 - CI: `.github/workflows/ci.yml` (GitHub Actions). Two jobs on every branch and PR:
   `unit` (testDebugUnitTest + lintDebug + assembleDebug) and `instrumented` (emulator +
   Firebase emulators + connectedDebugAndroidTest, with a skipped-test guard).
