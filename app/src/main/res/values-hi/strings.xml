@@ -196,6 +196,12 @@
     <string name="result_vs_previous_same">पिछले प्रयास के समान स्कोर</string>
     <string name="result_vs_previous_meta">पिछला प्रयास %1$d%% → यह प्रयास %2$d%%</string>
     <string name="result_rank">अखिल भारतीय रैंक %1$d • %2$dवाँ प्रतिशतक, %3$d में से</string>
+    <!--
+      डिवाइस पर गणना किया गया स्थान। लेबल सही है: यह इसी टेस्ट पर छात्र के अपने प्रयासों से तुलना है,
+      दूसरों से नहीं। मुफ़्त योजना पर क्षेत्र को क्रमबद्ध करने के लिए कोई सर्वर नहीं है, इसलिए
+      इसे रैंक के रूप में पेश करना झूठ होगा।
+    -->
+    <string name="result_local_standing">यहाँ आपके अंतिम %2$d प्रयासों में से %1$d%% से बेहतर</string>
     <string name="result_rank_unavailable">रैंक की गणना हो रही है। थोड़ी देर बाद देखें।</string>
 
     <!-- Sharing a result card -->

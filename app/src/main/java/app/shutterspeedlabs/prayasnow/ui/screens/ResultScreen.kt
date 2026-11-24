@@ -79,6 +79,7 @@ import app.shutterspeedlabs.prayasnow.data.Attempt
 import app.shutterspeedlabs.prayasnow.data.AttemptQuestion
 import app.shutterspeedlabs.prayasnow.data.AnswerOutcome
 import app.shutterspeedlabs.prayasnow.data.DifficultyResult
+import app.shutterspeedlabs.prayasnow.data.LocalStanding
 import app.shutterspeedlabs.prayasnow.data.QuestionTiming
 import app.shutterspeedlabs.prayasnow.data.SectionResult
 import app.shutterspeedlabs.prayasnow.data.TestMode
@@ -178,7 +179,7 @@ private fun ResultContent(
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
             ) {
-                ResultHeader(attempt, state.testScore)
+                ResultHeader(attempt, state.testScore, state.localStanding)
                 Row(modifier = Modifier.padding(top = 10.dp)) {
                     ShareResultButton(
                         attempt = attempt,
@@ -441,7 +442,7 @@ private fun ShareCard(
 }
 
 @Composable
-private fun ResultHeader(attempt: Attempt, testScore: TestScore?) {
+private fun ResultHeader(attempt: Attempt, testScore: TestScore?, localStanding: LocalStanding?) {
     Column(modifier = Modifier.padding(top = 4.dp)) {
         Text(
             text = attempt.testTitle,
@@ -502,6 +503,22 @@ private fun ResultHeader(attempt: Attempt, testScore: TestScore?) {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.tertiary,
                         fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+                // The on-device standing is a different claim and is labelled as one: it
+                // compares this attempt with the student's own history on the same test, not
+                // with other students. It is shown only once there is enough history for the
+                // percentile to mean something, which is what isMeaningful gates.
+                localStanding?.takeIf { it.isMeaningful }?.let { standing ->
+                    Text(
+                        text = stringResource(
+                            R.string.result_local_standing,
+                            standing.percentile,
+                            standing.sampleSize
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.padding(top = 2.dp)
                     )
                 }

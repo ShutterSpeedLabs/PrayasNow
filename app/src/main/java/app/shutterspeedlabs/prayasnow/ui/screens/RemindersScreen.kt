@@ -113,6 +113,18 @@ fun RemindersScreen(
                         }
                     }
                 )
+                // A student who has already refused must be told why the toggles below are
+                // inert, and where to change their mind. Without this the screen shows three
+                // dead switches with no explanation.
+                Text(
+                    text = stringResource(
+                        if (state.permissionDenied) R.string.notify_permission_denied
+                        else R.string.notify_permission_body
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
+                )
             }
 
             SettingRow(

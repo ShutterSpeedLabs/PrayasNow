@@ -5,14 +5,14 @@ Google Play". Work top to bottom; the last section is the upload itself.
 
 ## 1. Final package name
 
-The app builds as `me.shutterspeedlabs.prayasnow` and the Firebase project
+The app builds as `app.shutterspeedlabs.prayasnow` and the Firebase project
 (`prayasnow-app-c8a0b`) already has an Android app registered for that id. Before the
 first upload, only confirm the pairing is intact:
 
 1. Firebase console → Project settings → the registered Android app's package name is
-   `me.shutterspeedlabs.prayasnow`, and `app/google-services.json` matches it.
+   `app.shutterspeedlabs.prayasnow`, and `app/google-services.json` matches it.
 2. `app/build.gradle.kts` → `applicationId` and `namespace` are both
-   `me.shutterspeedlabs.prayasnow`.
+   `app.shutterspeedlabs.prayasnow`.
 3. Re-run the instrumented suite (section 6) against the deployed rules.
 
 `versionCode` starts at 1 and only ever increases. Keep `versionName` as the label users
@@ -57,7 +57,7 @@ firebase deploy --only firestore:rules,firestore:indexes
 Then prove it from the device:
 
 ```bash
-./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=me.shutterspeedlabs.prayasnow.FirestoreRulesTest
+./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.shutterspeedlabs.prayasnow.FirestoreRulesTest
 ```
 
 `FirestoreRulesTest` reads the *deployed* rules, not the file in the repo, and lists every
@@ -137,22 +137,31 @@ Manual spot checks that the flows cannot make for you:
 ls app/build/outputs/bundle/release/app-release.aab
 ```
 
-Check the bundle really is signed and minified as intended:
+Check the bundle really is signed as intended:
 
 ```bash
 $ANDROID_HOME/build-tools/<version>/apksigner verify --print-certs \
   app/build/outputs/bundle/release/app-release.aab
 ```
 
+**R8 is off on purpose** (`isMinifyEnabled = false`). Hilt, Room and Firebase all rely on
+reflection, and a minified build can break them in ways a JVM test cannot catch — it would
+only surface after release. Enabling it is a separate change that has to be verified on a
+device, not just in the test suite. Until then the APK is larger (~16 MB) and the docs must
+not claim it is minified.
+
 `targetSdk` is 36 and `minSdk` is 26, so the app reaches Android 8.0 and above. Upload the
 `.aab` to a closed track first, opt a few testers in, and only then promote to production.
 
 ## Current release blockers
 
-1. **Firestore rules and indexes are not deployed to the project.** Until they are,
-   `FirestoreRulesTest` and `AccountLifecycleTest` fail on device: the deployed rules deny
-   reading `exams`/`tests`/`questions` and reading, writing or deleting the per-user
-   `sessions`, `attempts` and `bookmarks` documents, so account deletion cannot complete.
-   Section 3 is the fix.
+1. ~~**Firestore rules and indexes are not deployed to the project.**~~ **Resolved
+   2026-11-15.** Rules and indexes are deployed to `prayasnow-app-c8a0b`, and
+   `FirestoreRulesTest` passes against the deployed rules. Kept here as a record: without
+   them, content sync, the admin panel and account deletion are all denied.
 2. **A public privacy policy URL has to exist.** The text is ready in
    `docs/privacy-policy.html`; it needs hosting. Section 5.
+3. **The Hindi in-app switch needs the bundle locale fix.** `app/build.gradle.kts` now sets
+   `bundle { language { enableSplit = false } }` (added 2026-11-24), so an AAB carries
+   `values-hi/`. Verify on a device set to English: Profile → Language → Hindi must switch
+   every string, not just some.

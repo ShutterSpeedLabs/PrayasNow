@@ -209,6 +209,12 @@
     <string name="result_vs_previous_same">Same score as your last attempt</string>
     <string name="result_vs_previous_meta">Last attempt %1$d%% → this attempt %2$d%%</string>
     <string name="result_rank">All-India rank %1$d • %2$dth percentile of %3$d</string>
+    <!--
+      On-device standing. The label is precise about what it is: a comparison with the
+      student's own attempts on this test, never with other students. On the free plan there
+      is no server to rank a field, so presenting this as a rank would be a fabrication.
+    -->
+    <string name="result_local_standing">Better than %1$d%% of your last %2$d attempts here</string>
     <string name="result_rank_unavailable">Rank is being computed. Check back after a moment.</string>
 
     <!-- Sharing a result card -->

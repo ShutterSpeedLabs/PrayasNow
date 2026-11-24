@@ -104,9 +104,6 @@ class HomeViewModel @Inject constructor(
         if (uid != null) {
             viewModelScope.launch {
                 contentRepository.seedIfEmpty()
-                // Rebuild the search index whenever the catalogue changes, so a newly available
-                // test is searchable immediately rather than on the next launch.
-                searchRepository.rebuildIndex()
                 // A cold start used to re-read the whole catalogue from Firestore on every
                 // launch; the persisted timestamp keeps that to at most once per window.
                 if (catalogueSyncRepository.isStale()) {
@@ -114,6 +111,9 @@ class HomeViewModel @Inject constructor(
                         catalogueSyncRepository.markSynced()
                     }
                 }
+                // Rebuild once, after the catalogue is settled. Rebuilding before the sync
+                // indexed the old catalogue and then again immediately after, which meant
+                // two full table scans per cold start — 148k rows at full PYQ scale.
                 searchRepository.rebuildIndex()
                 attemptRepository.refresh(uid)
             }

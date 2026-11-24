@@ -128,8 +128,8 @@ Point the app at the emulator, then:
 node tools/load_pack_emulator.js /tmp/opencode/publish/ssc-stenographer.json --project <project-id>
 adb -s <device> reverse tcp:9099 tcp:9099
 adb -s <device> reverse tcp:8080 tcp:8080
-adb shell pm clear me.shutterspeedlabs.prayasnow   # resets the catalogue sync gate
-./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=me.shutterspeedlabs.prayasnow.PyqBrowseFlowTest
+adb shell pm clear app.shutterspeedlabs.prayasnow   # resets the catalogue sync gate
+./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.shutterspeedlabs.prayasnow.PyqBrowseFlowTest
 ```
 
 `PyqBrowseFlowTest` asserts the PYQ papers are grouped by year. Note the sync gate: the

@@ -79,7 +79,7 @@ security model are in [QUIZ_SYSTEM.md](QUIZ_SYSTEM.md).
 ## Project layout
 
 ```
-app/src/main/java/me/shutterspeedlabs/prayasnow/
+app/src/main/java/app/shutterspeedlabs/prayasnow/
 ├── data/         domain models, Room cache and DAOs, grading, Firestore wire formats
 ├── repository/   auth, content, per-user attempts, bounded remote reads (Remote.kt)
 ├── sync/         outbox queue + WorkManager worker
@@ -108,7 +108,7 @@ scripts/seed_content.js   publish a content pack with a service account
 ### 1. Create the Firebase app
 
 Add an Android app with your application id and download `google-services.json` into
-`app/`. The current id is `me.shutterspeedlabs.prayasnow`, registered in the Firebase
+`app/`. The current id is `app.shutterspeedlabs.prayasnow`, registered in the Firebase
 project `prayasnow-app-c8a0b`;
 [docs/RELEASE.md](docs/RELEASE.md) documents the one-place change before the first Play
 upload.
@@ -210,10 +210,12 @@ pre-upload checklist are in [docs/RELEASE.md](docs/RELEASE.md). `keystore.proper
   per-question timing on the result's solutions list yet.
 - Downloaded tests cache their questions, not their images. Images appear once the device
   has been online for that test at least once (Coil caches them on first view).
-- No analytics, notifications or reminders; leaderboards exist per exam (all-time and
-  weekly) and per test (best score, percentile, field size). Rank appears only once the
-  Cloud Function has written it, so a just-submitted attempt shows no rank until the
-  trigger lands.
+- No analytics. Notifications and reminders exist (Profile → Reminders, opt-in, on-device
+  scheduling); there is no third-party SDK.
+- Leaderboards and all-India rank are **not available on the free Spark plan**: the Cloud
+  Functions that compute them need Blaze. The Result screen shows an on-device percentile
+  over the student's own attempts on that test instead, labelled as such — never as an
+  all-India rank, which would be a fabrication.
 - Sharing a result exports a PNG card through the system share sheet (no storage
   permission needed). The card is laid out offscreen at a fixed size, so the exported image
   is identical on every device.

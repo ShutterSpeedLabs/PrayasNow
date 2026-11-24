@@ -48,7 +48,7 @@ abstract class AppDatabase : RoomDatabase() {
          * also wipes the outbox, and attempts queued offline that had not reached Firestore
          * yet would be gone with nothing left to re-download them.
          */
-        private val MIGRATION_4_5 = object : Migration(4, 5) {
+        internal val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL(
                     "ALTER TABLE cached_questions ADD COLUMN referenceJson TEXT NOT NULL DEFAULT ''"
@@ -57,7 +57,7 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /** The public handle the leaderboard shows instead of a name or an email. */
-        private val MIGRATION_5_6 = object : Migration(5, 6) {
+        internal val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL(
                     "ALTER TABLE users ADD COLUMN alias TEXT NOT NULL DEFAULT ''"
@@ -90,7 +90,7 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /** Optional image shown above a question's options; empty for text-only questions. */
-        private val MIGRATION_6_7 = object : Migration(6, 7) {
+        internal val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 addColumnIfMissing(database, "cached_questions", "imageUrl", "TEXT NOT NULL DEFAULT ''")
                 addColumnIfMissing(database, "cached_questions", "latexFormula", "TEXT NOT NULL DEFAULT ''")
@@ -105,7 +105,7 @@ abstract class AppDatabase : RoomDatabase() {
          * only covers databases upgrading 8 → 9; devices at ≤ 7 take the destructive
          * reset and get the indices from the entity schema.
          */
-        private val MIGRATION_8_9 = object : Migration(8, 9) {
+        internal val MIGRATION_8_9 = object : Migration(8, 9) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL(
                     "CREATE INDEX IF NOT EXISTS index_attempts_uid_submittedAtMs " +
@@ -139,7 +139,7 @@ abstract class AppDatabase : RoomDatabase() {
          * destructive reset: the mirror is the product, and wiping it would also wipe
          * the outbox and any attempt queued offline that had not reached Firestore yet.
          */
-        private val MIGRATION_9_10 = object : Migration(9, 10) {
+        internal val MIGRATION_9_10 = object : Migration(9, 10) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL(
                     "CREATE TABLE IF NOT EXISTS cached_downloads (" +
@@ -167,7 +167,7 @@ abstract class AppDatabase : RoomDatabase() {
          * other schema change in this app: the mirror holds offline work, and a destructive
          * reset would drop the outbox with it.
          */
-        private val MIGRATION_12_13 = object : Migration(12, 13) {
+        internal val MIGRATION_12_13 = object : Migration(12, 13) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL(
                     "CREATE TABLE IF NOT EXISTS `question_notes` (" +
@@ -184,7 +184,7 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_11_12 = object : Migration(11, 12) {
+        internal val MIGRATION_11_12 = object : Migration(11, 12) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL(
                     "CREATE VIRTUAL TABLE IF NOT EXISTS `question_fts` USING fts4(" +
@@ -198,7 +198,7 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_10_11 = object : Migration(10, 11) {
+        internal val MIGRATION_10_11 = object : Migration(10, 11) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL(
                     "CREATE TABLE IF NOT EXISTS review_items (" +

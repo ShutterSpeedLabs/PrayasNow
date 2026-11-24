@@ -45,12 +45,25 @@ android {
 
     buildTypes {
         release {
+            // R8 is deliberately off. Hilt, Room and Firebase all rely on reflection, and a
+            // minified build can break them in ways a JVM test cannot see — it would only
+            // show up after release. Turning it on is a separate, device-verified change.
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+    }
+
+    bundle {
+        language {
+            // The app switches locale at runtime (Profile → Language), and an App Bundle
+            // installs only the locales matching the device by default. Without this, a
+            // student on an English device who picks Hindi gets English strings, because
+            // values-hi/ never shipped in their split.
+            enableSplit = false
         }
     }
     compileOptions {
@@ -78,6 +91,10 @@ kapt {
         arg("room.schemaLocation", "$projectDir/schemas")
     }
 }
+
+// MigrationTestHelper reads the exported schemas from the androidTest assets, not from the
+// build directory. Without this the migration test fails with "missing 8.json".
+android.sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
 
 dependencies {
     // Core Android
@@ -151,4 +168,6 @@ dependencies {
     // Hilt testing
     androidTestImplementation(libs.hilt.android.testing)
     kaptAndroidTest(libs.hilt.android.compiler)
+    // Room migration tests (4→13). Needs the exported schemas, which live in app/schemas.
+    androidTestImplementation(libs.room.testing)
 }

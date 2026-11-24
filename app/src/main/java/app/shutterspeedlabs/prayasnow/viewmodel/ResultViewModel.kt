@@ -6,9 +6,11 @@ import androidx.lifecycle.viewModelScope
 import app.shutterspeedlabs.prayasnow.data.Attempt
 import app.shutterspeedlabs.prayasnow.data.AttemptQuestion
 import app.shutterspeedlabs.prayasnow.data.Bookmark
+import app.shutterspeedlabs.prayasnow.data.LocalStanding
 import app.shutterspeedlabs.prayasnow.data.QuestionNote
 import app.shutterspeedlabs.prayasnow.data.TestMode
 import app.shutterspeedlabs.prayasnow.data.TestScore
+import app.shutterspeedlabs.prayasnow.data.localStanding
 import app.shutterspeedlabs.prayasnow.repository.AttemptRepository
 import app.shutterspeedlabs.prayasnow.repository.AuthRepository
 import app.shutterspeedlabs.prayasnow.repository.LeaderboardRepository
@@ -31,6 +33,13 @@ data class ResultUiState(
      * (practice mode is not ranked) or it has not reached the server yet.
      */
     val testScore: TestScore? = null,
+
+    /**
+     * The same standing computed on this device from the student's own history, which is what
+     * a free-tier project can offer without Cloud Functions. Shown with a label that says it
+     * is the student's own history, never as an all-India rank.
+     */
+    val localStanding: LocalStanding? = null,
     val bookmarkedIds: Set<String> = emptySet(),
     /** Per-question notes, keyed by question id. Empty until the student writes one. */
     val notes: Map<String, String> = emptyMap(),
@@ -80,6 +89,15 @@ class ResultViewModel @Inject constructor(
                         leaderboardRepository.myTestScore(attempt.testId, uid)
                     }.getOrNull()
                     _uiState.update { it.copy(testScore = score) }
+
+                    // The on-device standing comes from history this device already holds, so
+                    // it is available immediately and offline. It is a second, honest number
+                    // rather than a substitute for the field: it says how this attempt compares
+                    // with the student's own past, not with other students.
+                    val history = attemptRepository.attemptsForTest(uid, attempt.testId).first()
+                    _uiState.update {
+                        it.copy(localStanding = localStanding(history.map { a -> a.percent }))
+                    }
                 }
             }
             // Notes are per-user and local-first, so they follow the mirror and update live as

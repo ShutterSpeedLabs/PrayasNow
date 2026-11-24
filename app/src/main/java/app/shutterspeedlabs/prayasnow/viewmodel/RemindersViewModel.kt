@@ -18,6 +18,13 @@ import app.shutterspeedlabs.prayasnow.repository.ReminderSettings
 data class RemindersUiState(
     val loading: Boolean = true,
     val permissionGranted: Boolean = false,
+    /**
+     * True once the student has refused the runtime prompt. Distinct from
+     * [permissionGranted] being false on a fresh install: before anyone has been asked,
+     * the screen shows the invitation, not a dead end. After a refusal it shows where to
+     * change their mind.
+     */
+    val permissionDenied: Boolean = false,
     val dailyEnabled: Boolean = false,
     val streakEnabled: Boolean = true,
     val resumeEnabled: Boolean = true,
@@ -51,13 +58,26 @@ class RemindersViewModel @Inject constructor(
     /**
      * Re-checks the runtime permission. The student can revoke it from system settings, and
      * this screen can outlive that change, so the toggles are re-evaluated on resume.
+     *
+     * Revoking in system settings counts as a denial for messaging purposes: the student has
+     * said no, and pretending otherwise would show the invitation again.
      */
     fun refreshPermission() {
-        _uiState.update { it.copy(permissionGranted = Notifications.canPost(context)) }
+        val granted = Notifications.canPost(context)
+        _uiState.update {
+            it.copy(
+                permissionGranted = granted,
+                // Never clear a denial the student made in this session just because the
+                // check ran again; only a grant clears it.
+                permissionDenied = if (granted) false else it.permissionDenied
+            )
+        }
     }
 
     fun onPermissionResult(granted: Boolean) {
-        _uiState.update { it.copy(permissionGranted = granted) }
+        _uiState.update {
+            it.copy(permissionGranted = granted, permissionDenied = !granted)
+        }
     }
 
     fun setDaily(enabled: Boolean) = persist { repository.setDaily(enabled) }
