@@ -1,5 +1,0 @@
--- 004_foreign_keys.sql
--- Foreign key constraints intentionally omitted.
--- Data isolation is enforced at the application layer:
--- every user-data query filters by user_id (resolved from the verified Firebase ID token),
--- so users can never access another user's sessions, attempts, bookmarks, notes, or downloads.
