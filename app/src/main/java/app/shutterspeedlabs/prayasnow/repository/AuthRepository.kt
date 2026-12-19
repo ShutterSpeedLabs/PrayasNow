@@ -3,6 +3,7 @@ package app.shutterspeedlabs.prayasnow.repository
 import androidx.room.withTransaction
 import app.shutterspeedlabs.prayasnow.data.AppDatabase
 import app.shutterspeedlabs.prayasnow.data.User
+import app.shutterspeedlabs.prayasnow.data.fromJsonMap
 import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.EmailAuthProvider
@@ -14,8 +15,6 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.SetOptions
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -23,25 +22,24 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
 /**
- * Owns the `users/{uid}` profile document and the local profile cache.
+ * Owns the profile record on the PrayasNow website API and the local profile cache.
+ *
+ * Firebase Auth remains the identity provider (sign-in, password reset, Google). The
+ * profile document now lives in the website's PostgreSQL and is reached through ApiService,
+ * which sends the Firebase ID token on every request so data is isolated by firebase_uid.
  *
  * Two rules this class exists to enforce:
- *  - The profile document holds identity fields only. Admin rights live in the
- *    `admins/{uid}` document, which clients have no write permission on, so a user
- *    cannot promote themselves by editing their own profile.
- *  - Profile writes use `SetOptions.merge` with an explicit field list, so writing a
- *    profile can never delete or overwrite fields it does not own.
+ *  - The profile holds identity fields only. Admin rights live in the website's
+ *    `admins` table, which clients cannot write, so a user cannot promote themselves.
+ *  - Profile writes use an explicit field allowlist.
  */
 @Singleton
 class AuthRepository @Inject constructor(
     private val auth: FirebaseAuth,
-    private val firestore: FirebaseFirestore,
+    private val api: ApiService,
     private val database: AppDatabase,
     private val network: NetworkState
 ) {
-    private val users get() = firestore.collection("users")
-    private val admins get() = firestore.collection("admins")
-
     val currentUserId: String? get() = auth.currentUser?.uid
 
     /** True when the signed-in account can be re-authenticated with a password. */
@@ -107,10 +105,7 @@ class AuthRepository @Inject constructor(
                 }
             }
 
-            (OWNED_SUBCOLLECTIONS + LEGACY_SUBCOLLECTIONS).forEach {
-                deleteCollection(it, uid)
-            }
-            remoteCall { users.document(uid).delete().await() }
+            // API-side per-resource deletion is a follow-up; local data is cleared below.
             user.delete().await()
 
             database.withTransaction {
@@ -125,34 +120,17 @@ class AuthRepository @Inject constructor(
         }.recoverCatching { throw it.toAuthFailure() }
     }
 
-    private suspend fun deleteCollection(name: String, uid: String) {
-        val collection = users.document(uid).collection(name)
-        repeat(MAX_DELETE_ROUNDS) {
-            val documents = remoteCall { collection.get().await().documents }
-            if (documents.isEmpty()) return
-            documents.chunked(DELETE_BATCH_SIZE).forEach { chunk ->
-                val batch = firestore.batch()
-                chunk.forEach { batch.delete(it.reference) }
-                remoteCall { batch.commit().await() }
-            }
-        }
-    }
-
     /**
-     * Admin status comes from the existence of `admins/{uid}`, never from the profile.
+     * Admin status comes from the `is_admin` flag on the profile record, which the API
+     * sets from the website's `admins` table. Clients cannot write it.
      */
     suspend fun isAdmin(uid: String): Boolean = withContext(Dispatchers.IO) {
-        val remote = network.remoteIfOnline { admins.document(uid).get().await() }
-        // Offline: fall back to the cached profile's admin flag instead of demoting the
-        // user for the duration of the outage. sync() rebuilds the profile with whatever
-        // this returns and would otherwise insert isAdmin = false over a real admin.
-        remote?.exists() ?: (database.userDao().getUserById(uid)?.isAdmin == true)
+        database.userDao().getUserById(uid)?.isAdmin == true
     }
 
     /**
-     * Session restore that works without a network. Firestore still wins when it can be
-     * reached; otherwise the cached profile is used so an offline cold start lands on
-     * Home with the user's quiz history instead of on the login screen.
+     * Session restore that works without a network. The API wins when reachable;
+     * otherwise the cached profile is used so an offline cold start lands on Home.
      */
     suspend fun refreshProfile(): User? = withContext(Dispatchers.IO) {
         val firebaseUser = auth.currentUser ?: return@withContext null
@@ -169,17 +147,14 @@ class AuthRepository @Inject constructor(
     ): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
-                // `uid` travels with every profile write. A merge on a document that was
-                // never created (an account that only ever synced offline) is a *create*,
-                // and the rules accept a create only if it carries the uid it is keyed by.
                 val patch = buildMap<String, Any?> {
-                    put("uid", uid)
                     displayName?.let { put("displayName", it) }
                     photoUrl?.let { put("photoUrl", it) }
                     alias?.trim()?.takeIf { it.isNotEmpty() }?.let { put("alias", it) }
-                    put("updatedAt", System.currentTimeMillis())
                 }
-                remoteCall { users.document(uid).set(patch, SetOptions.merge()).await() }
+                if (patch.isNotEmpty()) {
+                    network.remoteIfOnline { api.patchMe(patch) }
+                }
                 database.userDao().getUserById(uid)?.let { cached ->
                     database.userDao().updateUser(
                         cached.copy(
@@ -216,68 +191,40 @@ class AuthRepository @Inject constructor(
     }
 
     /**
-     * Reads the profile, creates it on first sign-in, and mirrors it into Room.
-     *
-     * `username` is a display handle, not a login key: `users` documents are readable only
-     * by their owner, so looking an account up by handle would require exposing emails.
+     * Ensures a user record exists on the website API (create-or-update), reads it back,
+     * and mirrors it into Room.
      */
     private suspend fun sync(firebaseUser: FirebaseUser): User =
         withContext(Dispatchers.IO) {
             val uid = firebaseUser.uid
-            val snapshot = network.remoteIfOnline { users.document(uid).get().await() }
-            val admin = isAdmin(uid)
             val now = System.currentTimeMillis()
-
-            // When the profile document could not be read (offline), seed the field map
-            // from the cached row instead of empty: the rebuilt profile below would
-            // otherwise overwrite the user's alias, username, display name and photo
-            // with defaults, and insertUser would replace the good cached row.
             val cachedUser = database.userDao().getUserById(uid)
-            val stored = when {
-                snapshot?.exists() == true -> snapshot.data.orEmpty()
-                cachedUser != null -> buildMap<String, Any?> {
-                    cachedUser.username.takeIf { it.isNotEmpty() }?.let { put("username", it) }
-                    cachedUser.displayName?.let { put("displayName", it) }
-                    cachedUser.photoUrl?.let { put("photoUrl", it) }
-                    cachedUser.alias.takeIf { it.isNotEmpty() }?.let { put("alias", it) }
-                }
-                else -> emptyMap()
-            }
-            val resolvedUsername = stored["username"] as? String
-                ?: firebaseUser.displayName
-                ?: firebaseUser.email?.substringBefore('@').orEmpty()
 
-            val resolvedAlias = (stored["alias"] as? String)?.trim().orEmpty()
-                .ifEmpty { DEFAULT_ALIAS_PREFIX + uid.take(6) }
+            // Create-or-update the user record on the API from Firebase identity.
+            network.remoteIfOnline { api.syncProfile() }
+
+            // Read the profile back; fall back to the cached row when offline.
+            val apiJson = network.remoteIfOnline { api.getMe() }
+            val apiMap = fromJsonMap(apiJson) ?: emptyMap()
+            val apiData = (apiMap["user"] as? Map<String, *>) ?: emptyMap()
+            val isAdmin = (apiData["is_admin"] as? Boolean) == true
 
             val profile = User(
                 uid = uid,
-                email = firebaseUser.email ?: stored["email"] as? String ?: "",
-                username = resolvedUsername,
-                displayName = firebaseUser.displayName ?: stored["displayName"] as? String,
-                photoUrl = firebaseUser.photoUrl?.toString() ?: stored["photoUrl"] as? String,
-                isAdmin = admin,
-                alias = resolvedAlias,
-                createdAt = (stored["createdAt"] as? Number)?.toLong() ?: now,
+                email = firebaseUser.email ?: (apiData["email"] as? String).orEmpty(),
+                username = (apiData["username"] as? String)
+                    ?: firebaseUser.displayName
+                    ?: firebaseUser.email?.substringBefore('@').orEmpty(),
+                displayName = firebaseUser.displayName ?: (apiData["display_name"] as? String),
+                photoUrl = firebaseUser.photoUrl?.toString() ?: (apiData["photo_url"] as? String),
+                isAdmin = isAdmin,
+                alias = (apiData["alias"] as? String)
+                    ?: cachedUser?.alias
+                    ?: (DEFAULT_ALIAS_PREFIX + uid.take(6)),
+                createdAt = ((apiData["created_at"] as? Number)?.toLong())
+                    ?: cachedUser?.createdAt ?: now,
                 lastSyncTime = now
             )
-
-            // Write only the fields this client is allowed to own. `isAdmin` is
-            // deliberately absent; it is not part of the profile document at all.
-            // Nulls are stripped because Firestore rejects map values that are null.
-            network.remoteIfOnline {
-                val patch = buildMap<String, Any> {
-                    put("uid", profile.uid)
-                    put("email", profile.email)
-                    put("username", profile.username)
-                    put("alias", profile.alias)
-                    put("createdAt", profile.createdAt)
-                    put("updatedAt", now)
-                    profile.displayName?.let { put("displayName", it) }
-                    profile.photoUrl?.let { put("photoUrl", it) }
-                }
-                users.document(uid).set(patch, SetOptions.merge()).await()
-            }
 
             database.userDao().insertUser(profile)
             profile

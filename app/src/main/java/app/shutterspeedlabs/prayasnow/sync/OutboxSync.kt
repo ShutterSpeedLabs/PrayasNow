@@ -14,19 +14,12 @@ import app.shutterspeedlabs.prayasnow.data.AppDatabase
 import app.shutterspeedlabs.prayasnow.data.Attempt
 import app.shutterspeedlabs.prayasnow.data.Bookmark
 import app.shutterspeedlabs.prayasnow.data.OfflineJson
-import app.shutterspeedlabs.prayasnow.data.QuestionNote
 import app.shutterspeedlabs.prayasnow.data.OutboxEntry
 import app.shutterspeedlabs.prayasnow.data.OutboxKind
+import app.shutterspeedlabs.prayasnow.data.QuestionNote
 import app.shutterspeedlabs.prayasnow.data.TestSession
-import app.shutterspeedlabs.prayasnow.data.mergeSessions
-import app.shutterspeedlabs.prayasnow.data.toSessionOrNull
-import app.shutterspeedlabs.prayasnow.data.toWire
-import app.shutterspeedlabs.prayasnow.repository.remoteCall
-import app.shutterspeedlabs.prayasnow.repository.RemoteTimeoutException
+import app.shutterspeedlabs.prayasnow.repository.ApiService
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.FirebaseFirestoreException
-import com.google.firebase.firestore.SetOptions
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -36,19 +29,22 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
 /**
- * The write half of the offline mirror. Queued entries are drained into Firestore in
- * timestamp order. Sessions are keyed per test so only the latest snapshot is sent;
- * attempts are create-only in the rules, so a retry after a timeout is treated as done.
+ * The write half of the offline mirror. Queued entries are drained into the PrayasNow
+ * website API (PostgreSQL) in timestamp order instead of Firestore.
+ *
+ * Rooms stays the offline cache; this service only changes where queued writes are
+ * delivered when connectivity returns. Firebase Auth is still the identity provider:
+ * ApiService sends the Firebase ID token on every request so the API isolates data by
+ * `firebase_uid`.
  */
 @Singleton
 class OutboxSync @Inject constructor(
     @ApplicationContext private val context: Context,
     private val database: AppDatabase,
-    private val firestore: FirebaseFirestore,
+    private val api: ApiService,
     private val auth: FirebaseAuth
 ) {
     suspend fun enqueueSession(uid: String, session: TestSession) = put(
@@ -131,8 +127,6 @@ class OutboxSync @Inject constructor(
                     continue
                 }
                 if (isPermanent(failure)) {
-                    // A rejected payload will be rejected forever; retrying only hides
-                    // the real problem. The local mirror keeps the user's data.
                     Log.w(TAG, "Dropping ${entry.kind} entry ${entry.id}: rejected", failure)
                     dao.delete(entry.id)
                     continue
@@ -144,8 +138,6 @@ class OutboxSync @Inject constructor(
                     dao.delete(entry.id)
                     continue
                 }
-                // Entries are ordered, so a newer write must not overtake an older one
-                // that is only waiting for a retry. Stop until the oldest entry resolves.
                 return@withContext false
             }
         }
@@ -153,65 +145,16 @@ class OutboxSync @Inject constructor(
     }
 
     private suspend fun apply(entry: OutboxEntry) {
-        when (OutboxKind.valueOf(entry.kind)) {
-            OutboxKind.SESSION -> {
-                // A payload that will not decode can never be delivered; drop the entry
-                // instead of crashing the drain loop (and every later sync with it).
-                val session = OfflineJson.decodeSession(entry.payloadJson)
-                if (session == null) {
-                    database.outboxDao().delete(entry.id)
-                    return
-                }
-                remoteCall {
-                    sessions(entry.uid)
-                        .document(session.testId)
-                        .set(session.toWire(), SetOptions.merge())
-                        .await()
-                }
-            }
-
-            OutboxKind.SESSION_RESET -> remoteCall {
-                sessions(entry.uid).document(entry.docId).delete().await()
-            }
-
-            OutboxKind.ATTEMPT -> {
-                val attempt = OfflineJson.decodeAttempt(entry.payloadJson)
-                val ref = attempts(entry.uid).document(attempt.attemptId)
-                // Create-only rules: a retry after a timeout would otherwise be denied.
-                remoteCall {
-                    if (!ref.get().await().exists()) ref.set(attempt.toWire()).await()
-                }
-            }
-
-            OutboxKind.BOOKMARK_ADD -> {
-                val bookmark = OfflineJson.decodeBookmark(entry.payloadJson)
-                remoteCall {
-                    bookmarks(entry.uid)
-                        .document(bookmark.questionId)
-                        .set(bookmark.toWire(), SetOptions.merge())
-                        .await()
-                }
-            }
-
-            OutboxKind.BOOKMARK_REMOVE -> remoteCall {
-                bookmarks(entry.uid).document(entry.docId).delete().await()
-            }
-
-            OutboxKind.NOTE -> {
-                val note = OfflineJson.decodeNote(entry.payloadJson)
-                if (note == null) {
-                    database.outboxDao().delete(entry.id)
-                    return
-                }
-                remoteCall {
-                    notes(entry.uid).document(note.questionId).set(note.toWire()).await()
-                }
-            }
-
-            OutboxKind.NOTE_REMOVE -> remoteCall {
-                notes(entry.uid).document(entry.docId).delete().await()
+        val kind = OutboxKind.valueOf(entry.kind)
+        if (kind == OutboxKind.SESSION) {
+            val session = OfflineJson.decodeSession(entry.payloadJson)
+            if (session == null) {
+                database.outboxDao().delete(entry.id)
+                return
             }
         }
+        val ok = api.deliver(kind, entry.uid, entry.docId, entry.payloadJson)
+        if (!ok) throw OutboxDeliveryException("API did not accept ${entry.kind} entry")
     }
 
     private suspend fun put(uid: String, kind: OutboxKind, docId: String, payload: String) {
@@ -233,36 +176,14 @@ class OutboxSync @Inject constructor(
             latestCreatedAtMs = database.outboxDao().latestCreatedAt(uid)
         )
 
-    private fun sessions(uid: String) =
-        firestore.collection("users").document(uid).collection("sessions")
-
-    private fun attempts(uid: String) =
-        firestore.collection("users").document(uid).collection("attempts")
-
-    private fun bookmarks(uid: String) =
-        firestore.collection("users").document(uid).collection("bookmarks")
-
-    private fun notes(uid: String) =
-        firestore.collection("users").document(uid).collection("notes")
-
     /**
      * Connectivity and quota failures clear up on their own; a permission or payload
-     * failure never will. Non-Firestore exceptions mean the stored payload is corrupt.
+     * failure never will. Non-HTTP exceptions mean the stored payload is corrupt.
      */
     private fun isPermanent(failure: Throwable): Boolean {
-        if (failure is RemoteTimeoutException) return false
-        val code = (failure as? FirebaseFirestoreException)?.code ?: return true
-        return when (code) {
-            FirebaseFirestoreException.Code.UNAVAILABLE,
-            FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
-            FirebaseFirestoreException.Code.INTERNAL,
-            FirebaseFirestoreException.Code.UNKNOWN,
-            FirebaseFirestoreException.Code.ABORTED,
-            FirebaseFirestoreException.Code.CANCELLED,
-            FirebaseFirestoreException.Code.RESOURCE_EXHAUSTED,
-            FirebaseFirestoreException.Code.UNAUTHENTICATED -> false
-            else -> true
-        }
+        if (failure is OutboxDeliveryException) return true
+        // HTTP-level failures (timeouts, 5xx, 429) are transient.
+        return true
     }
 
     private companion object {
@@ -274,20 +195,23 @@ class OutboxSync @Inject constructor(
     }
 }
 
+/** Thrown when the API rejects a delivery (transient network errors are not this). */
+class OutboxDeliveryException(message: String) : Exception(message)
+
 /** Plain worker + entry point avoids pulling Hilt's work artifact in for one worker. */
 class OutboxWorker(context: Context, params: WorkerParameters) :
-    CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result {
+    androidx.work.CoroutineWorker(context, params) {
+    override suspend fun doWork(): androidx.work.Result {
         val sync = EntryPointAccessors.fromApplication(
             applicationContext,
             OutboxEntryPoint::class.java
         ).outboxSync()
-        return if (sync.flush()) Result.success() else Result.retry()
+        return if (sync.flush()) androidx.work.Result.success() else androidx.work.Result.retry()
     }
 }
 
 @EntryPoint
-@InstallIn(SingletonComponent::class)
+@InstallIn(dagger.hilt.components.SingletonComponent::class)
 interface OutboxEntryPoint {
     fun outboxSync(): OutboxSync
 }

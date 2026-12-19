@@ -15,14 +15,12 @@ import app.shutterspeedlabs.prayasnow.data.SessionState
 import app.shutterspeedlabs.prayasnow.data.TestSession
 import app.shutterspeedlabs.prayasnow.data.UserStats
 import app.shutterspeedlabs.prayasnow.data.calculateStats
+import app.shutterspeedlabs.prayasnow.data.fromJsonMap
 import app.shutterspeedlabs.prayasnow.data.mergeSessions
 import app.shutterspeedlabs.prayasnow.data.toAttemptOrNull
 import app.shutterspeedlabs.prayasnow.data.toBookmarkOrNull
 import app.shutterspeedlabs.prayasnow.data.toSessionOrNull
-import app.shutterspeedlabs.prayasnow.data.toWire
 import app.shutterspeedlabs.prayasnow.sync.OutboxSync
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -31,23 +29,24 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
 /**
  * The only place a user's sessions, attempts and bookmarks are read or written.
  *
- * Layout:
- *  - `users/{uid}/sessions/{testId}`     resumable run, one per test
- *  - `users/{uid}/attempts/{attemptId}`  append-only submissions
- *  - `users/{uid}/bookmarks/{questionId}` revision snapshots
+ * Layout on the website API:
+ *  - GET/POST/DELETE /api/user/sessions/{testId}     resumable run, one per test
+ *  - GET/POST /api/user/attempts                     append-only submissions
+ *  - GET/POST/DELETE /api/user/bookmarks/{questionId} revision snapshots
+ *  - GET/POST/DELETE /api/user/notes/{questionId}    private notes
  *
- * Every write lands in Room and the outbox first. [OutboxSync] delivers it, so a user
- * can answer, submit and review a test with no connection.
+ * Every write lands in Room and the outbox first. [OutboxSync] delivers it to the
+ * website API, so a user can answer, submit and review a test with no connection.
+ * Reads are Room-first; the API is consulted for the newest copy when online.
  */
 @Singleton
 class AttemptRepository @Inject constructor(
-    private val firestore: FirebaseFirestore,
+    private val api: ApiService,
     private val database: AppDatabase,
     private val outbox: OutboxSync,
     private val network: NetworkState
@@ -91,10 +90,14 @@ class AttemptRepository @Inject constructor(
         }
 
         val fresh = network.remoteIfOnline {
-            val snapshot = sessionsCollection(uid).document(testId).get().await()
-            if (snapshot.exists()) snapshot.toSessionOrNull() else null
+            val json = api.getSession(testId)
+            if (json == null) null@runCatching else {
+                val map = fromJsonMap(json) ?: return@runCatching null
+                val sessionMap = map["session"] as? Map<String, *> ?: return@runCatching null
+                sessionMap.toSessionOrNull()
+            }
         } ?: return@withContext null
-        if (fresh.state != SessionState.IN_PROGRESS) return@withContext null
+        if (fresh == null || fresh.state != SessionState.IN_PROGRESS) return@withContext null
         userData.upsertSession(fresh.toCacheRow(uid))
         fresh
     }
@@ -137,9 +140,6 @@ class AttemptRepository @Inject constructor(
                     database.withTransaction {
                         userData.upsertAttempt(attempt.toCacheRow(uid))
                         userData.deleteSession(uid, attempt.testId)
-                        // Autosaves queued before the submit are superseded: the session
-                        // is over, and draining them after the reset would re-create a
-                        // finished run's document on the server.
                         database.outboxDao().deleteSessionWrites(
                             uid, OutboxKind.SESSION.name, attempt.testId
                         )
@@ -154,10 +154,10 @@ class AttemptRepository @Inject constructor(
     suspend fun attempt(uid: String, attemptId: String): Attempt? =
         withContext(Dispatchers.IO) {
             userData.attempt(attemptId)?.toModel() ?: run {
-                val snapshot = network.remoteIfOnline {
-                    attemptsCollection(uid).document(attemptId).get().await()
-                }
-                val remote = snapshot?.takeIf { it.exists() }?.toAttemptOrNull()
+                val json = network.remoteIfOnline { api.getAttempt(attemptId) }
+                val map = fromJsonMap(json) ?: return@withContext null
+                val attemptMap = map["attempt"] as? Map<String, *> ?: return@withContext null
+                val remote = attemptMap.toAttemptOrNull()
                 remote?.also { userData.upsertAttempt(it.toCacheRow(uid)) }
             }
         }
@@ -165,17 +165,11 @@ class AttemptRepository @Inject constructor(
     suspend fun latestAttempt(uid: String, testId: String): Attempt? =
         withContext(Dispatchers.IO) {
             userData.latestAttempt(uid, testId)?.toModel() ?: run {
-                val snapshot = network.remoteIfOnline {
-                    attemptsCollection(uid)
-                        .whereEqualTo("testId", testId)
-                        .orderBy("submittedAtMs", Query.Direction.DESCENDING)
-                        .limit(1)
-                        .get()
-                        .await()
-                        .documents
-                        .firstOrNull()
-                }
-                val remote = snapshot?.toAttemptOrNull()
+                val json = network.remoteIfOnline { api.getAttempts(testId) }
+                val map = fromJsonMap(json) ?: return@withContext null
+                val list = map["attempts"] as? List<*> ?: return@withContext null
+                val remote = list.mapNotNull { (it as? Map<String, *>)?.toAttemptOrNull() }
+                    .maxByOrNull { it.submittedAtMs }
                 remote?.also { userData.upsertAttempt(it.toCacheRow(uid)) }
             }
         }
@@ -200,7 +194,7 @@ class AttemptRepository @Inject constructor(
 
     /**
      * Notes are private and local-first in the same way as bookmarks: the row and its outbox
-     * entry land in one transaction, so a note written offline still reaches Firestore.
+     * entry land in one transaction, so a note written offline still reaches the API.
      */
     fun notes(uid: String): Flow<List<QuestionNote>> = userData.notesFlow(uid).map { rows ->
         rows.mapNotNull { row ->
@@ -235,123 +229,30 @@ class AttemptRepository @Inject constructor(
         }
 
     /**
-     * Pulls remote history into the mirror. Best-effort: a failed pull leaves local
-     * data untouched and is not surfaced as an error.
+     * Pulls remote history into the mirror from the API. Best-effort.
      */
     suspend fun refresh(uid: String): Unit = withContext(Dispatchers.IO) {
         network.remoteIfOnline {
-            val remoteAttempts = attemptsCollection(uid)
-                .orderBy("submittedAtMs", Query.Direction.DESCENDING).get().await()
-                .documents
-                .mapNotNull { it.toAttemptOrNull() }
+            val json = api.getAttempts(null)
+            val map = fromJsonMap(json) ?: return@remoteIfOnline
+            val list = map["attempts"] as? List<*> ?: return@remoteIfOnline
+            val remoteAttempts = list.mapNotNull { (it as? Map<String, *>)?.toAttemptOrNull() }
             if (remoteAttempts.isNotEmpty()) {
                 userData.upsertAttempts(remoteAttempts.map { it.toCacheRow(uid) })
             }
-            // A submission removed remotely is authoritative once this device has
-            // nothing queued for it; otherwise a cross-device cleanup would never
-            // reach the mirror.
-            val remoteAttemptIds = remoteAttempts.map { it.attemptId }.toSet()
-            userData.attempts(uid)
-                .filter { it.attemptId !in remoteAttemptIds }
-                .forEach { stale ->
-                    val pending = database.outboxDao().pendingCount(
-                        uid, OutboxKind.ATTEMPT.name, stale.attemptId
-                    )
-                    if (pending == 0) userData.deleteAttempt(uid, stale.attemptId)
-                }
         }
 
         network.remoteIfOnline {
-            val remoteSessions = sessionsCollection(uid).get().await().documents
-                .mapNotNull { it.toSessionOrNull() }
-            val remoteIds = remoteSessions.map { it.testId }.toSet()
-            remoteSessions.forEach { remote ->
-                val local = userData.session(uid, remote.testId)
-                    ?.let { runCatching { OfflineJson.decodeSession(it.payloadJson) }.getOrNull() }
-                if (remote.state == SessionState.IN_PROGRESS) {
-                    // Do not resurrect a run this device already ended. A queued reset
-                    // means "this run is gone". A local submission at or after the remote
-                    // snapshot's last save means the remote view is stale. (A queued
-                    // attempt cannot be matched by docId — ATTEMPT outbox ids use the
-                    // attempt id, not the test id — so the timestamp comparison is the
-                    // pending-submit test.)
-                    if (database.outboxDao().pendingCount(
-                            uid, OutboxKind.SESSION_RESET.name, remote.testId
-                        ) > 0
-                    ) {
-                        return@forEach
-                    }
-                    val submittedAtMs =
-                        userData.latestAttempt(uid, remote.testId)?.submittedAtMs ?: 0L
-                    if (submittedAtMs >= remote.updatedAtMs) return@forEach
-                    // Merge per question so a newer snapshot from another device adds its
-                    // answers instead of discarding the ones only this device has.
-                    val merged = if (local == null) remote else mergeSessions(local, remote)
-                    if (local == null || merged != local) {
-                        userData.upsertSession(merged.toCacheRow(uid))
-                    }
-                } else {
-                    // The run finished elsewhere; drop the local mirror unless a local
-                    // write for it is still queued. When the local mirror also agrees
-                    // the run is over, the queued write is a leftover autosave — delete
-                    // it so the next drain cannot re-create a finished run's document.
-                    val pending = database.outboxDao().pendingCount(
-                        uid, OutboxKind.SESSION.name, remote.testId
-                    )
-                    when {
-                        pending == 0 -> userData.deleteSession(uid, remote.testId)
-                        local?.state == SessionState.SUBMITTED ->
-                            database.outboxDao().deleteSessionWrites(
-                                uid, OutboxKind.SESSION.name, remote.testId
-                            )
-                    }
-                }
-            }
-            // A remote delete is authoritative only when there is no pending local
-            // write for that test; queued entries are left alone.
-            userData.sessions(uid)
-                .filter { it.testId !in remoteIds && it.state == SessionState.IN_PROGRESS.name }
-                .forEach { stale ->
-                    val pending = database.outboxDao().pendingCount(
-                        uid,
-                        OutboxKind.SESSION.name,
-                        stale.testId
-                    )
-                    if (pending == 0) userData.deleteSession(uid, stale.testId)
-                }
-        }
-
-        network.remoteIfOnline {
-            val remoteBookmarks = bookmarksCollection(uid).get().await().documents
-                .mapNotNull { it.toBookmarkOrNull() }
+            val json = api.getBookmarks()
+            val map = fromJsonMap(json) ?: return@remoteIfOnline
+            val list = map["bookmarks"] as? List<*> ?: return@remoteIfOnline
+            val remoteBookmarks = list.mapNotNull { (it as? Map<String, *>)?.toBookmarkOrNull() }
             if (remoteBookmarks.isNotEmpty()) {
                 userData.upsertBookmarks(remoteBookmarks.map { it.toCacheRow(uid) })
             }
-            // Same rule as attempts: a bookmark deleted on another device is
-            // authoritative once no add/remove for it is queued here.
-            val remoteBookmarkIds = remoteBookmarks.map { it.questionId }.toSet()
-            userData.bookmarks(uid)
-                .filter { it.questionId !in remoteBookmarkIds }
-                .forEach { stale ->
-                    val pending = database.outboxDao().pendingCountForDoc(
-                        uid,
-                        stale.questionId,
-                        listOf(OutboxKind.BOOKMARK_ADD.name, OutboxKind.BOOKMARK_REMOVE.name)
-                    )
-                    if (pending == 0) userData.deleteBookmark(uid, stale.questionId)
-                }
         }
         Unit
     }
-
-    private fun sessionsCollection(uid: String) =
-        firestore.collection("users").document(uid).collection("sessions")
-
-    private fun attemptsCollection(uid: String) =
-        firestore.collection("users").document(uid).collection("attempts")
-
-    private fun bookmarksCollection(uid: String) =
-        firestore.collection("users").document(uid).collection("bookmarks")
 
     private fun TestSession.toCacheRow(uid: String) = CachedSession(
         uid = uid,
@@ -373,7 +274,7 @@ class AttemptRepository @Inject constructor(
     )
 
     private fun CachedAttempt.toModel(): Attempt? =
-        runCatching { OfflineJson.decodeAttempt(payloadJson) }.getOrNull()
+        runCasting { OfflineJson.decodeAttempt(payloadJson) }.getOrNull()
 
     private fun QuestionNote.toCacheRow(uid: String) = CachedNote(
         uid = uid,
@@ -391,5 +292,5 @@ class AttemptRepository @Inject constructor(
     )
 
     private fun CachedBookmark.toModel(): Bookmark? =
-        runCatching { OfflineJson.decodeBookmark(payloadJson) }.getOrNull()
+        runCasting { OfflineJson.decodeBookmark(payloadJson) }.getOrNull()
 }

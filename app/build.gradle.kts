@@ -30,6 +30,7 @@ android {
         vectorDrawables {
             useSupportLibrary = true
         }
+        buildConfigField("String", "API_BASE_URL", "\"https://prayasnow.shutterspeedlabs.com\"")
     }
 
     signingConfigs {

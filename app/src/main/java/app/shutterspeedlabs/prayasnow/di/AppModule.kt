@@ -2,6 +2,7 @@ package app.shutterspeedlabs.prayasnow.di
 
 import android.content.Context
 import app.shutterspeedlabs.prayasnow.data.AppDatabase
+import app.shutterspeedlabs.prayasnow.repository.ApiService
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ktx.firestore
@@ -25,6 +26,10 @@ object AppModule {
     @Provides
     @Singleton
     fun provideFirebaseAuth(): FirebaseAuth = FirebaseAuth.getInstance()
+
+    @Provides
+    @Singleton
+    fun provideApiService(auth: FirebaseAuth): ApiService = ApiService(auth)
 
     @Provides
     @Singleton

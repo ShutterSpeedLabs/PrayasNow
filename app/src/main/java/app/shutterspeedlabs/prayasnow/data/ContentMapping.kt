@@ -231,6 +231,23 @@ internal fun DocumentSnapshot.toExamOrNull(): Exam? {
     )
 }
 
+/** Build an Exam from an API JSON map. */
+internal fun Map<String, *>.toExamOrNull(): Exam? {
+    val name = get("name") as? String ?: return null
+    return Exam(
+        id = get("id") as? String ?: "",
+        name = name,
+        shortName = (get("shortName") as? String).orEmpty().ifEmpty { name },
+        description = (get("description") as? String).orEmpty(),
+        category = ExamCategory.from(get("category") as? String),
+        groupName = (get("groupName") as? String).orEmpty(),
+        iconName = (get("iconName") as? String).orEmpty().ifEmpty { "quiz" },
+        color = (get("color") as? String).orEmpty().ifEmpty { "#156C4B" },
+        sortOrder = ((get("sortOrder") as? Number)?.toInt() ?: 0),
+        isActive = (get("isActive") as? Boolean) ?: true
+    )
+}
+
 internal fun DocumentSnapshot.toTestOrNull(): Test? {
     val examId = getString("examId") ?: return null
     val title = getString("title") ?: return null
@@ -266,6 +283,43 @@ internal fun DocumentSnapshot.toTestOrNull(): Test? {
     )
 }
 
+/** Build a Test from an API JSON map. */
+internal fun Map<String, *>.toTestOrNull(): Test? {
+    val examId = get("examId") as? String ?: return null
+    val title = get("title") as? String ?: return null
+    val typeName = get("type") as? String ?: "PRACTICE"
+    val type = TestType.entries.firstOrNull { it.name == typeName.uppercase() } ?: TestType.PRACTICE
+    val sectionsRaw = get("sections") as? List<*>
+    val sections = sectionsRaw.orEmpty().mapNotNull { raw ->
+        val map = raw as? Map<*, *> ?: return@mapNotNull null
+        val id = map["id"] as? String ?: return@mapNotNull null
+        TestSection(
+            id = id,
+            name = (map["name"] as? String).orEmpty().ifEmpty { "General" },
+            subjectName = (map["subjectName"] as? String).orEmpty()
+        )
+    }
+    return Test(
+        id = get("id") as? String ?: "",
+        examId = examId,
+        title = title,
+        description = (get("description") as? String).orEmpty(),
+        type = type,
+        durationMinutes = ((get("durationMinutes") as? Number)?.toInt() ?: 0),
+        negativeMarkingPercent = ((get("negativeMarkingPercent") as? Number)?.toInt() ?: 0),
+        sections = sections,
+        questionCount = ((get("questionCount") as? Number)?.toInt() ?: 0),
+        maxMarks = ((get("maxMarks") as? Number)?.toInt() ?: 0),
+        difficulty = (get("difficulty") as? String) ?: "MEDIUM",
+        isPublished = (get("isPublished") as? Boolean) ?: true,
+        isActive = (get("isActive") as? Boolean) ?: true,
+        scheduledForMs = ((get("scheduledForMs") as? Number)?.toLong()),
+        sortOrder = ((get("sortOrder") as? Number)?.toInt() ?: 0),
+        titleHi = (get("titleHi") as? String).orEmpty(),
+        descriptionHi = (get("descriptionHi") as? String).orEmpty()
+    )
+}
+
 internal fun DocumentSnapshot.toQuestionOrNull(): Question? {
     val testId = getString("testId") ?: return null
     val text = getString("text") ?: return null
@@ -293,6 +347,35 @@ internal fun DocumentSnapshot.toQuestionOrNull(): Question? {
         imageUrl = getString("imageUrl").orEmpty(),
         latexFormula = getString("latexFormula").orEmpty(),
         formulaDisplay = getString("formulaDisplay").orEmpty()
+    )
+}
+
+/** Build a Question from an API JSON map. */
+internal fun Map<String, *>.toQuestionOrNull(): Question? {
+    val testId = get("testId") as? String ?: return null
+    val text = get("text") as? String ?: return null
+    val optionsRaw = get("options") as? List<*>
+    val options = optionsRaw.orEmpty().map { it?.toString().orEmpty() }
+    if (options.size < 2) return null
+    return Question(
+        id = get("id") as? String ?: "",
+        testId = testId,
+        examId = (get("examId") as? String).orEmpty(),
+        sectionId = (get("sectionId") as? String).orEmpty(),
+        sectionName = (get("sectionName") as? String).orEmpty(),
+        text = text,
+        options = options,
+        correctIndex = ((get("correctOptionIndex") as? Number)?.toInt() ?: -1),
+        explanation = (get("explanation") as? String).orEmpty(),
+        points = ((get("points") as? Number)?.toInt() ?: 1).coerceAtLeast(1),
+        topic = (get("topic") as? String).orEmpty(),
+        difficulty = (get("difficulty") as? String) ?: "MEDIUM",
+        orderIndex = ((get("orderIndex") as? Number)?.toInt() ?: 0),
+        isActive = (get("isActive") as? Boolean) ?: true,
+        textHi = (get("textHi") as? String).orEmpty(),
+        optionsHi = (get("optionsHi") as? List<*>).orEmpty().map { it?.toString().orEmpty() },
+        explanationHi = (get("explanationHi") as? String).orEmpty(),
+        imageUrl = (get("imageUrl") as? String).orEmpty()
     )
 }
 

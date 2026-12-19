@@ -51,6 +51,35 @@ internal fun DocumentSnapshot.toSessionOrNull(): TestSession? {
     )
 }
 
+/** Build a TestSession from an API JSON map. */
+@Suppress("UNCHECKED_CAST")
+internal fun Map<String, *>.toSessionOrNull(): TestSession? {
+    val testId = get("testId") as? String ?: ""
+    val startedAtMs = ((get("startedAtMs") as? Number)?.toLong()) ?: return null
+    val rawResponses = get("responses") as? Map<String, *> ?: emptyMap()
+    return TestSession(
+        testId = testId,
+        examId = (get("examId") as? String).orEmpty(),
+        mode = TestMode.from(get("mode") as? String),
+        responses = rawResponses.mapNotNull { (questionId, value) ->
+            val map = value as? Map<String, *> ?: return@mapNotNull null
+            questionId to QuestionResponse(
+                questionId = map["questionId"] as? String ?: questionId,
+                selectedIndex = ((map["selectedIndex"] as? Number)?.toInt()) ?: -1,
+                markedForReview = map["markedForReview"] as? Boolean ?: false,
+                visited = map["visited"] as? Boolean ?: false,
+                timeSpentMs = ((map["timeSpentMs"] as? Number)?.toLong()) ?: 0L,
+                updatedAtMs = ((map["updatedAtMs"] as? Number)?.toLong()) ?: 0L
+            )
+        }.toMap(),
+        currentIndex = ((get("currentIndex") as? Number)?.toInt()) ?: 0,
+        startedAtMs = startedAtMs,
+        updatedAtMs = ((get("updatedAtMs") as? Number)?.toLong()) ?: startedAtMs,
+        remainingSeconds = ((get("remainingSeconds") as? Number)?.toInt()) ?: 0,
+        state = SessionState.from(get("state") as? String)
+    )
+}
+
 internal fun Attempt.toWire(): Map<String, Any?> = mapOf(
     "attemptId" to attemptId,
     "testId" to testId,
@@ -206,6 +235,100 @@ internal fun DocumentSnapshot.toAttemptOrNull(): Attempt? {
     )
 }
 
+/** Build an Attempt from an API JSON map. */
+@Suppress("UNCHECKED_CAST")
+internal fun Map<String, *>.toAttemptOrNull(): Attempt? {
+    val testId = get("testId") as? String ?: return null
+    val submittedAtMs = ((get("submittedAtMs") as? Number)?.toLong()) ?: return null
+    val rawResponses = get("responses") as? Map<String, *> ?: emptyMap()
+    val rawQuestions = get("questions") as? List<*> ?: emptyList()
+
+    val responses = rawResponses.mapNotNull { (questionId, value) ->
+        val map = value as? Map<String, *> ?: return@mapNotNull null
+        questionId to QuestionResponse(
+            questionId = map["questionId"] as? String ?: questionId,
+            selectedIndex = ((map["selectedIndex"] as? Number)?.toInt()) ?: -1,
+            markedForReview = map["markedForReview"] as? Boolean ?: false,
+            visited = map["visited"] as? Boolean ?: false,
+            timeSpentMs = ((map["timeSpentMs"] as? Number)?.toLong()) ?: 0L,
+            updatedAtMs = ((map["updatedAtMs"] as? Number)?.toLong()) ?: 0L
+        )
+    }.toMap()
+
+    val questions = rawQuestions.mapNotNull { raw ->
+        val map = raw as? Map<String, *> ?: return@mapNotNull null
+        val questionId = map["id"] as? String ?: return@mapNotNull null
+        AttemptQuestion(
+            id = questionId,
+            sectionId = (map["sectionId"] as? String).orEmpty(),
+            sectionName = (map["sectionName"] as? String).orEmpty() ?: "General"),
+            text = (map["text"] as? String).orEmpty(),
+            options = (map["options"] as? List<*>).orEmpty().map { it?.toString().orEmpty() },
+            correctIndex = ((map["correctIndex"] as? Number)?.toInt()) ?: -1,
+            explanation = (map["explanation"] as? String).orEmpty(),
+            points = ((map["points"] as? Number)?.toInt()) ?: 1,
+            topic = (map["topic"] as? String).orEmpty() ?: "General"),
+            difficulty = (map["difficulty"] as? String).orEmpty() ?: "MEDIUM"),
+            reference = (map["reference"] as? Map<*, *>).toReferenceOrNull(),
+            imageUrl = (map["imageUrl"] as? String).orEmpty(),
+            latexFormula = (map["latexFormula"] as? String).orEmpty(),
+            formulaDisplay = (map["formulaDisplay"] as? String).orEmpty()
+        )
+    }
+
+    val sectionResults = (get("sectionResults") as? List<*>).orEmpty().mapNotNull { raw ->
+        val map = raw as? Map<String, *> ?: return@mapNotNull null
+        SectionResult(
+            sectionId = (map["sectionId"] as? String).orEmpty(),
+            name = (map["name"] as? String).orEmpty(),
+            correct = ((map["correct"] as? Number)?.toInt()) ?: 0,
+            incorrect = ((map["incorrect"] as? Number)?.toInt()) ?: 0,
+            unattempted = ((map["unattempted"] as? Number)?.toInt()) ?: 0,
+            scoreHundredths = ((map["scoreHundredths"] as? Number)?.toInt()) ?: 0,
+            maxScoreHundredths = ((map["maxScoreHundredths"] as? Number)?.toInt()) ?: 0,
+            timeSpentMs = ((map["timeSpentMs"] as? Number)?.toLong()) ?: 0L
+        )
+    }
+
+    val topicResults = (get("topicResults") as? List<*>).orEmpty().mapNotNull { raw ->
+        val map = raw as? Map<String, *> ?: return@mapNotNull null
+        val correct = ((map["correct"] as? Number)?.toInt()) ?: 0
+        val incorrect = ((map["incorrect"] as? Number)?.toInt()) ?: 0
+        TopicResult(
+            topic = (map["topic"] as? String).orEmpty() ?: "General"),
+            correct = correct,
+            incorrect = incorrect,
+            unattempted = ((map["unattempted"] as? Number)?.toInt()) ?: 0,
+            scoreHundredths = ((map["scoreHundredths"] as? Number)?.toInt()) ?: 0,
+            maxScoreHundredths = ((map["maxScoreHundredths"] as? Number)?.toInt()) ?: 0
+        )
+    }
+
+    return Attempt(
+        attemptId = get("attemptId") as? String ?: "",
+        testId = testId,
+        examId = (get("examId") as? String).orEmpty(),
+        examName = (get("examName") as? String).orEmpty(),
+        testTitle = (get("testTitle") as? String).orEmpty(),
+        testType = TestType.from(get("testType") as? String),
+        mode = TestMode.from(get("mode") as? String),
+        startedAtMs = ((get("startedAtMs") as? Number)?.toLong()) ?: 0L,
+        submittedAtMs = submittedAtMs,
+        timeSpentSeconds = ((get("timeSpentSeconds") as? Number)?.toInt()) ?: 0,
+        totalQuestions = ((get("totalQuestions") as? Number)?.toInt()) ?: questions.size,
+        correctCount = ((get("correctCount") as? Number)?.toInt()) ?: 0,
+        incorrectCount = ((get("incorrectCount") as? Number)?.toInt()) ?: 0,
+        unattemptedCount = ((get("unattemptedCount") as? Number)?.toInt()) ?: 0,
+        scoreHundredths = ((get("scoreHundredths") as? Number)?.toInt()) ?: 0,
+        maxScoreHundredths = ((get("maxScoreHundredths") as? Number)?.toInt()) ?: 0,
+        accuracyPercent = ((get("accuracyPercent") as? Number)?.toInt()) ?: 0,
+        responses = responses,
+        questions = questions,
+        sectionResults = sectionResults,
+        topicResults = topicResults
+    )
+}
+
 /** Firestore numbers decode as Long/Double, so every numeric field is narrowed above. */
 
 internal fun Bookmark.toWire(): Map<String, Any> = mapOf(
@@ -253,6 +376,33 @@ internal fun DocumentSnapshot.toBookmarkOrNull(): Bookmark? {
     )
 }
 
+/** Build a Bookmark from an API JSON map. */
+@Suppress("UNCHECKED_CAST")
+internal fun Map<String, *>.toBookmarkOrNull(): Bookmark? {
+    val questionId = get("questionId") as? String ?: ""
+    val text = get("text") as? String ?: return null
+    val options = (get("options") as? List<*>).orEmpty().map { it?.toString().orEmpty() }
+    if (options.size < 2) return null
+    return Bookmark(
+        questionId = questionId,
+        testId = (get("testId") as? String).orEmpty(),
+        examId = (get("examId") as? String).orEmpty(),
+        examName = (get("examName") as? String).orEmpty(),
+        testTitle = (get("testTitle") as? String).orEmpty(),
+        sectionName = (get("sectionName") as? String).orEmpty(),
+        topic = (get("topic") as? String).orEmpty(),
+        text = text,
+        options = options,
+        correctIndex = ((get("correctIndex") as? Number)?.toInt()) ?: -1,
+        explanation = (get("explanation") as? String).orEmpty(),
+        reference = (get("reference") as? Map<*, *>).toReferenceOrNull(),
+        imageUrl = (get("imageUrl") as? String).orEmpty(),
+        latexFormula = (get("latexFormula") as? String).orEmpty(),
+        formulaDisplay = (get("formulaDisplay") as? String).orEmpty(),
+        createdAtMs = ((get("createdAtMs") as? Number)?.toLong()) ?: System.currentTimeMillis()
+    )
+}
+
 internal fun QuestionNote.toWire(): Map<String, Any> = mapOf(
     "questionId" to questionId,
     "testId" to testId,
@@ -272,5 +422,20 @@ internal fun DocumentSnapshot.toNoteOrNull(): QuestionNote? {
         examId = getString("examId").orEmpty(),
         body = body,
         updatedAtMs = (get("updatedAtMs") as? Number)?.toLong() ?: 0L
+    )
+}
+
+/** Build a QuestionNote from an API JSON map. */
+@Suppress("UNCHECKED_CAST")
+internal fun Map<String, *>.toNoteOrNull(): QuestionNote? {
+    val questionId = get("questionId") as? String ?: ""
+    val body = get("body") as? String
+    if (body.isNullOrBlank()) return null
+    return QuestionNote(
+        questionId = questionId,
+        testId = (get("testId") as? String).orEmpty(),
+        examId = (get("examId") as? String).orEmpty(),
+        body = body,
+        updatedAtMs = ((get("updatedAtMs") as? Number)?.toLong()) ?: 0L
     )
 }
