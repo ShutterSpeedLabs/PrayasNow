@@ -41,7 +41,7 @@ class LeaderboardRepository @Inject constructor(
 }
 
 internal fun Map<String, *>.toEntryOrNull(): LeaderboardEntry? {
-    val alias = (get("alias") as? String).takeIf { it.isNotBlank() }
+    val alias = (get("alias") as? String)?.takeIf { it.isNotBlank() }
         ?: (get("uid") as? String)?.let { "Prayas-${it.take(6)}" } ?: return null
     return LeaderboardEntry(
         uid = get("uid") as? String ?: "",

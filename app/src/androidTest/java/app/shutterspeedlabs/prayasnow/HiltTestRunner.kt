@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import androidx.test.InstrumentationRegistry
 import androidx.test.runner.AndroidJUnitRunner
+import androidx.work.Configuration
+import androidx.work.WorkManager
 import com.google.firebase.FirebaseApp
 import dagger.hilt.android.testing.HiltTestApplication
 
@@ -31,6 +33,10 @@ class HiltTestRunner : AndroidJUnitRunner() {
         if (FirebaseApp.getApps(appContext).isEmpty()) FirebaseApp.initializeApp(appContext)
         // No-op unless the emulator suite is reachable through `adb reverse`.
         configureEmulators()
+        // The production Application initializes WorkManager on demand; the Hilt test
+        // Application does not implement Configuration.Provider, so do it here. Every flow
+        // that signs in schedules the outbox, which would otherwise crash.
+        runCatching { WorkManager.initialize(appContext, Configuration.Builder().build()) }
         super.onStart()
     }
 }

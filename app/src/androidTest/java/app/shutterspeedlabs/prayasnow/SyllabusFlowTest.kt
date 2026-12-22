@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -62,7 +64,16 @@ class SyllabusFlowTest {
         composeRule.waitUntil(20_000) {
             composeRule.onAllNodesWithText(text(R.string.exams_search_hint)).existsAny()
         }
-        composeRule.onAllNodesWithText("CBSE Class 6").onFirst().performClick()
+        // The catalogue now holds duplicate-named school exams (CBSE class 6 and
+        // CBSE Class 6), so the exact-named card can be below the fold; filter via search.
+        // The field's own text also matches the exact selector, so the card is the last match.
+        composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("CBSE Class 6")
+        composeRule.waitUntil(20_000) {
+            runCatching { composeRule.onAllNodesWithText("CBSE Class 6").fetchSemanticsNodes().size }
+                .getOrDefault(0) == 2
+        }
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        composeRule.onAllNodesWithText("CBSE Class 6").onLast().performClick()
         composeRule.waitUntil(20_000) {
             composeRule.onAllNodesWithText(text(R.string.syllabus_title)).existsAny()
         }

@@ -91,9 +91,9 @@ class AttemptRepository @Inject constructor(
 
         val fresh = network.remoteIfOnline {
             val json = api.getSession(testId)
-            if (json == null) null@runCatching else {
-                val map = fromJsonMap(json) ?: return@runCatching null
-                val sessionMap = map["session"] as? Map<String, *> ?: return@runCatching null
+            if (json == null) null else {
+                val map = json?.let { fromJsonMap(it) } ?: return@remoteIfOnline null
+                val sessionMap = map["session"] as? Map<String, *> ?: return@remoteIfOnline null
                 sessionMap.toSessionOrNull()
             }
         } ?: return@withContext null
@@ -155,7 +155,7 @@ class AttemptRepository @Inject constructor(
         withContext(Dispatchers.IO) {
             userData.attempt(attemptId)?.toModel() ?: run {
                 val json = network.remoteIfOnline { api.getAttempt(attemptId) }
-                val map = fromJsonMap(json) ?: return@withContext null
+                val map = json?.let { fromJsonMap(it) } ?: return@withContext null
                 val attemptMap = map["attempt"] as? Map<String, *> ?: return@withContext null
                 val remote = attemptMap.toAttemptOrNull()
                 remote?.also { userData.upsertAttempt(it.toCacheRow(uid)) }
@@ -166,7 +166,7 @@ class AttemptRepository @Inject constructor(
         withContext(Dispatchers.IO) {
             userData.latestAttempt(uid, testId)?.toModel() ?: run {
                 val json = network.remoteIfOnline { api.getAttempts(testId) }
-                val map = fromJsonMap(json) ?: return@withContext null
+                val map = json?.let { fromJsonMap(it) } ?: return@withContext null
                 val list = map["attempts"] as? List<*> ?: return@withContext null
                 val remote = list.mapNotNull { (it as? Map<String, *>)?.toAttemptOrNull() }
                     .maxByOrNull { it.submittedAtMs }
@@ -234,7 +234,7 @@ class AttemptRepository @Inject constructor(
     suspend fun refresh(uid: String): Unit = withContext(Dispatchers.IO) {
         network.remoteIfOnline {
             val json = api.getAttempts(null)
-            val map = fromJsonMap(json) ?: return@remoteIfOnline
+            val map = json?.let { fromJsonMap(it) } ?: return@remoteIfOnline
             val list = map["attempts"] as? List<*> ?: return@remoteIfOnline
             val remoteAttempts = list.mapNotNull { (it as? Map<String, *>)?.toAttemptOrNull() }
             if (remoteAttempts.isNotEmpty()) {
@@ -244,7 +244,7 @@ class AttemptRepository @Inject constructor(
 
         network.remoteIfOnline {
             val json = api.getBookmarks()
-            val map = fromJsonMap(json) ?: return@remoteIfOnline
+            val map = json?.let { fromJsonMap(it) } ?: return@remoteIfOnline
             val list = map["bookmarks"] as? List<*> ?: return@remoteIfOnline
             val remoteBookmarks = list.mapNotNull { (it as? Map<String, *>)?.toBookmarkOrNull() }
             if (remoteBookmarks.isNotEmpty()) {
@@ -274,7 +274,7 @@ class AttemptRepository @Inject constructor(
     )
 
     private fun CachedAttempt.toModel(): Attempt? =
-        runCasting { OfflineJson.decodeAttempt(payloadJson) }.getOrNull()
+        runCatching { OfflineJson.decodeAttempt(payloadJson) }.getOrNull()
 
     private fun QuestionNote.toCacheRow(uid: String) = CachedNote(
         uid = uid,
@@ -292,5 +292,5 @@ class AttemptRepository @Inject constructor(
     )
 
     private fun CachedBookmark.toModel(): Bookmark? =
-        runCasting { OfflineJson.decodeBookmark(payloadJson) }.getOrNull()
+        runCatching { OfflineJson.decodeBookmark(payloadJson) }.getOrNull()
 }

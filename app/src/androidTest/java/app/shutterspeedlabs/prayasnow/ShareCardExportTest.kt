@@ -70,7 +70,16 @@ class ShareCardExportTest {
         composeRule.waitUntil(20_000) {
             composeRule.onAllNodesWithText(text(R.string.exams_search_hint)).existsAny()
         }
-        composeRule.onAllNodesWithText("CBSE Class 6").onFirst().performClick()
+        // The catalogue now holds duplicate-named school exams (CBSE class 6 and
+        // CBSE Class 6), so the exact-named card can be below the fold; filter via search.
+        // The field's own text also matches the exact selector, so the card is the last match.
+        composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("CBSE Class 6")
+        composeRule.waitUntil(20_000) {
+            runCatching { composeRule.onAllNodesWithText("CBSE Class 6").fetchSemanticsNodes().size }
+                .getOrDefault(0) == 2
+        }
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        composeRule.onAllNodesWithText("CBSE Class 6").onLast().performClick()
         composeRule.waitUntil(20_000) {
             composeRule.onAllNodesWithText("Science Essentials").existsAny()
         }

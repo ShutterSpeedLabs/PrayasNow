@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -129,10 +130,12 @@ class LoginFlowTest {
 
         val email = "prayas.qa.${System.currentTimeMillis()}@example.com"
         val fields = composeRule.onAllNodes(hasSetTextAction())
-        fields[0].performTextInput("QA Tester")
-        fields[1].performTextInput(email)
-        fields[2].performTextInput("Prayas#2026")
+        fields[0].performTextReplacement("QA Tester")
+        fields[1].performTextReplacement(email)
+        fields[2].performTextReplacement("Prayas#2026")
 
+        // The password field keeps the IME up and it covers the submit button.
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
         composeRule.onNodeWithText(context.getString(R.string.login_sign_up))
             .performClick()
 

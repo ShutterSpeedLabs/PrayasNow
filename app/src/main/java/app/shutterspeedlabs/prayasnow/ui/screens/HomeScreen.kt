@@ -55,6 +55,7 @@ import app.shutterspeedlabs.prayasnow.data.TestType
 import app.shutterspeedlabs.prayasnow.ui.components.AppTopBar
 import app.shutterspeedlabs.prayasnow.ui.components.ExamCard
 import app.shutterspeedlabs.prayasnow.ui.components.LoadingBox
+import app.shutterspeedlabs.prayasnow.ui.components.PullRefreshBox
 import app.shutterspeedlabs.prayasnow.ui.components.SectionHeader
 import app.shutterspeedlabs.prayasnow.ui.components.StatTile
 import app.shutterspeedlabs.prayasnow.ui.components.TestCard
@@ -101,19 +102,24 @@ fun HomeScreen(
         if (state.loading) {
             LoadingBox(modifier = Modifier.padding(padding))
         } else {
-            HomeContent(
-                state = state,
-                displayName = displayName,
-                padding = padding,
-                onOpenExams = onOpenExams,
-                onOpenExam = onOpenExam,
-                onOpenBookmarks = onOpenBookmarks,
-                onOpenTest = onOpenTest,
-                onResume = onResume,
-                onOpenAttempt = onOpenAttempt,
-                onOpenMistakes = onOpenMistakes,
-                onOpenSearch = onOpenSearch
-            )
+            PullRefreshBox(
+                onRefresh = { viewModel.refreshCatalogue() },
+                modifier = Modifier.padding(padding)
+            ) {
+                HomeContent(
+                    state = state,
+                    displayName = displayName,
+                    padding = PaddingValues(0.dp),
+                    onOpenExams = onOpenExams,
+                    onOpenExam = onOpenExam,
+                    onOpenBookmarks = onOpenBookmarks,
+                    onOpenTest = onOpenTest,
+                    onResume = onResume,
+                    onOpenAttempt = onOpenAttempt,
+                    onOpenMistakes = onOpenMistakes,
+                    onOpenSearch = onOpenSearch
+                )
+            }
         }
     }
 }

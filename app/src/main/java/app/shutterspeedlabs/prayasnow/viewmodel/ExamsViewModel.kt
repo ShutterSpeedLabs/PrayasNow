@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import app.shutterspeedlabs.prayasnow.data.Exam
 import app.shutterspeedlabs.prayasnow.data.ExamCategory
 import app.shutterspeedlabs.prayasnow.data.Test
+import app.shutterspeedlabs.prayasnow.repository.CatalogueSyncRepository
 import app.shutterspeedlabs.prayasnow.repository.ContentRepository
+import app.shutterspeedlabs.prayasnow.repository.SearchRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +28,9 @@ data class ExamsUiState(
 
 @HiltViewModel
 class ExamsViewModel @Inject constructor(
-    contentRepository: ContentRepository
+    private val contentRepository: ContentRepository,
+    private val catalogueSyncRepository: CatalogueSyncRepository,
+    private val searchRepository: SearchRepository
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
@@ -75,5 +79,13 @@ class ExamsViewModel @Inject constructor(
 
     fun setFilter(value: ExamFilter) {
         filter.value = value
+    }
+
+    /** Pull-to-refresh: force-sync the catalogue now, bypassing the 6h staleness gate. */
+    suspend fun refreshCatalogue() {
+        if (contentRepository.syncCatalogue()) {
+            catalogueSyncRepository.markSynced()
+        }
+        searchRepository.rebuildIndex()
     }
 }

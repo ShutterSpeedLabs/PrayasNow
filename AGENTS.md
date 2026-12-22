@@ -44,6 +44,24 @@ Persistent notes that apply to every session. Read this first.
 - Catalogue sync gate persists 6h; after seeding emulator content run
   `adb shell pm clear app.shutterspeedlabs.prayasnow`.
 
+## Website (PrayasNow web app)
+
+- Source code: `website/` in this repo (Express API + vanilla JS SPA in `public/`).
+- Persistent staging/deploy copy: `/run/media/kisna/AutoData/codes/AndroidProjects/TestWebsite`
+  (survives reboot; do not use `/tmp/opencode/prayasnow-website` any more).
+- Secrets live only in `TestWebsite/.env` (Firebase web config, Admin SDK key, MySQL,
+  `API_BASE`, `CORS_ORIGIN`). Never commit it.
+- Only touch `website/` or `TestWebsite/` when the task is about the website; they are
+  independent of the Android app. Sync changed files from `website/` to `TestWebsite/`
+  before deploying.
+- Live site: https://prayasnow.shutterspeedlabs.com (Hostinger). Local test:
+  `cd TestWebsite && PORT=3210 API_BASE=http://localhost:3210 node src/server.js`
+  (port 3000 is already taken on this machine).
+- Deploy: upload changed files to the Hostinger app root
+  (`~/domains/shutterspeedlabs.com/prayasnow/hbuilds/current/nodejs`) and run
+  `bash ~/restart-prayasnow.sh` over SSH. Never overwrite the live `.htaccess`
+  (it holds the Firebase/DB secrets). Full steps in `website/DEPLOY.md`.
+
 ## Release state
 
 - Keystore: `keystore/prayasnow-release.jks`, alias `prayasnow`. Present and valid.

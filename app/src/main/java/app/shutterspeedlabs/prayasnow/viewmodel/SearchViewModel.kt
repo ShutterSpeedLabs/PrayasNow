@@ -45,20 +45,32 @@ class SearchViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            _uiState.update { it.copy(indexedCount = searchRepository.indexedCount()) }
+            searchRepository.indexedCountFlow().collect { count ->
+                _uiState.update { it.copy(indexedCount = count) }
+                // A query typed before the first index rebuild finishes would otherwise
+                // stay empty forever: re-run it once the index has questions.
+                val text = query.value
+                if (count > 0 && text.isNotBlank()) {
+                    runSearch(text)
+                }
+            }
         }
         viewModelScope.launch {
             query.debounce(DEBOUNCE_MS).collect { text ->
                 if (text.isBlank()) {
                     _uiState.update { it.copy(results = emptyList(), searching = false, searched = false) }
                 } else {
-                    _uiState.update { it.copy(searching = true) }
-                    val results = searchRepository.search(text)
-                    _uiState.update {
-                        it.copy(results = results, searching = false, searched = true)
-                    }
+                    runSearch(text)
                 }
             }
+        }
+    }
+
+    private suspend fun runSearch(text: String) {
+        _uiState.update { it.copy(searching = true) }
+        val results = searchRepository.search(text)
+        _uiState.update {
+            it.copy(results = results, searching = false, searched = true)
         }
     }
 

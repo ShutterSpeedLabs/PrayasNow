@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -13,7 +14,9 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -74,8 +77,15 @@ class PracticeFlowTest {
     private fun text(id: Int, vararg args: Any): String = context.getString(id, *args)
 
     private fun waitForText(value: String, timeoutMs: Long = 30_000) {
-        composeRule.waitUntil(timeoutMs) {
-            composeRule.onAllNodesWithText(value).existsAny()
+        try {
+            composeRule.waitUntil(timeoutMs) {
+                composeRule.onAllNodesWithText(value).existsAny()
+            }
+        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            val dump = runCatching { composeRule.onRoot().printToString() }
+                .getOrElse { "(screen dump unavailable: ${it.message})" }
+            println("waitForText timed out waiting for: $value\n$dump")
+            throw e
         }
     }
 
@@ -102,7 +112,15 @@ class PracticeFlowTest {
         waitForText(text(R.string.exams_search_hint))
         shot("02_exams")
 
-        composeRule.onAllNodesWithText("CBSE Class 6").onFirst().performClick()
+        // The catalogue now holds duplicate-named school exams (CBSE class 6 and
+        // CBSE Class 6), so the exact-named card can be below the fold; filter via search.
+        composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("CBSE Class 6")
+        composeRule.waitUntil(20_000) {
+            runCatching { composeRule.onAllNodesWithText("CBSE Class 6").fetchSemanticsNodes().size }
+                .getOrDefault(0) == 2
+        }
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        composeRule.onAllNodesWithText("CBSE Class 6").onLast().performClick()
         waitForText(text(R.string.exam_tests_title, 1))
         shot("03_exam_detail")
 

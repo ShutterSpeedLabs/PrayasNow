@@ -6,6 +6,7 @@ import androidx.room.Fts4
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Full-text index over the offline question mirror.
@@ -37,6 +38,10 @@ interface QuestionFtsDao {
 
     @Query("SELECT COUNT(*) FROM question_fts")
     suspend fun count(): Int
+
+    /** Reactive count, so the UI tracks an index rebuild instead of a stale one-shot read. */
+    @Query("SELECT COUNT(*) FROM question_fts")
+    fun countFlow(): Flow<Int>
 
     @Query("DELETE FROM question_fts")
     suspend fun clear()

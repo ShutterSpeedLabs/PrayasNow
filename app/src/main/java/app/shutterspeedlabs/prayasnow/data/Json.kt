@@ -21,5 +21,9 @@ fun fromJsonMap(json: String): Map<*, *>? =
     gson.fromJson(json, object : TypeToken<Map<String, Any?>>() {}.type)
 
 /** Deserialize JSON into a specific reified class. */
+@PublishedApi
+internal fun <T> fromJsonWithClass(json: String, clazz: Class<T>): T? =
+    gson.fromJson(json, clazz)
+
 inline fun <reified T> fromJson(json: String): T? =
-    gson.fromJson(json, T::class.java)
+    fromJsonWithClass(json, T::class.java)

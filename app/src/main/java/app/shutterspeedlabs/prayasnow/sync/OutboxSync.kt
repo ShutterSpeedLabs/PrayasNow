@@ -201,12 +201,12 @@ class OutboxDeliveryException(message: String) : Exception(message)
 /** Plain worker + entry point avoids pulling Hilt's work artifact in for one worker. */
 class OutboxWorker(context: Context, params: WorkerParameters) :
     androidx.work.CoroutineWorker(context, params) {
-    override suspend fun doWork(): androidx.work.Result {
+    override suspend fun doWork(): androidx.work.ListenableWorker.Result {
         val sync = EntryPointAccessors.fromApplication(
             applicationContext,
             OutboxEntryPoint::class.java
         ).outboxSync()
-        return if (sync.flush()) androidx.work.Result.success() else androidx.work.Result.retry()
+        return if (sync.flush()) androidx.work.ListenableWorker.Result.success() else androidx.work.ListenableWorker.Result.retry()
     }
 }
 

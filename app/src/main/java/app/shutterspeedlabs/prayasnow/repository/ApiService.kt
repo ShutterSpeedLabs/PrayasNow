@@ -1,15 +1,17 @@
 package app.shutterspeedlabs.prayasnow.repository
 
 import android.util.Log
+import app.shutterspeedlabs.prayasnow.BuildConfig
 import app.shutterspeedlabs.prayasnow.data.OutboxKind
 import com.google.firebase.auth.FirebaseAuth
 import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
-import kotlin.serialization.encodeToString
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
 /**
@@ -28,7 +30,7 @@ import kotlinx.coroutines.withContext
 class ApiService @Inject constructor(
     private val auth: FirebaseAuth
 ) {
-    private const val TAG = "ApiService"
+    private val TAG = "ApiService"
 
     /** Base URL of the website API. Override via res/values or BuildConfig if needed. */
     private val baseUrl: String
@@ -38,7 +40,7 @@ class ApiService @Inject constructor(
     private suspend fun idToken(): String? = withContext(Dispatchers.IO) {
         auth.currentUser?.let { u ->
             try {
-                u.idToken(false /* forceRefresh */).await().token
+                u.getIdToken(false /* forceRefresh */).await().token
             } catch (e: Exception) {
                 // Token may be null or expired; force a refresh.
                 u.getIdToken(true).await().token
@@ -46,7 +48,7 @@ class ApiService @Inject constructor(
         }
     }
 
-    private suspend fun <T> request(
+    private suspend fun request(
         method: String,
         path: String,
         body: Any? = null,
@@ -84,7 +86,7 @@ class ApiService @Inject constructor(
                 val code = conn.responseCode
                 val isError = code >= 400
                 val stream = if (isError) conn.errorStream else conn.inputStream
-                val response = stream?.bufferedReader().use { it.readText() } ?: ""
+                val response = stream?.bufferedReader()?.use { it.readText() } ?: ""
                 if (code == HttpURLConnection.HTTP_NO_CONTENT) {
                     cont.resume(null)
                 } else if (isError) {
@@ -170,7 +172,7 @@ class ApiService @Inject constructor(
                 OutboxKind.SESSION_RESET -> deleteSession(docId)
                 OutboxKind.ATTEMPT -> {
                     // attempt payload is a full Attempt wire map; decode testId/examId/mode from it
-                    val attemptMap = app.shutterspeedlabs.prayasnow.data.fromJson<Map<*, *>>(payloadJson)
+                    val attemptMap = app.shutterspeedlabs.prayasnow.data.fromJson<Map<*, *>>(payloadJson) ?: emptyMap<Any?, Any?>()
                     submitAttempt(mapOf(
                         "testId" to attemptMap["testId"],
                         "examId" to attemptMap["examId"],
@@ -183,12 +185,12 @@ class ApiService @Inject constructor(
                     ))
                 }
                 OutboxKind.BOOKMARK_ADD -> {
-                    val bm = app.shutterspeedlabs.prayasnow.data.fromJson<Map<*, *>>(payloadJson)
+                    val bm = app.shutterspeedlabs.prayasnow.data.fromJson<Map<*, *>>(payloadJson) ?: emptyMap<Any?, Any?>()
                     saveBookmark(mapOf("questionId" to bm["questionId"], "testId" to bm["testId"], "payload" to bm["payload"]))
                 }
                 OutboxKind.BOOKMARK_REMOVE -> removeBookmark(docId)
                 OutboxKind.NOTE -> {
-                    val note = app.shutterspeedlabs.prayasnow.data.fromJson<Map<*, *>>(payloadJson)
+                    val note = app.shutterspeedlabs.prayasnow.data.fromJson<Map<*, *>>(payloadJson) ?: emptyMap<Any?, Any?>()
                     saveNote(mapOf("questionId" to note["questionId"], "payload" to note["payload"]))
                 }
                 OutboxKind.NOTE_REMOVE -> removeNote(docId)

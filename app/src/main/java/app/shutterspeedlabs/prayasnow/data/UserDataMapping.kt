@@ -56,7 +56,7 @@ internal fun DocumentSnapshot.toSessionOrNull(): TestSession? {
 internal fun Map<String, *>.toSessionOrNull(): TestSession? {
     val testId = get("testId") as? String ?: ""
     val startedAtMs = ((get("startedAtMs") as? Number)?.toLong()) ?: return null
-    val rawResponses = get("responses") as? Map<String, *> ?: emptyMap()
+    val rawResponses = get("responses") as? Map<String, *> ?: emptyMap<String, Any?>()
     return TestSession(
         testId = testId,
         examId = (get("examId") as? String).orEmpty(),
@@ -240,8 +240,8 @@ internal fun DocumentSnapshot.toAttemptOrNull(): Attempt? {
 internal fun Map<String, *>.toAttemptOrNull(): Attempt? {
     val testId = get("testId") as? String ?: return null
     val submittedAtMs = ((get("submittedAtMs") as? Number)?.toLong()) ?: return null
-    val rawResponses = get("responses") as? Map<String, *> ?: emptyMap()
-    val rawQuestions = get("questions") as? List<*> ?: emptyList()
+    val rawResponses = get("responses") as? Map<String, *> ?: emptyMap<String, Any?>()
+    val rawQuestions = get("questions") as? List<*> ?: emptyList<Any?>()
 
     val responses = rawResponses.mapNotNull { (questionId, value) ->
         val map = value as? Map<String, *> ?: return@mapNotNull null
@@ -261,14 +261,14 @@ internal fun Map<String, *>.toAttemptOrNull(): Attempt? {
         AttemptQuestion(
             id = questionId,
             sectionId = (map["sectionId"] as? String).orEmpty(),
-            sectionName = (map["sectionName"] as? String).orEmpty() ?: "General"),
+            sectionName = (map["sectionName"] as? String).orEmpty() ?: "General",
             text = (map["text"] as? String).orEmpty(),
             options = (map["options"] as? List<*>).orEmpty().map { it?.toString().orEmpty() },
             correctIndex = ((map["correctIndex"] as? Number)?.toInt()) ?: -1,
             explanation = (map["explanation"] as? String).orEmpty(),
             points = ((map["points"] as? Number)?.toInt()) ?: 1,
-            topic = (map["topic"] as? String).orEmpty() ?: "General"),
-            difficulty = (map["difficulty"] as? String).orEmpty() ?: "MEDIUM"),
+            topic = (map["topic"] as? String).orEmpty() ?: "General",
+            difficulty = (map["difficulty"] as? String).orEmpty() ?: "MEDIUM",
             reference = (map["reference"] as? Map<*, *>).toReferenceOrNull(),
             imageUrl = (map["imageUrl"] as? String).orEmpty(),
             latexFormula = (map["latexFormula"] as? String).orEmpty(),
@@ -295,7 +295,7 @@ internal fun Map<String, *>.toAttemptOrNull(): Attempt? {
         val correct = ((map["correct"] as? Number)?.toInt()) ?: 0
         val incorrect = ((map["incorrect"] as? Number)?.toInt()) ?: 0
         TopicResult(
-            topic = (map["topic"] as? String).orEmpty() ?: "General"),
+            topic = (map["topic"] as? String).orEmpty() ?: "General",
             correct = correct,
             incorrect = incorrect,
             unattempted = ((map["unattempted"] as? Number)?.toInt()) ?: 0,

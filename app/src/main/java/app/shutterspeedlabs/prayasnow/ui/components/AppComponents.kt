@@ -44,6 +44,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshContainer
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import app.shutterspeedlabs.prayasnow.R
 import androidx.compose.ui.text.font.FontWeight
@@ -238,6 +242,33 @@ fun reportReasonLabel(reason: ReportReason): String = stringResource(
 fun LoadingBox(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator()
+    }
+}
+
+/**
+ * Pull-to-refresh wrapper using the material3 1.2 container API (PullToRefreshBox needs 1.3).
+ * [onRefresh] runs when a pull passes the threshold; the spinner stays until it returns.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PullRefreshBox(
+    onRefresh: suspend () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val state = rememberPullToRefreshState()
+    LaunchedEffect(state.isRefreshing) {
+        if (state.isRefreshing) {
+            onRefresh()
+            state.endRefresh()
+        }
+    }
+    Box(modifier = modifier.nestedScroll(state.nestedScrollConnection)) {
+        content()
+        PullToRefreshContainer(
+            modifier = Modifier.align(Alignment.TopCenter),
+            state = state
+        )
     }
 }
 

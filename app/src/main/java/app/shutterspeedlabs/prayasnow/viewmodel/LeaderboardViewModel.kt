@@ -61,7 +61,7 @@ class LeaderboardViewModel @Inject constructor(
             val boards = runCatching {
                 Pair(
                     leaderboardRepository.allTimeBoard(examId),
-                    leaderboardRepository.weeklyBoard(weekKey, examId)
+                    leaderboardRepository.weeklyBoard(examId)
                 )
             }
             boards.onSuccess { (allTime, weeklyRows) ->

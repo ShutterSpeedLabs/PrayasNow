@@ -49,17 +49,25 @@ class AuthRepository @Inject constructor(
         } == true
 
     suspend fun signIn(email: String, password: String): Result<User> = runAuth {
-        auth.signInWithEmailAndPassword(email, password).await()
+        val cred = auth.signInWithEmailAndPassword(email, password).await()
+        // An unverified address is not registered on the API; re-send the link so a user
+        // who lost the first mail can still activate the account.
+        if (cred.user?.isEmailVerified == false) {
+            runCatching { cred.user?.sendEmailVerification()?.await() }
+        }
         signInAndSync()
     }
 
     suspend fun signUp(email: String, password: String, name: String): Result<User> = runAuth {
-        auth.createUserWithEmailAndPassword(email, password).await()
-        auth.currentUser?.updateProfile(
+        val created = auth.createUserWithEmailAndPassword(email, password).await()
+        created.user?.updateProfile(
             com.google.firebase.auth.UserProfileChangeRequest.Builder()
                 .setDisplayName(name)
                 .build()
         )?.await()
+        // The website API registers an account only once its email is verified, so the
+        // verification link has to go out now; a failure to send must not lose the sign-up.
+        runCatching { created.user?.sendEmailVerification()?.await() }
         signInAndSync()
     }
 
@@ -205,9 +213,9 @@ class AuthRepository @Inject constructor(
 
             // Read the profile back; fall back to the cached row when offline.
             val apiJson = network.remoteIfOnline { api.getMe() }
-            val apiMap = fromJsonMap(apiJson) ?: emptyMap()
-            val apiData = (apiMap["user"] as? Map<String, *>) ?: emptyMap()
-            val isAdmin = (apiData["is_admin"] as? Boolean) == true
+            val apiMap = apiJson?.let { fromJsonMap(it) } ?: emptyMap<String, Any?>()
+            val apiData = (apiMap["user"] as? Map<String, *>) ?: emptyMap<String, Any?>()
+            val isAdmin = (apiData["isAdmin"] as? Boolean) == true || (apiData["is_admin"] as? Boolean) == true
 
             val profile = User(
                 uid = uid,

@@ -10,9 +10,13 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.printToString
+import androidx.test.espresso.Espresso
 import org.junit.Assume.assumeTrue
 
 /**
@@ -79,13 +83,28 @@ fun ComposeTestRule.signedInAs(tag: String, context: Context) {
         waitUntil(30_000) { showing(login) }
     }
 
-    onAllNodesWithText(text(R.string.login_create_account)).onFirst().performClick()
+    // The login form keeps its state (rememberSaveable) across flows, so it may already be in
+    // sign-up mode; only click the toggle when the sign-up form is not showing.
+    if (!showing(text(R.string.login_create_subtitle))) {
+        onAllNodesWithText(text(R.string.login_create_account)).onFirst().performClick()
+    }
     waitUntil(10_000) { showing(text(R.string.login_create_subtitle)) }
     waitUntil(10_000) { onAllNodes(hasSetTextAction()).countOrZero() == 3 }
     val fields = onAllNodes(hasSetTextAction())
-    fields[0].performTextInput("Flow Tester")
-    fields[1].performTextInput("prayas.$tag.${System.currentTimeMillis()}@example.com")
-    fields[2].performTextInput("Prayas#2026")
+    // Replace instead of appending: stale text from the previous flow would otherwise make
+    // the email invalid and the sign-up button would silently do nothing.
+    fields[0].performTextReplacement("Flow Tester")
+    fields[1].performTextReplacement("prayas.$tag.${System.currentTimeMillis()}@example.com")
+    fields[2].performTextReplacement("Prayas#2026")
+    // The password field keeps the IME open, and on small screens it covers the submit
+    // button, so the click would land on the keyboard instead.
+    Espresso.closeSoftKeyboard()
     onAllNodesWithText(text(R.string.login_sign_up)).onFirst().performClick()
-    waitUntil(40_000) { showing(home) }
+    try {
+        waitUntil(40_000) { showing(home) }
+    } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+        // Print the screen so a timeout in CI says what it was stuck on, not just where.
+        println("signedInAs($tag) timed out after sign-up:\n" + onRoot().printToString())
+        throw e
+    }
 }

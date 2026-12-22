@@ -2,6 +2,8 @@ package app.shutterspeedlabs.prayasnow
 
 import android.content.Context
 import android.os.ParcelFileDescriptor
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -11,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -71,11 +74,27 @@ class SearchFlowTest {
                 .fetchSemanticsNodes().isNotEmpty()
         }
 
+        // On a fresh install the FTS index is rebuilt asynchronously at launch; typing before
+        // that finishes searches an empty index and the results never refresh on their own.
+        // The index note ("Searching N questions…") is the screen's own readiness signal.
+        val indexedNote = SemanticsMatcher("search index populated") { node ->
+            val texts = if (node.config.contains(SemanticsProperties.Text)) {
+                node.config[SemanticsProperties.Text]
+            } else {
+                emptyList()
+            }
+            texts.any { value -> INDEXED_NOTE.matches(value.text) }
+        }
+        composeRule.waitUntil(40_000) {
+            composeRule.onAllNodes(indexedNote).existsAny()
+        }
+
         // "Light" is a chapter/topic in the bundled science content, so a seeded bank must
         // return something for it. Searching a known word is the assertion that the FTS index
-        // was actually populated.
+        // was actually populated. Replace (not append): the query survives across tests via
+        // rememberSaveable, and "lightlight" would match nothing.
         composeRule.onAllNodesWithText(context.getString(R.string.search_hint))
-            .onFirst().performTextInput("light")
+            .onFirst().performTextReplacement("light")
 
         composeRule.waitUntil(20_000) {
             composeRule.onAllNodesWithText(context.getString(R.string.search_open)).fetchSemanticsNodes()
@@ -100,5 +119,9 @@ class SearchFlowTest {
             }
         }
         error("No Compose hierarchy appeared within ${timeoutMs}ms")
+    }
+
+    private companion object {
+        val INDEXED_NOTE = Regex("^Searching [1-9]\\d* questions saved on this device\\. Works offline\\.$")
     }
 }

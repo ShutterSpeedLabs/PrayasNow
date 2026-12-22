@@ -4,6 +4,7 @@ import android.content.Context
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import app.shutterspeedlabs.prayasnow.data.AppDatabase
 import app.shutterspeedlabs.prayasnow.data.CachedQuestion
@@ -26,6 +27,13 @@ class SearchRepository @Inject constructor(
 
     /** How many questions the index can search, so the UI can say what it is searching. */
     suspend fun indexedCount(): Int = fts.count()
+
+    /**
+     * The indexed count as a flow. The index is rebuilt asynchronously after a catalogue
+     * sync, so a one-shot read at screen entry can snapshot 0 and never recover; the UI
+     * must observe rebuilds (and re-run a pending query) instead.
+     */
+    fun indexedCountFlow(): Flow<Int> = fts.countFlow()
 
     /** The exam names, for showing where a result came from. */
     suspend fun examName(examId: String): String? =

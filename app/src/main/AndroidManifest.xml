@@ -34,6 +34,12 @@
                 android:name="androidx.emoji2.text.EmojiCompatInitializer"
                 android:value="androidx.startup"
                 tools:node="remove" />
+            <!-- WorkManager is initialized on demand by PrayasNowApp (Configuration.Provider),
+                 so Hilt can supply the worker factory that @HiltWorker needs. -->
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
         </provider>
         <activity
             android:name=".MainActivity"

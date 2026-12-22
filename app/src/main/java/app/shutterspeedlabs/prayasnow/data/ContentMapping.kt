@@ -305,11 +305,11 @@ internal fun Map<String, *>.toTestOrNull(): Test? {
         title = title,
         description = (get("description") as? String).orEmpty(),
         type = type,
-        durationMinutes = ((get("durationMinutes") as? Number)?.toInt() ?: 0),
-        negativeMarkingPercent = ((get("negativeMarkingPercent") as? Number)?.toInt() ?: 0),
+        durationMinutes = number("durationMinutes"),
+        negativeMarkingPercent = number("negativeMarkingPercent"),
         sections = sections,
-        questionCount = ((get("questionCount") as? Number)?.toInt() ?: 0),
-        maxMarks = ((get("maxMarks") as? Number)?.toInt() ?: 0),
+        questionCount = number("questionCount"),
+        maxMarks = number("maxMarks"),
         difficulty = (get("difficulty") as? String) ?: "MEDIUM",
         isPublished = (get("isPublished") as? Boolean) ?: true,
         isActive = (get("isActive") as? Boolean) ?: true,
@@ -381,3 +381,11 @@ internal fun Map<String, *>.toQuestionOrNull(): Question? {
 
 private fun DocumentSnapshot.number(field: String, default: Int = 0): Int =
     (get(field) as? Number)?.toInt() ?: default
+
+/** MySQL DECIMAL columns arrive from the API as strings (e.g. "33.00"), not numbers. */
+private fun Map<String, *>.number(field: String, default: Int = 0): Int =
+    when (val value = get(field)) {
+        is Number -> value.toInt()
+        is String -> value.toDoubleOrNull()?.toInt() ?: default
+        else -> default
+    }

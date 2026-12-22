@@ -106,12 +106,12 @@ class ContentRepository @Inject constructor(
         val cached = dao.questionsForTest(testId).map { it.toModel() }
         val fresh = network.remoteIfOnline {
             val json = api.getQuestionsForTest(testId)
-            if (json == null) null@runCatching else {
+            if (json == null) null else {
                 val list = fromJsonMap(json)?.let { it["questions"] } as? List<*>
                 list?.mapNotNull { (it as? Map<String, *>)?.toQuestionOrNull() }
                     ?.filter { it.isActive }
                     ?.sortedWith(compareBy({ it.sectionId }, { it.orderIndex }))
-            }.orNull()
+            }
         }
 
         if (fresh != null && fresh.isNotEmpty()) {
@@ -151,18 +151,19 @@ class ContentRepository @Inject constructor(
      */
     suspend fun syncCatalogue(): Boolean = withContext(Dispatchers.IO) {
         val remoteExamsJson = network.remoteIfOnline { api.getExams() } ?: return@withContext false
-        val remoteExams = fromJsonMap(remoteExamsJson)?.let { it["exams"] }
-            ?.map { it.toString().toExamOrNull() }?.filterNotNull() ?: return@withContext false
-        if (remoteExams.isEmpty()) return@withContext false
+        val remoteExams = fromJsonMap(remoteExamsJson)?.let { it["exams"] } as? List<*>
+            ?: return@withContext false
+        val exams = remoteExams.mapNotNull { (it as? Map<String, *>)?.toExamOrNull() }
+        if (exams.isEmpty()) return@withContext false
 
-        val remoteTestsJson = network.remoteIfOnline {
+        val remoteTests = network.remoteIfOnline {
             // fetch tests for each exam
             val all = mutableListOf<Test>()
-            for (e in remoteExams) {
-                val tj = api.getTestsForExam(e.id)
+            for (e in exams) {
+                val tj = api.getTestsForExam(e.id) ?: continue
                 val tests = fromJsonMap(tj)?.let { it["tests"] } as? List<*>
-                    ?.mapNotNull { (it as? Map<String, *>)?.toTestOrNull() } ?: emptyList()
-                all.addAll(tests)
+                    ?: emptyList<Any?>()
+                all.addAll(tests.mapNotNull { (it as? Map<String, *>)?.toTestOrNull() })
             }
             all
         } ?: return@withContext false
@@ -177,7 +178,7 @@ class ContentRepository @Inject constructor(
                 .forEach { dao.deleteQuestionsForTest(it) }
             dao.clearTests()
             dao.clearExams()
-            dao.upsertExams(remoteExams.map { it.toCache() })
+            dao.upsertExams(exams.map { it.toCache() })
             if (remoteTests.isNotEmpty()) dao.upsertTests(remoteTests.map { it.toCache() })
         }
         true
@@ -219,7 +220,7 @@ class ContentRepository @Inject constructor(
         runCatching {
             require(exam.id.isNotBlank()) { "Exam id is missing." }
             val wire = exam.toWire()
-            api.saveExam(wire as Map<*, *>)  // admin endpoint accepts raw map
+            api.saveExam(wire)  // admin endpoint accepts raw map
             dao.upsertExams(listOf(exam.toCache()))
             exam
         }
@@ -238,7 +239,7 @@ class ContentRepository @Inject constructor(
             require(test.id.isNotBlank()) { "Test id is missing." }
             require(test.examId.isNotBlank()) { "Choose an exam for this test." }
             val wire = test.toWire()
-            api.saveTest(wire as Map<*, *>)
+            api.saveTest(wire)
             dao.upsertTests(listOf(test.toCache()))
             test
         }
@@ -260,7 +261,7 @@ class ContentRepository @Inject constructor(
             val orderIndex = if (question.orderIndex >= 0) question.orderIndex
             else dao.maxQuestionOrder(question.testId) + 1
             val saved = question.copy(orderIndex = orderIndex)
-            api.saveQuestion(saved.toWire() as Map<*, *>)
+            api.saveQuestion(saved.toWire())
             dao.upsertQuestions(listOf(saved.toCache()))
             refreshTestAggregates(saved.testId)
             saved
@@ -286,17 +287,17 @@ class ContentRepository @Inject constructor(
     private suspend fun publishPack(pack: ContentPack) {
         pack.exams.forEach { exam ->
             network.remoteIfOnline {
-                api.saveExam(exam.toWire() as Map<*, *>)
+                api.saveExam(exam.toWire())
             }
         }
         pack.tests.forEach { test ->
             network.remoteIfOnline {
-                api.saveTest(test.toWire() as Map<*, *>)
+                api.saveTest(test.toWire())
             }
         }
         pack.questions.forEach { question ->
             network.remoteIfOnline {
-                api.saveQuestion(question.toWire() as Map<*, *>)
+                api.saveQuestion(question.toWire())
             }
         }
     }

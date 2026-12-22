@@ -16,7 +16,9 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
@@ -80,8 +82,13 @@ class ExamModeFlowTest {
     private fun text(id: Int, vararg args: Any): String = context.getString(id, *args)
 
     private fun waitForValue(value: String, timeoutMs: Long = 30_000) {
-        composeRule.waitUntil(timeoutMs) {
-            composeRule.onAllNodesWithText(value).existsAny()
+        try {
+            composeRule.waitUntil(timeoutMs) {
+                composeRule.onAllNodesWithText(value).existsAny()
+            }
+        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            println("waitForValue timed out waiting for: $value\n" + composeRule.onRoot().printToString())
+            throw e
         }
     }
 
@@ -232,7 +239,11 @@ class ExamModeFlowTest {
         composeRule.onAllNodesWithText(text(R.string.player_leave_confirm)).onLast().performClick()
         waitForValue(text(R.string.test_resume_title))
 
-        composeRule.onAllNodesWithText(text(R.string.test_start_practice)).onFirst().performClick()
+        // With the resume card on screen the practice button sits below the fold in the
+        // scrollable column; scroll it into view first, like a user would.
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        composeRule.onAllNodes(hasText(text(R.string.test_start_practice)) and hasClickAction())
+            .onFirst().performScrollTo().performClick()
         waitForValue(text(R.string.test_start_over_title))
 
         composeRule.onAllNodesWithText(text(R.string.test_start_over)).onLast().performClick()

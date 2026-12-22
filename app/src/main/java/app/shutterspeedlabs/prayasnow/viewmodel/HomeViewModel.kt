@@ -48,9 +48,9 @@ data class HomeUiState(
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     authRepository: AuthRepository,
-    contentRepository: ContentRepository,
+    private val contentRepository: ContentRepository,
     attemptRepository: AttemptRepository,
-    catalogueSyncRepository: CatalogueSyncRepository,
+    private val catalogueSyncRepository: CatalogueSyncRepository,
     private val searchRepository: SearchRepository
 ) : ViewModel() {
 
@@ -107,16 +107,23 @@ class HomeViewModel @Inject constructor(
                 // A cold start used to re-read the whole catalogue from Firestore on every
                 // launch; the persisted timestamp keeps that to at most once per window.
                 if (catalogueSyncRepository.isStale()) {
-                    if (contentRepository.syncCatalogue()) {
-                        catalogueSyncRepository.markSynced()
-                    }
+                    refreshCatalogue()
                 }
-                // Rebuild once, after the catalogue is settled. Rebuilding before the sync
-                // indexed the old catalogue and then again immediately after, which meant
-                // two full table scans per cold start — 148k rows at full PYQ scale.
-                searchRepository.rebuildIndex()
                 attemptRepository.refresh(uid)
             }
         }
+    }
+
+    /**
+     * Force-syncs the catalogue from the website API, bypassing the staleness gate
+     * (pull-to-refresh), then rebuilds the search index over the settled catalogue.
+     * Rebuilding before the sync indexed the old catalogue and then again immediately
+     * after, which meant two full table scans per cold start — 148k rows at full PYQ scale.
+     */
+    suspend fun refreshCatalogue() {
+        if (contentRepository.syncCatalogue()) {
+            catalogueSyncRepository.markSynced()
+        }
+        searchRepository.rebuildIndex()
     }
 }

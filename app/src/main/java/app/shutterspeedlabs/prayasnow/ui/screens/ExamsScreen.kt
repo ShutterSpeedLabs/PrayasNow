@@ -30,6 +30,7 @@ import app.shutterspeedlabs.prayasnow.data.ExamCategory
 import app.shutterspeedlabs.prayasnow.ui.components.AppTopBar
 import app.shutterspeedlabs.prayasnow.ui.components.ExamCard
 import app.shutterspeedlabs.prayasnow.ui.components.LoadingBox
+import app.shutterspeedlabs.prayasnow.ui.components.PullRefreshBox
 import app.shutterspeedlabs.prayasnow.viewmodel.ExamFilter
 import app.shutterspeedlabs.prayasnow.viewmodel.ExamsViewModel
 
@@ -47,10 +48,12 @@ fun ExamsScreen(
         if (state.loading) {
             LoadingBox(modifier = Modifier.padding(padding))
         } else {
+            PullRefreshBox(
+                onRefresh = { viewModel.refreshCatalogue() },
+                modifier = Modifier.padding(padding)
+            ) {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -164,6 +167,7 @@ fun ExamsScreen(
                         )
                     }
                 }
+            }
             }
         }
     }

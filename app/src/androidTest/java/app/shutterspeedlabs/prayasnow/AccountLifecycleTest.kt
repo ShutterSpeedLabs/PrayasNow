@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -137,15 +138,20 @@ class AccountLifecycleTest {
     }
 
     private fun signUp(name: String, email: String, password: String) {
-        composeRule.onAllNodesWithText(text(R.string.login_create_account)).onFirst().performClick()
+        // The form state survives across tests (rememberSaveable), so only toggle to
+        // sign-up mode when it is not already showing.
+        if (!isShowing(text(R.string.login_create_subtitle))) {
+            composeRule.onAllNodesWithText(text(R.string.login_create_account)).onFirst().performClick()
+        }
         waitForValue(text(R.string.login_create_subtitle))
         composeRule.waitUntil(10_000) {
             composeRule.onAllNodes(hasSetTextAction()).countOrZero() == 3
         }
         val fields = composeRule.onAllNodes(hasSetTextAction())
-        fields[0].performTextInput(name)
-        fields[1].performTextInput(email)
-        fields[2].performTextInput(password)
+        fields[0].performTextReplacement(name)
+        fields[1].performTextReplacement(email)
+        fields[2].performTextReplacement(password)
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
         composeRule.onAllNodesWithText(text(R.string.login_sign_up)).onFirst().performClick()
         waitForValue(text(R.string.home_tagline), 40_000)
     }
@@ -166,9 +172,16 @@ class AccountLifecycleTest {
         relaunchIfNeeded()
 
         // Sign back in with the same credentials: this is the path a returning user takes.
+        // The form may still be in sign-up mode (rememberSaveable), where fields[0] would
+        // be the name field — toggle back to sign-in first.
+        if (isShowing(text(R.string.login_create_subtitle))) {
+            composeRule.onAllNodesWithText(text(R.string.login_create_account)).onFirst().performClick()
+            waitForValue(text(R.string.login_welcome_subtitle))
+        }
         val fields = composeRule.onAllNodes(hasSetTextAction())
-        fields[0].performTextInput(email)
-        fields[1].performTextInput(password)
+        fields[0].performTextReplacement(email)
+        fields[1].performTextReplacement(password)
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
         composeRule.onAllNodesWithText(text(R.string.login_sign_in)).onFirst().performClick()
         waitForValue(text(R.string.home_tagline), 40_000)
         shot("32_signed_in_home")
@@ -187,8 +200,9 @@ class AccountLifecycleTest {
         composeRule.waitUntil(10_000) {
             composeRule.onAllNodes(hasSetTextAction()).existsAny()
         }
-        composeRule.onAllNodes(hasSetTextAction()).onFirst().performTextInput(password)
+        composeRule.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement(password)
         shot("33_delete_dialog")
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
         composeRule.onAllNodesWithText(text(R.string.profile_delete_confirm)).onLast().performClick()
 
         val deadline = System.currentTimeMillis() + 60_000

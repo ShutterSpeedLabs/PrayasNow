@@ -2,6 +2,8 @@ package app.shutterspeedlabs.prayasnow
 
 import android.content.Context
 import android.os.ParcelFileDescriptor
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -98,10 +100,27 @@ class PyqBrowseFlowTest {
         }
 
         composeRule.onAllNodesWithTag(cardTag).onFirst().performClick()
-        // Confirm the click navigated: the exam detail's title is the exam name.
+        // Confirm the click navigated: the exam detail's title is "Tests (N)" for the live
+        // catalogue's paper count, which grows as packs are seeded — match the shape, not a
+        // fixed count from the old emulator sample pack.
+        val testsTitle = SemanticsMatcher("exam tests title with any count") { node ->
+            val texts = if (node.config.contains(SemanticsProperties.Text)) {
+                node.config[SemanticsProperties.Text]
+            } else {
+                emptyList()
+            }
+            texts.any { value -> TESTS_TITLE.matches(value.text) }
+        }
+        val yearHeader = SemanticsMatcher("pyq year header") { node ->
+            val texts = if (node.config.contains(SemanticsProperties.Text)) {
+                node.config[SemanticsProperties.Text]
+            } else {
+                emptyList()
+            }
+            texts.any { value -> YEAR_HEADER.matches(value.text) }
+        }
         composeRule.waitUntil(15_000) {
-            composeRule.onAllNodesWithText(text(R.string.exam_tests_title, 3)).fetchSemanticsNodes()
-                .isNotEmpty() ||
+            composeRule.onAllNodes(testsTitle).existsAny() ||
                 composeRule.onAllNodesWithText(text(R.string.exam_no_tests_title)).existsAny() ||
                 composeRule.onAllNodesWithText(text(R.string.exam_missing_title)).existsAny()
         }
@@ -118,34 +137,25 @@ class PyqBrowseFlowTest {
         }
         assertTrue(
             "clicking the exam must open its test list",
-            composeRule.onAllNodesWithText(text(R.string.exam_tests_title, 3))
-                .fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodes(testsTitle).existsAny()
         )
 
-        // The year header is the observable that the grouping worked: without it the exam
-        // detail is a flat list of 100-question papers. Match the full label for one of the
-        // three seeded years, which only exists if the header rendered.
-        val headerFor = { year: Int, count: Int -> context.getString(R.string.pyq_year_header, year, count) }
+        // The year header ("2025 · 9 papers") is the observable that the grouping worked:
+        // without it the exam detail is a flat list of 100-question papers.
         composeRule.waitUntil(25_000) {
-            composeRule.onAllNodesWithText(headerFor(2025, 1)).fetchSemanticsNodes().isNotEmpty() ||
-                composeRule.onAllNodesWithText(headerFor(2024, 1)).fetchSemanticsNodes().isNotEmpty() ||
-                composeRule.onAllNodesWithText(headerFor(2022, 1)).fetchSemanticsNodes().isNotEmpty() ||
+            composeRule.onAllNodes(yearHeader).existsAny() ||
                 composeRule.onAllNodesWithText(text(R.string.exam_no_tests_title)).existsAny()
         }
 
-        val anyYearHeader = listOf(
-            headerFor(2025, 1),
-            headerFor(2024, 1),
-            headerFor(2022, 1),
-        ).any { label ->
-            composeRule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
-        }
         if (composeRule.onAllNodesWithText(text(R.string.exam_no_tests_title)).existsAny()) {
             throw AssertionError(
                 "the exam opened but has no tests: the catalogue sync did not bring them down"
             )
         }
-        assertTrue("PYQ papers must be grouped under a year header", anyYearHeader)
+        assertTrue(
+            "PYQ papers must be grouped under a year header",
+            composeRule.onAllNodes(yearHeader).existsAny()
+        )
     }
 
     private fun awaitComposeRoot(timeoutMs: Long = 40_000) {
@@ -162,4 +172,9 @@ class PyqBrowseFlowTest {
     }
 
     private fun text(id: Int, vararg args: Any): String = context.getString(id, *args)
+
+    private companion object {
+        val TESTS_TITLE = Regex("^Tests \\(\\d+\\)$")
+        val YEAR_HEADER = Regex("^20\\d{2} · \\d+ papers$")
+    }
 }
